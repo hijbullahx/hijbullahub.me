@@ -605,6 +605,34 @@ class P11EmailSubjectNewlineRegressionTests(TestCase):
             self.assertNotIn("\r", msg.subject)
 
 
+class P13ResearchBadgeDataDrivenRegressionTests(TestCase):
+    """P1-3: Research badges must come from model fields, never hardcoded 'IEEE'."""
+
+    def test_published_paper_renders_its_own_venue_and_doi_not_hardcoded_ieee(self):
+        paper = Research.objects.create(
+            title="Attention-Guided YOLOv11 for Traffic Detection",
+            venue="ICEFronT",
+            year=2026,
+            doi="10.1000/test-doi-2026",
+            publication_type="conference",
+            status="published",
+        )
+        self.assertEqual(paper.badge_label, "ICEFronT 2026 • Conference paper • Published")
+        self.assertEqual(paper.doi_url, "https://doi.org/10.1000/test-doi-2026")
+
+        http = Client()
+        res_page = http.get(reverse("research"))
+        self.assertEqual(res_page.status_code, 200)
+        self.assertContains(res_page, "ICEFronT 2026 • Conference paper • Published")
+        self.assertContains(res_page, "https://doi.org/10.1000/test-doi-2026")
+        self.assertNotContains(res_page, "IEEE • PECCII")
+
+        home_page = http.get(reverse("home"))
+        self.assertEqual(home_page.status_code, 200)
+        self.assertContains(home_page, "ICEFronT 2026 • Conference paper • Published")
+        self.assertNotContains(home_page, "IEEE &bull; Published")
+
+
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class P12DashboardHireReplySubjectRegressionTests(TestCase):
     """P1-2: Default hire-reply subject uses 'Re: Your project inquiry' + first 60 single-line chars."""

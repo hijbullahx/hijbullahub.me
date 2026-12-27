@@ -9,9 +9,26 @@ class Research(TimeStampedModel):
         ("active", "Active"),
         ("published", "Published"),
     ]
+    PUBLICATION_TYPE_CHOICES = [
+        ("conference", "Conference paper"),
+        ("journal", "Journal article"),
+        ("preprint", "Preprint"),
+        ("presented", "Presented"),
+        ("thesis", "Thesis"),
+        ("in-progress", "In progress"),
+    ]
 
     title = models.CharField(max_length=220)
     contributors = models.CharField(max_length=500, blank=True, help_text="Comma-separated list of contributors")
+    venue = models.CharField(max_length=160, blank=True, default="", help_text="e.g. IEEE PECCII, ICEFronT")
+    year = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Publication or presentation year")
+    doi = models.CharField(max_length=120, blank=True, default="", help_text="e.g. 10.1109/PECCII70991.2026.11662010")
+    publication_type = models.CharField(
+        max_length=20,
+        choices=PUBLICATION_TYPE_CHOICES,
+        blank=True,
+        default="",
+    )
     abstract = models.TextField(blank=True)
     methodology = models.TextField(blank=True)
     technologies = models.TextField(blank=True)
@@ -22,6 +39,28 @@ class Research(TimeStampedModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+    @property
+    def badge_label(self) -> str:
+        parts = []
+        venue_year = " ".join(
+            p for p in [self.venue.strip(), str(self.year) if self.year else ""] if p
+        )
+        if venue_year:
+            parts.append(venue_year)
+        if self.publication_type:
+            parts.append(self.get_publication_type_display())
+        parts.append(self.get_status_display())
+        return " • ".join(parts)
+
+    @property
+    def doi_url(self) -> str:
+        raw = (self.doi or "").strip()
+        if not raw:
+            return ""
+        if raw.startswith(("http://", "https://")):
+            return raw
+        return f"https://doi.org/{raw}"
 
     def save(self, *args, **kwargs):
         if self.paper_link and not self.paper_link.startswith(("http://", "https://")):

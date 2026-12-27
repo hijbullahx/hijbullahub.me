@@ -403,7 +403,7 @@
         <div>
           <div class="flex items-center justify-between mb-4">
             <span class="text-[10px] font-mono uppercase tracking-widest px-2.5 py-1 rounded bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
-              {% if featured_research.status == 'published' %}IEEE &bull; Published{% else %}{{ featured_research.get_status_display }}{% endif %}
+              {{ featured_research.badge_label }}
             </span>
             <span class="text-xs text-slate-500 font-mono">Academic Research</span>
           </div>

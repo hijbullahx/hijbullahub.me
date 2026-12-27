@@ -51,11 +51,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-4 mb-6 border-b border-slate-200 dark:border-white/[0.06]">
                   <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
                     <span class="px-2.5 py-1 rounded bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20 font-semibold uppercase tracking-wider">
-                      {% if "QuickTap" in item.title or "PECCII" in item.title %}
-                        IEEE &bull; PECCII 2026 &bull; Published
-                      {% else %}
-                        {{ item.get_status_display }} Publication
-                      {% endif %}
+                      {{ item.badge_label }}
                     </span>
                     <span class="text-slate-400 dark:text-slate-500">ID: RES-{{ item.id }}</span>
                   </div>
@@ -132,6 +128,13 @@
                 <!-- Actions / Links -->
                 <div class="mt-6 pt-5 border-t border-slate-200 dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-3">
                   <div class="flex flex-wrap items-center gap-2.5">
+                    {% if item.doi_url %}
+                      <a href="{{ item.doi_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-2 px-3 font-mono">
+                        <span>DOI {{ item.doi }}</span>
+                        <span class="text-[10px]">&nearr;</span>
+                      </a>
+                    {% endif %}
+
                     {% if item.paper_link %}
                       <a href="{{ item.paper_link }}" target="_blank" rel="noopener noreferrer" class="btn-primary text-xs py-2 px-4 font-mono">
                         <span>Access Publication / DOI</span>
@@ -223,6 +226,13 @@
                   {% endif %}
 
                   <div class="flex items-center justify-between gap-3 pt-2">
+                    {% if item.doi_url %}
+                      <a href="{{ item.doi_url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-2 px-3 font-mono">
+                        <span>DOI {{ item.doi }}</span>
+                        <span class="text-[10px]">&nearr;</span>
+                      </a>
+                    {% endif %}
+
                     {% if item.paper_link %}
                       <a href="{{ item.paper_link }}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-teal-600 dark:text-teal-400 hover:text-teal-700 dark:hover:text-teal-300 flex items-center gap-1">
                         <span>Working Paper</span>
