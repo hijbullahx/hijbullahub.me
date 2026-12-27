@@ -7,6 +7,7 @@ class ContactSerializer(serializers.ModelSerializer):
     class Meta:
         model = Contact
         fields = "__all__"
+        read_only_fields = ["id", "timestamp", "is_read", "admin_reply", "replied_at", "created_at", "updated_at"]
 
 
 class ContactProfileSerializer(serializers.ModelSerializer):
@@ -26,7 +27,16 @@ class ContactProfileSerializer(serializers.ModelSerializer):
 
 
 class FeedbackSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(required=False, allow_blank=True, write_only=True)
+
     class Meta:
         model = Feedback
         fields = "__all__"
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = [
+            "id",
+            "is_visible",
+            "admin_reply",
+            "display_order",
+            "created_at",
+            "updated_at",
+        ]

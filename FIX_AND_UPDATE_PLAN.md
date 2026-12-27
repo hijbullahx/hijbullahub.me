@@ -55,7 +55,7 @@ These were **confirmed by running them** against a throwaway database, not just 
   - Login: allow at most 5 failed attempts per IP+username per 15 minutes, using the same helper or `django-axes`.
 - **Done when:** the 6th submit in a burst is rejected with a friendly message and sends no email, and tests cover both the honeypot and the throttle.
 
-### P0-5. Reviews can be published by anyone, with fake admin replies
+### P0-5. Reviews can be published by anyone, with fake admin replies ✅ (2026-12-27)
 - **Files:** `backend/apps/contact/serializers.py` (`FeedbackSerializer`), `backend/apps/contact/views.py`, `backend/apps/core/page_views.py` (`submit_feedback_view`), `backend/apps/contact/models.py`
 - **Problem:**
   - `POST /api/feedback/` accepts `is_visible`, `admin_reply` and `display_order` from the public. (Confirmed: the review went live with a fake "admin reply".)

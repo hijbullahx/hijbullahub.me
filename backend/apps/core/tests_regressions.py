@@ -8,6 +8,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.contact.models import Contact, Feedback
+from apps.hire.models import HireRequest
 from apps.core.email_utils import (
     send_acquisition_acknowledgment,
     send_contact_custom_reply,
@@ -358,5 +359,105 @@ class P04ThrottleHoneypotValidationRegressionTests(TestCase):
         res = self.http.post(url, {"username": "admin_p04", "password": "StrongPassword!123"})
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "Too many failed login attempts")
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class P05FeedbackModerationAndSerializerRegressionTests(TestCase):
+    """P0-5: New feedback is hidden by default, public API hides emails, and privileged fields are read-only."""
+
+    def setUp(self):
+        cache.clear()
+        self.api = APIClient()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_html_feedback_form_creates_hidden_review(self):
+        res = self.http.post(
+            reverse("submit_feedback"),
+            {
+                "name": "Reviewer",
+                "email": "rev@example.com",
+                "profession": "Engineer",
+                "rating": "5",
+                "comment": "Great work!",
+            },
+        )
+        self.assertEqual(res.status_code, 302)
+        fb = Feedback.objects.get(name="Reviewer")
+        self.assertFalse(fb.is_visible)
+
+    def test_public_feedback_api_blocks_privileged_fields_and_hides_email(self):
+        post_res = self.api.post(
+            "/api/feedback/",
+            {
+                "name": "Attacker",
+                "email": "secret@example.com",
+                "rating": 5,
+                "comment": "Fake review",
+                "is_visible": True,
+                "admin_reply": "Official fake reply",
+                "display_order": 0,
+            },
+            format="json",
+        )
+        self.assertEqual(post_res.status_code, 201)
+        fb = Feedback.objects.get(name="Attacker")
+        self.assertFalse(fb.is_visible)
+        self.assertIsNone(fb.admin_reply)
+        self.assertNotIn("email", post_res.data)
+
+        # Even after admin approves it, public GET must not expose email
+        fb.is_visible = True
+        fb.save(update_fields=["is_visible"])
+        list_res = self.api.get("/api/feedback/")
+        self.assertEqual(list_res.status_code, 200)
+        self.assertEqual(len(list_res.data), 1)
+        self.assertNotIn("email", list_res.data[0])
+        self.assertNotIn(b"secret@example.com", list_res.content)
+
+    def test_contact_and_hire_api_ignore_privileged_fields(self):
+        c_res = self.api.post(
+            "/api/contact/",
+            {
+                "name": "Visitor",
+                "email": "v@example.com",
+                "subject": "Hi",
+                "message": "Hello",
+                "is_read": True,
+                "admin_reply": "Spoofed reply",
+                "replied_at": "2026-01-01T00:00:00Z",
+            },
+            format="json",
+        )
+        self.assertEqual(c_res.status_code, 201)
+        c = Contact.objects.get(email="v@example.com")
+        self.assertFalse(c.is_read)
+        self.assertEqual(c.admin_reply, "")
+        self.assertIsNone(c.replied_at)
+
+        h_res = self.api.post(
+            "/api/hire-requests/",
+            {
+                "name": "Client",
+                "email": "c@example.com",
+                "work_details": "Build app",
+                "proposed_rate": "50.00",
+                "rate_type": "hourly",
+                "duration": "2 weeks",
+                "status": "accepted",
+                "is_read": True,
+                "admin_reply": "Spoofed hire reply",
+                "replied_at": "2026-01-01T00:00:00Z",
+            },
+            format="json",
+        )
+        self.assertEqual(h_res.status_code, 201)
+        h = HireRequest.objects.get(email="c@example.com")
+        self.assertEqual(h.status, "new")
+        self.assertFalse(h.is_read)
+        self.assertEqual(h.admin_reply, "")
+        self.assertIsNone(h.replied_at)
 
 

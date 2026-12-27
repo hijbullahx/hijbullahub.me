@@ -191,7 +191,7 @@ def submit_feedback_view(request):
         profession=profession,
         rating=rating,
         comment=comment,
-        is_visible=True
+        is_visible=False
     )
 
     # Dispatch thank-you email to reviewer (if email provided) and notification to admin
