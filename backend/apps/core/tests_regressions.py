@@ -520,3 +520,52 @@ class P07ProductionSecurityHeadersRegressionTests(SimpleTestCase):
         self.assertIn("System check identified no issues", result.stdout + result.stderr)
 
 
+class P08LogoutPostAndLoginHandlingRegressionTests(TestCase):
+    """P0-8: Logout requires POST; login does not strip passwords and validates next URLs."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+        self.spaced_password = "  Spaced Password 123  "
+        self.admin = User.objects.create_user(
+            username="admin_p08",
+            email="admin_p08@example.com",
+            password=self.spaced_password,
+            is_staff=True,
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_logout_rejects_get_and_accepts_post(self):
+        self.http.force_login(self.admin)
+        get_res = self.http.get(reverse("dashboard_logout"))
+        self.assertEqual(get_res.status_code, 405)
+
+        post_res = self.http.post(reverse("dashboard_logout"))
+        self.assertEqual(post_res.status_code, 302)
+        self.assertRedirects(post_res, reverse("dashboard_login"))
+
+    def test_login_preserves_password_spaces(self):
+        res = self.http.post(
+            reverse("dashboard_login"),
+            {"username": "admin_p08", "password": self.spaced_password},
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertRedirects(res, reverse("dashboard"))
+
+    def test_login_honors_safe_next_and_blocks_external_next(self):
+        safe_res = self.http.post(
+            reverse("dashboard_login"),
+            {"username": "admin_p08", "password": self.spaced_password, "next": "/projects/"},
+        )
+        self.assertRedirects(safe_res, "/projects/")
+
+        self.http.post(reverse("dashboard_logout"))
+        evil_res = self.http.post(
+            reverse("dashboard_login"),
+            {"username": "admin_p08", "password": self.spaced_password, "next": "https://evil.example/phish"},
+        )
+        self.assertRedirects(evil_res, reverse("dashboard"))
+
+

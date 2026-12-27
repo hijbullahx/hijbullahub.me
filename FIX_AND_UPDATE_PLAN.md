@@ -79,7 +79,7 @@ These were **confirmed by running them** against a throwaway database, not just 
   - `CSRF_COOKIE_HTTPONLY=False` (leave as is, because the dashboard JS reads it)
 - **Done when:** `manage.py check --deploy` shows no warnings. It currently shows W004, W008 and W019.
 
-### P0-8. Logout should be POST; login should not strip passwords
+### P0-8. Logout should be POST; login should not strip passwords ✅ (2026-12-27)
 - **File:** `backend/apps/core/dashboard_views.py`
 - **Fix:** add `@require_POST` to `dashboard_logout_view` and change the dashboard logout link into a small form. In `dashboard_login_view`, do **not** `.strip()` the password, because legitimate passwords can contain spaces. Honor a safe `next` with `url_has_allowed_host_and_scheme`.
 

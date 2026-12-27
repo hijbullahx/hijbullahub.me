@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Count
 from django.db.models.functions import TruncDate
 
@@ -29,13 +30,17 @@ from apps.core.validators import validate_uploaded_image, validate_uploaded_docu
 
 
 def dashboard_login_view(request):
+    next_url = request.POST.get("next") or request.GET.get("next") or ""
+
     if request.user.is_authenticated and request.user.is_staff:
+        if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            return redirect(next_url)
         return redirect("dashboard")
 
     error_message = None
     if request.method == "POST":
         u = request.POST.get("username", "").strip()
-        p = request.POST.get("password", "").strip()
+        p = request.POST.get("password", "")
         if is_login_locked(request, u, limit=5, window_seconds=900):
             error_message = "Too many failed login attempts. Please wait 15 minutes and try again."
         else:
@@ -44,14 +49,17 @@ def dashboard_login_view(request):
                 clear_login_failures(request, u)
                 auth_login(request, user)
                 messages.success(request, f"Welcome back, {user.username}! Control studio active.")
+                if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+                    return redirect(next_url)
                 return redirect("dashboard")
             else:
                 record_login_failure(request, u, window_seconds=900)
                 error_message = "Authentication rejected. Invalid credentials or insufficient admin clearance."
 
-    return render(request, "dashboard/login.html", {"error_message": error_message})
+    return render(request, "dashboard/login.html", {"error_message": error_message, "next": next_url})
 
 
+@require_POST
 def dashboard_logout_view(request):
     auth_logout(request)
     messages.success(request, "Logged out from executive studio successfully.")
