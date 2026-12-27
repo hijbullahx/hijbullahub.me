@@ -1,9 +1,19 @@
 from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+from django.core import mail
+from django.test import SimpleTestCase, TestCase, override_settings
 from rest_framework.test import APIClient
 
+from apps.core.email_utils import (
+    send_acquisition_acknowledgment,
+    send_contact_custom_reply,
+    send_feedback_acknowledgment,
+    send_hire_acknowledgment,
+    send_proposal_custom_reply,
+    send_research_acknowledgment,
+    send_transmission_acknowledgment,
+)
 from apps.core.imap_utils import sanitize_email_html
 from apps.projects.models import Project, ProjectAcquisition
 from apps.research.models import Research, ResearchContribution
@@ -115,4 +125,121 @@ class P02InboxXssRegressionTests(SimpleTestCase):
         self.assertNotIn("htmlContainer.innerHTML = msg.html_body", html)
         self.assertNotIn("allow-scripts", html)
         self.assertNotIn("allow-same-origin", html)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class P03EmailRelayAndEscapingRegressionTests(TestCase):
+    """P0-3: Outgoing HTML emails must escape user input and never echo visitor messages."""
+
+    EVIL = '<a href="https://evil">x</a>'
+    EVIL_ESCAPED = '&lt;a href=&quot;https://evil&quot;&gt;x&lt;/a&gt;'
+
+    def _html_body(self, email_message):
+        for body, mimetype in email_message.alternatives:
+            if mimetype == "text/html":
+                return body
+        return ""
+
+    def test_contact_acknowledgment_escapes_name_and_does_not_echo_message(self):
+        mail.outbox.clear()
+        send_transmission_acknowledgment(
+            name=self.EVIL,
+            email="victim@example.com",
+            subject=self.EVIL,
+            message=f"Visit {self.EVIL} now",
+        )
+        self.assertEqual(len(mail.outbox), 2)
+        visitor_mail = mail.outbox[0]
+        html = self._html_body(visitor_mail)
+
+        self.assertNotIn(self.EVIL, html)
+        self.assertIn(self.EVIL_ESCAPED, html)
+        self.assertNotIn("Visit ", html)
+        self.assertNotIn("Visit ", visitor_mail.body)
+
+    def test_hire_acknowledgment_escapes_name_and_does_not_echo_details(self):
+        mail.outbox.clear()
+        send_hire_acknowledgment(
+            name=self.EVIL,
+            email="victim@example.com",
+            work_details=f"Scope {self.EVIL}",
+            proposed_rate=100.0,
+            rate_type="hourly",
+            duration=self.EVIL,
+            message=f"SecretMsg {self.EVIL}",
+        )
+        self.assertEqual(len(mail.outbox), 2)
+        visitor_mail = mail.outbox[0]
+        html = self._html_body(visitor_mail)
+
+        self.assertNotIn(self.EVIL, html)
+        self.assertIn(self.EVIL_ESCAPED, html)
+        self.assertNotIn("SecretMsg", html)
+        self.assertNotIn("Scope ", html)
+        self.assertNotIn("SecretMsg", visitor_mail.body)
+
+    def test_acquisition_research_feedback_acknowledgments_escape_and_omit_messages(self):
+        mail.outbox.clear()
+        send_acquisition_acknowledgment(
+            email="victim@example.com",
+            phone="123",
+            message=f"AcqMsg {self.EVIL}",
+            project_title=self.EVIL,
+        )
+        acq_html = self._html_body(mail.outbox[0])
+        self.assertNotIn(self.EVIL, acq_html)
+        self.assertIn(self.EVIL_ESCAPED, acq_html)
+        self.assertNotIn("AcqMsg", acq_html)
+
+        mail.outbox.clear()
+        send_research_acknowledgment(
+            email="victim@example.com",
+            message=f"ResMsg {self.EVIL}",
+            research_title=self.EVIL,
+        )
+        res_html = self._html_body(mail.outbox[0])
+        self.assertNotIn(self.EVIL, res_html)
+        self.assertIn(self.EVIL_ESCAPED, res_html)
+        self.assertNotIn("ResMsg", res_html)
+
+        mail.outbox.clear()
+        send_feedback_acknowledgment(
+            name=self.EVIL,
+            email="victim@example.com",
+            profession="Dev",
+            rating=5,
+            comment=f"FbMsg {self.EVIL}",
+        )
+        fb_html = self._html_body(mail.outbox[0])
+        self.assertNotIn(self.EVIL, fb_html)
+        self.assertIn(self.EVIL_ESCAPED, fb_html)
+        self.assertNotIn("FbMsg", fb_html)
+
+    def test_custom_replies_escape_reference_fields(self):
+        mail.outbox.clear()
+        send_proposal_custom_reply(
+            name=self.EVIL,
+            to_email="client@example.com",
+            subject=f"Re: {self.EVIL}",
+            reply_message="Thanks for writing.",
+            work_details=self.EVIL,
+            rate_info=self.EVIL,
+            duration=self.EVIL,
+        )
+        prop_html = self._html_body(mail.outbox[0])
+        self.assertNotIn(self.EVIL, prop_html)
+        self.assertIn(self.EVIL_ESCAPED, prop_html)
+
+        mail.outbox.clear()
+        send_contact_custom_reply(
+            name=self.EVIL,
+            to_email="client@example.com",
+            subject=f"Re: {self.EVIL}",
+            reply_message="Thanks for writing.",
+            original_subject=self.EVIL,
+            original_message=self.EVIL,
+        )
+        contact_html = self._html_body(mail.outbox[0])
+        self.assertNotIn(self.EVIL, contact_html)
+        self.assertIn(self.EVIL_ESCAPED, contact_html)
 

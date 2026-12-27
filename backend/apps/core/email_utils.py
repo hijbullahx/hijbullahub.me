@@ -1,3 +1,4 @@
+import html as html_lib
 import logging
 import email.utils
 from email.utils import make_msgid, formataddr
@@ -150,13 +151,14 @@ def get_contact_email():
 
 def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card_html: str, cta_text: str = "Explore Projects & Research →", cta_url: str = "https://hijbullah.me/projects/") -> str:
     """Wraps content in an executive, spam-filter-friendly clean responsive layout."""
-    contact_email = get_contact_email()
+    contact_email = html_lib.escape(get_contact_email())
+    safe_heading = html_lib.escape(heading or "")
     return f"""<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{heading}</title>
+  <title>{safe_heading}</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; padding: 30px 15px;">
@@ -189,7 +191,7 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
               </div>
               
               <h1 style="font-size: 20px; font-weight: 700; color: #0f172a; margin: 0 0 14px 0; line-height: 1.4;">
-                {heading}
+                {safe_heading}
               </h1>
               
               <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px 0;">
@@ -233,35 +235,25 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
 def send_transmission_acknowledgment(name: str, email: str, subject: str, message: str):
     """Sends confirmation to the user and alerts the administrator."""
     if email:
-        card = f"""
-        <div style="background: #f8fafc; border-left: 3px solid #0284c7; border-radius: 6px; padding: 14px 18px; margin-bottom: 20px;">
-          <div style="font-size: 12px; color: #0284c7; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Subject: {subject or 'General Inquiry'}</div>
-          <div style="font-size: 13px; color: #334155; line-height: 1.5;">
-            &ldquo;{message}&rdquo;
-          </div>
-        </div>
-        """
         html = _wrap_html_email(
             badge_text="Message Received",
-            heading=f"Hello {name}, thank you for reaching out.",
-            lead_text="I have received your message and will review it carefully. I typically respond within 24 business hours.",
-            content_card_html=card,
+            heading=f"Hello {name or 'there'}, thank you for reaching out.",
+            lead_text="Thanks, I received your message and will reply soon.",
+            content_card_html="",
             cta_text="Explore Projects & Showcase →",
             cta_url="https://hijbullah.me/projects/"
         )
         contact_email = get_contact_email()
         plain = (
-            f"Hello {name},\n\n"
-            f"Thank you for reaching out! I have received your message regarding '{subject or 'General Inquiry'}' and will respond within 24 business hours.\n\n"
-            f"Your Message:\n\"{message}\"\n\n"
+            f"Hello {name or 'there'},\n\n"
+            f"Thanks, I received your message and will reply soon.\n\n"
             f"Best regards,\n"
             f"Md. Taher Bin Omar Hijbullah\n"
-            f"AI & Robotics Researcher\n"
             f"Email: {contact_email}\n"
             f"Website: https://hijbullah.me"
         )
         _send_clean_email(
-            subject=f"Thank you for contacting Taher Hijbullah - Message Received",
+            subject="Thank you for contacting Taher Hijbullah - Message Received",
             text_content=plain,
             html_content=html,
             to_email=email,
@@ -288,33 +280,23 @@ def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_
     """Sends confirmation for engagement/hire proposals."""
     rate_str = f"${proposed_rate:,.2f} ({rate_type})" if proposed_rate > 0 else "Negotiable / Project-based"
     if email:
-        card = f"""
-        <div style="background: #f8fafc; border-left: 3px solid #059669; border-radius: 6px; padding: 14px 18px; margin-bottom: 20px;">
-          <div style="font-size: 12px; color: #059669; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Scope: {work_details}</div>
-          <div style="font-size: 13px; color: #475569; margin-bottom: 4px;"><strong>Timeline:</strong> {duration or 'Flexible'} &bull; <strong>Budget:</strong> {rate_str}</div>
-          {f'<div style="font-size: 13px; color: #334155; margin-top: 6px;">&ldquo;{message}&rdquo;</div>' if message else ''}
-        </div>
-        """
         html = _wrap_html_email(
             badge_text="Proposal Received",
-            heading=f"Thank you {name}, your collaboration proposal has been received.",
-            lead_text="Your project specifications have been logged for review. I will evaluate the technical scope and timeline, and follow up directly with next steps.",
-            content_card_html=card,
+            heading=f"Thank you {name or 'there'}, your collaboration proposal has been received.",
+            lead_text="Thanks, I received your proposal and will review it and reply soon.",
+            content_card_html="",
             cta_text="View AI Lab Experiments →",
             cta_url="https://hijbullah.me/ai-ml/"
         )
         plain = (
-            f"Hello {name},\n\n"
-            f"Thank you for submitting a collaboration proposal regarding '{work_details}'.\n"
-            f"Proposed Rate/Budget: {rate_str}\n"
-            f"Timeline: {duration}\n\n"
-            f"I will review the details and get back to you promptly.\n\n"
+            f"Hello {name or 'there'},\n\n"
+            f"Thanks, I received your collaboration proposal and will review it and reply soon.\n\n"
             f"Best regards,\n"
             f"Md. Taher Bin Omar Hijbullah\n"
             f"https://hijbullah.me"
         )
         _send_clean_email(
-            subject=f"Collaboration Proposal Received - Taher Hijbullah",
+            subject="Collaboration Proposal Received - Taher Hijbullah",
             text_content=plain,
             html_content=html,
             to_email=email,
@@ -342,24 +324,18 @@ def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_
 def send_acquisition_acknowledgment(email: str, phone: str, message: str, project_title: str):
     """Sends confirmation for project acquisition inquiries."""
     if email:
-        card = f"""
-        <div style="background: #f8fafc; border-left: 3px solid #7c3aed; border-radius: 6px; padding: 14px 18px; margin-bottom: 20px;">
-          <div style="font-size: 12px; color: #7c3aed; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Target Project: {project_title}</div>
-          {f'<div style="font-size: 13px; color: #334155; line-height: 1.5;">&ldquo;{message}&rdquo;</div>' if message else ''}
-        </div>
-        """
+        safe_title = html_lib.escape(project_title or "")
         html = _wrap_html_email(
             badge_text="Acquisition Inquiry Received",
             heading="Project acquisition inquiry confirmed.",
-            lead_text=f"Thank you for your interest in licensing or acquiring <strong>{project_title}</strong>. Technical audit details and repository specifications are reviewed confidentially.",
-            content_card_html=card,
+            lead_text=f"Thanks, I received your inquiry regarding <strong>{safe_title}</strong> and will reply soon.",
+            content_card_html="",
             cta_text="Explore More Projects →",
             cta_url="https://hijbullah.me/projects/"
         )
         plain = (
             f"Hello,\n\n"
-            f"Thank you for your inquiry regarding acquisition or licensing for '{project_title}'.\n"
-            f"I will review your inquiry and follow up shortly.\n\n"
+            f"Thanks, I received your inquiry regarding '{project_title}' and will reply soon.\n\n"
             f"Best regards,\n"
             f"Md. Taher Bin Omar Hijbullah\n"
             f"https://hijbullah.me"
@@ -392,25 +368,18 @@ def send_acquisition_acknowledgment(email: str, phone: str, message: str, projec
 def send_research_acknowledgment(email: str, message: str, research_title: str):
     """Sends confirmation for research contribution proposals."""
     if email:
-        card = f"""
-        <div style="background: #f8fafc; border-left: 3px solid #0284c7; border-radius: 6px; padding: 14px 18px; margin-bottom: 20px;">
-          <div style="font-size: 12px; color: #0284c7; font-weight: 700; text-transform: uppercase; margin-bottom: 4px;">Paper / Topic: {research_title}</div>
-          <div style="font-size: 13px; color: #334155; line-height: 1.5;">
-            &ldquo;{message}&rdquo;
-          </div>
-        </div>
-        """
+        safe_title = html_lib.escape(research_title or "")
         html = _wrap_html_email(
             badge_text="Research Inquiry Received",
             heading="Research contribution request acknowledged.",
-            lead_text=f"Thank you for your interest in collaborating on <strong>{research_title}</strong>. Peer discussion and experimental collaboration are always welcome.",
-            content_card_html=card,
+            lead_text=f"Thanks, I received your inquiry regarding <strong>{safe_title}</strong> and will reply soon.",
+            content_card_html="",
             cta_text="View Research Papers →",
             cta_url="https://hijbullah.me/research/"
         )
         plain = (
             f"Hello,\n\n"
-            f"Thank you for reaching out regarding '{research_title}'. I will review your proposed contribution and follow up.\n\n"
+            f"Thanks, I received your inquiry regarding '{research_title}' and will reply soon.\n\n"
             f"Best regards,\n"
             f"Md. Taher Bin Omar Hijbullah\n"
             f"https://hijbullah.me"
@@ -442,36 +411,23 @@ def send_research_acknowledgment(email: str, message: str, research_title: str):
 def send_feedback_acknowledgment(name: str, email: str, profession: str, rating: int, comment: str):
     """Sends thank-you email to reviewer if email is provided, and alerts the administrator."""
     if email:
-        star_symbols = "★" * rating + "☆" * (5 - rating)
-        card = f"""
-        <div style="background: #f8fafc; border-left: 3px solid #f59e0b; border-radius: 6px; padding: 14px 18px; margin-bottom: 20px;">
-          <div style="color: #f59e0b; font-size: 15px; margin-bottom: 6px;">
-            {star_symbols} <span style="font-size: 12px; color: #64748b; font-weight: 600; margin-left: 8px;">({rating} / 5 Stars)</span>
-          </div>
-          <div style="font-size: 13px; color: #334155; line-height: 1.5;">
-            &ldquo;{comment}&rdquo;
-          </div>
-        </div>
-        """
         html = _wrap_html_email(
             badge_text="Feedback Received",
-            heading=f"Thank you for your feedback, {name}!",
-            lead_text="I sincerely appreciate you taking the time to share your review. Feedback helps refine my ongoing research and software projects.",
-            content_card_html=card,
+            heading=f"Thank you for your feedback, {name or 'there'}!",
+            lead_text="Thanks, I received your feedback and appreciate you taking the time to share it.",
+            content_card_html="",
             cta_text="Explore Projects →",
             cta_url="https://hijbullah.me/projects/"
         )
         plain = (
-            f"Hello {name},\n\n"
-            f"Thank you for sharing your feedback!\n"
-            f"Rating: {rating}/5 Stars\n"
-            f"Comment: {comment}\n\n"
+            f"Hello {name or 'there'},\n\n"
+            f"Thanks, I received your feedback and appreciate you taking the time to share it.\n\n"
             f"Best regards,\n"
             f"Md. Taher Bin Omar Hijbullah\n"
             f"https://hijbullah.me"
         )
         _send_clean_email(
-            subject=f"Thank You for Your Feedback, {name} - Taher Hijbullah",
+            subject="Thank You for Your Feedback - Taher Hijbullah",
             text_content=plain,
             html_content=html,
             to_email=email,
@@ -681,20 +637,19 @@ def send_proposal_custom_reply(
     if work_details:
         meta_bits = []
         if rate_info:
-            meta_bits.append(f"<strong>Budget / Rate:</strong> {rate_info}")
+            meta_bits.append(f"<strong>Budget / Rate:</strong> {html_lib.escape(str(rate_info))}")
         if duration:
-            meta_bits.append(f"<strong>Timeline:</strong> {duration}")
+            meta_bits.append(f"<strong>Timeline:</strong> {html_lib.escape(str(duration))}")
         meta_html = f"<div style='font-size: 12px; color: #64748b; margin-top: 4px;'>{' &bull; '.join(meta_bits)}</div>" if meta_bits else ""
 
         ref_card = f"""
         <div style="background: #f8fafc; border-left: 3px solid #06b6d4; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px;">
           <div style="font-size: 11px; color: #0891b2; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px;">In Reference To Proposal</div>
-          <div style="font-size: 13px; font-weight: 600; color: #0f172a;">{work_details}</div>
+          <div style="font-size: 13px; font-weight: 600; color: #0f172a;">{html_lib.escape(str(work_details))}</div>
           {meta_html}
         </div>
         """
 
-    import html as html_lib
     paragraphs = [p.strip() for p in reply_message.split("\n") if p.strip()]
     if not paragraphs:
         paragraphs = [reply_message.strip()]
@@ -706,7 +661,7 @@ def send_proposal_custom_reply(
     html = _wrap_html_email(
         badge_text="Executive Response",
         heading=subject,
-        lead_text=f"Dear {name or 'Colleague'},",
+        lead_text=f"Dear {html_lib.escape(name or 'Colleague')},",
         content_card_html=card_content,
         cta_text="View Interactive Portfolio →",
         cta_url="https://hijbullah.me"
@@ -773,7 +728,7 @@ def send_contact_custom_reply(
     html = _wrap_html_email(
         badge_text="Executive Response",
         heading=subject,
-        lead_text=f"Dear {name or 'Colleague'},",
+        lead_text=f"Dear {html_lib.escape(name or 'Colleague')},",
         content_card_html=card_content,
         cta_text="View Interactive Portfolio →",
         cta_url="https://hijbullah.me"

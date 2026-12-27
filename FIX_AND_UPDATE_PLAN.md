@@ -36,7 +36,7 @@ These were **confirmed by running them** against a throwaway database, not just 
 - **Fix:** render the body in a sandboxed iframe: `<iframe sandbox="" referrerpolicy="no-referrer" srcdoc="...">`, with **no** `allow-scripts` and **no** `allow-same-origin`. Set it through `iframe.srcdoc = msg.html_body`. As a second layer, sanitize on the server in `apps/core/imap_utils.py` with `nh3` (add it to `requirements.txt`): strip scripts, event handlers and `javascript:` URLs. Also block remote images by default to stop tracking pixels.
 - **Done when:** an email body of `<img src=x onerror="alert(1)">` shows no alert, and normal HTML emails still display.
 
-### P0-3. Public forms are an open HTML-email relay (phishing from your domain)
+### P0-3. Public forms are an open HTML-email relay (phishing from your domain) ✅ (2026-12-27)
 - **Files:** `backend/apps/core/email_utils.py` (`send_transmission_acknowledgment`, `send_hire_acknowledgment`, `send_acquisition_acknowledgment`, `send_research_acknowledgment`, `send_feedback_acknowledgment`, plus `work_details` in `send_proposal_custom_reply`)
 - **Problem:** visitor input (`name`, `subject`, `message`, `work_details`, `comment`, `duration`) is inserted into HTML emails **without escaping**. The email is sent to **whatever address the visitor types**. Anyone can make info@hijbullah.me send a branded HTML email with their own links to any victim, which damages the domain's mail reputation. (Confirmed: an `<a href=...>` placed in the name field arrives as a live link.)
 - **Fix:**
