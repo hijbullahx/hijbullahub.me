@@ -684,6 +684,23 @@ class P15HomeStatsExactNumbersRegressionTests(TestCase):
         self.assertNotContains(res, '<span class="text-teal-600 dark:text-teal-400 text-sm font-mono">+</span>')
 
 
+class P16SkillPluralizationRegressionTests(TestCase):
+    """P1-6: Skill category counts use '1 item' vs '2 items'."""
+
+    def test_skill_group_count_pluralizes_correctly(self):
+        from apps.skills.models import Skill
+
+        Skill.objects.create(name="Python", category="Languages", level=90)
+        Skill.objects.create(name="Django", category="Backend", level=90)
+        Skill.objects.create(name="DRF", category="Backend", level=85)
+
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "1 item</span>")
+        self.assertNotContains(res, "1 items")
+        self.assertContains(res, "2 items</span>")
+
+
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class P12DashboardHireReplySubjectRegressionTests(TestCase):
     """P1-2: Default hire-reply subject uses 'Re: Your project inquiry' + first 60 single-line chars."""

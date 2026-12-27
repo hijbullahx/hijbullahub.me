@@ -195,7 +195,7 @@
               <span class="w-1.5 h-1.5 rounded-full bg-teal-500 dark:bg-teal-400"></span>
               {{ group.grouper|default:"Engineering" }}
             </h3>
-            <span class="text-[11px] font-mono text-slate-500">{{ group.list|length }} items</span>
+            <span class="text-[11px] font-mono text-slate-500">{{ group.list|length }} item{{ group.list|length|pluralize }}</span>
           </div>
 
           <div class="flex flex-wrap gap-2">
