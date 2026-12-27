@@ -1,0 +1,281 @@
+# Redesign Plan — hijbullah.me
+
+> **For the implementing agent.** This is the design and content spec. Build it in the order given in §9.
+> **Prerequisite:** Phase 0 and Phase 1 of `FIX_AND_UPDATE_PLAN.md` are merged.
+> **Goal in one line:** a **fast, accurate, standard** portfolio for a software developer and applied-AI researcher. It should read like a well-made engineering résumé, not a landing page: professional, quiet and modern, with no gimmicks.
+
+---
+
+## 1. Who the site is for, and what it must say
+
+**Owner (from public profiles, checked 2026-12-27):** Md. Taher Bin Omar Hijbullah. Dhaka, Bangladesh. BSc in CSE from IUBAT (2026). Python/Django developer with applied AI/ML and computer vision research. GitHub: `hijbullahx`.
+
+**Visitors, in priority order:**
+1. Recruiters and hiring engineers, who need the role, stack, proof of shipped work, CV and contact within 30 seconds.
+2. Professors and research collaborators, who need publications with venue, DOI and author list, plus the research interests.
+3. Freelance clients, who need live projects, what was built, and an easy way to make contact.
+
+**The current problem is an inconsistent identity.** The site and its emails use five different titles:
+- "Python / Django Developer • AI/ML Enthusiast • Research Enthusiast"
+- "AI & Robotics Researcher" (in the contact email signature)
+- "AI Engineer" (README and admin)
+- "Developer & Researcher" (page title)
+- "Software Developer / AI & Computer Vision Researcher" (GitHub README)
+
+**Use exactly one, everywhere.** That means the site, the `<title>`, the meta and OG tags, the email signatures and the CV. Recommended:
+
+> **Software Developer · Python & Django**
+> Applied AI & Computer Vision research
+
+The second line is the subtitle. Avoid "Enthusiast", which sounds junior, and "AI Engineer", which overclaims next to the current evidence. The final wording is the owner's call, but it must be the same in every place. Store it in `SiteSetting.job_title` and `SiteSetting.subtitle`.
+
+**One-sentence summary (draft, owner to approve):**
+> I build production web systems with Python and Django — several running live at IUBAT — and do applied computer-vision research (YOLO, attention models) published at IEEE PECCII 2026.
+
+---
+
+## 2. Design direction
+
+**Tone:** an engineering document with good typography. Think of a well-made academic homepage combined with a clean product résumé.
+
+| Keep | Remove |
+|------|--------|
+| Dark and light themes (default = **system preference**) | Typing animation in the hero |
+| Teal as the single accent colour (it is already the brand) | Pulsing "live" dots, glow and blur halos, `backdrop-blur` cards |
+| Card grid for projects | Floating "channels dock" at the bottom (it covers content on mobile) |
+| Project filters | Mono font used for body labels everywhere |
+| | "Executive / telemetry / transmission / clearance" wording |
+| | "Acquire this project" flow (it reads as odd for student/university projects) |
+| | Separate Hire drawer, Research-contribution, AI-collaboration and Acquisition forms (merged into **one** contact form) |
+| | Emoji icons in headings (💼 🎓 📍) |
+
+**Rules:**
+- Motion: hover colour and border transitions of 150 ms only. Respect `prefers-reduced-motion`.
+- No gradients except one neutral placeholder for missing images.
+- Shadows: none in dark mode, `shadow-sm` at most in light mode.
+- Content max-width is **1120px**. Reading text max-width is **68ch**.
+- Every number on the site comes from the database, with no "+" and no rounding up.
+
+---
+
+## 3. Design system (tokens)
+
+Replace the Tailwind CDN with a **compiled** stylesheet (see `FIX_AND_UPDATE_PLAN.md` P2-1).
+
+**Build (no Node needed):**
+1. Download the Tailwind **v3.4 standalone CLI** for Windows into `tools/` and add `tools/` to `.gitignore`.
+2. Create `backend/tailwind.config.js` with `content: ["./templates/**/*.html", "./static/js/**/*.js", "./apps/**/*.py"]` and `darkMode: "class"`.
+3. Input `backend/static/src/site.css` (`@tailwind base; @tailwind components; @tailwind utilities;` plus the components below). Output `backend/static/css/site.css`, built with `--minify`. **Commit the output**, because the cPanel server does not build it.
+4. Add a `make css` (or `build_css.bat`) script, and document it in the README.
+5. Delete `static/css/main.css` and all the `html.light ... !important` overrides. Use only Tailwind `dark:` variants.
+
+**Colour tokens** (CSS variables in `site.css`, mapped in `tailwind.config.js`):
+
+| Token | Light | Dark | Use |
+|-------|-------|------|-----|
+| `--bg` | `#FFFFFF` | `#0C0E10` | page |
+| `--surface` | `#F8FAFC` | `#14171A` | cards, sections |
+| `--border` | `#E2E8F0` | `#23272B` | 1px borders |
+| `--text` | `#0F172A` | `#E6E8EA` | body |
+| `--muted` | `#475569` | `#9AA3AD` | secondary text |
+| `--accent` | `#0F766E` (teal-700) | `#2DD4BF` (teal-400) | links, primary button, focus ring |
+| `--accent-fg` | `#FFFFFF` | `#04201D` | text on the accent colour |
+
+All text must meet **WCAG AA** contrast. Check `--muted` on `--surface` in both themes.
+
+**Typography:** **Inter** (variable, self-hosted WOFF2 in `static/fonts/`) for everything, and **JetBrains Mono** only for code, DOIs and small metadata. Delete Plus Jakarta Sans.
+
+| Role | Size / weight |
+|------|---------------|
+| H1 (name) | 40px desktop, 32px mobile, 700, tracking-tight |
+| H2 (section) | 24px, 650 |
+| H3 (card title) | 17px, 600 |
+| Body | 16px, line-height 1.65 |
+| Small / meta | 13–14px, `--muted` |
+
+**Spacing:** sections use `py-16` on mobile and `py-20` on desktop. Cards use `p-5`/`p-6`, `rounded-xl`, a 1px `--border`, and no blur.
+
+**Components** (build them as Django `{% include %}` partials in `templates/components/`):
+`button.html` (primary/secondary/ghost), `card_project.html`, `publication_item.html`, `section_header.html`, `tag.html`, `timeline_item.html`, `form_field.html` (label, input and error), `empty_state.html`, `icon.html` (inline SVG sprite: github, linkedin, mail, scholar, orcid, external, download, phone).
+
+---
+
+## 4. Information architecture
+
+```
+/                     Home
+/projects/            All projects (filter by type/stack)
+/projects/<slug>/     Project case study (NEW, uses existing Project.slug)
+/research/            Publications + ongoing research + experiments (AI/ML Lab merged here)
+/contact/             One contact form + direct channels
+/cv/                  Redirects to the CV PDF (NEW, SiteSetting.cv_file)
+/ai-ml/               301 → /research/#experiments
+/sitemap.xml, /robots.txt   (NEW)
+```
+
+**Header nav:** `Projects · Research · About · Contact`, plus a theme toggle, plus a **"Download CV"** button. "About" links to `/#about`.
+**Footer:** name and title, the GitHub, LinkedIn, Email and Google Scholar/ORCID links (if they exist), © year, a one-line privacy note about analytics.
+
+---
+
+## 5. Page specs
+
+### 5.1 Home `/`
+
+Sections in this order. **Hide any section that has no data.** Never show filler text such as the current `|default:"..."` paragraphs in `home.html`; remove those defaults.
+
+1. **Hero** (two columns on desktop, stacked on mobile)
+   - Left: the name as H1, the title (§1), the subtitle, and a 2-sentence summary.
+   - Primary buttons: **View projects** and **Download CV**. Secondary: **Contact**.
+   - A row of small icon links: GitHub, LinkedIn, Email, Scholar.
+   - An optional availability line in plain text, e.g. "Open to software engineering roles and research collaboration — Dhaka / Remote." Store it in `SiteSetting.availability`. No pulsing dot.
+   - Right: the photo, 280–320px, `rounded-2xl`, 1px border, with explicit `width`/`height`.
+2. **Highlights strip** (3–4 facts, all computed from the DB, no "+"). For example:
+   - "1 peer-reviewed IEEE publication", computed from `Research` with `publication_type=conference|journal` and `status=published`
+   - "5 systems running live", computed from `Project` with `live_link` and `is_live=True`
+   - "BSc CSE, IUBAT · 2026"
+3. **About** (`id="about"`): 1–2 short paragraphs (`About.long_bio`) and 3 bullet "Currently" items (`About.mission_statement` split by line).
+4. **Selected projects:** the 3 cards where `featured=True`, then "All projects →".
+5. **Research:** up to 3 items in publication format (§5.3), then "All research →".
+6. **Skills:** grouped **text lists**, not chips with counts. For example: Languages: Python, JavaScript, SQL, C/C++ · Backend: Django, DRF, PostgreSQL, MySQL · AI/CV: PyTorch, YOLO, OpenCV · Tools: Git, Docker · IoT: ESP32/ESP8266. Remove the `level` field from the UI, because percentage bars add no information.
+7. **Experience & Education:** a single timeline with the newest entry first. Each item shows the role/degree, organisation, dates, location and one or two lines of description.
+8. **Testimonials:** only if at least one **approved** item exists. Remove the "Write feedback" button from the homepage. A review link can be sent privately to clients instead, e.g. `/feedback/?t=<token>` (optional).
+9. **Contact CTA:** one sentence and a "Get in touch" button.
+
+### 5.2 Projects `/projects/` and `/projects/<slug>/`
+
+**List:** a heading with the exact count, filter chips (All · Featured · by tag), and a search box. Cards are the same size (no `col-span-2` for featured cards). Each card shows the cover image (16:9, WebP, lazy), status ("Live", "In development", "Completed"), year, title, a one-line summary, up to 4 tags, and links (Live ↗, Code ↗, Case study →).
+
+**Detail page (new):** `projects/<slug>/` with these blocks. Hide any that are empty.
+- Title, one-line summary, status, year, **my role** (new field), and the stack as tags.
+- Buttons: Live site ↗, Source code ↗.
+- **Problem**, then **What I built** (`full_description`), then **Architecture** (`architecture_overview`, rendered as a list or code block), then **Outcome / impact** (new field `outcome`, e.g. "Used daily by the IUBAT library").
+- A screenshot gallery from `ProjectImage`, with captions.
+- "Next project →".
+- Per-page `<title>`, meta description, OG image (the cover), and JSON-LD `CreativeWork`/`SoftwareSourceCode`.
+
+Remove the project modals and the acquisition modal.
+
+### 5.3 Research `/research/`
+
+**Publications** (an academic list, newest first), each item in citation style:
+
+```
+QuickTap: A Cost-Effective IoT-Based Anti-Proxy Attendance System with Real-Time Web Monitoring
+H. Rahman, S. A. H. Pranto, M. A. Hossain, A. S. Hussein, **M. T. B. O. Hijbullah**
+IEEE PECCII 2026 · Conference paper · Published
+[DOI 10.1109/PECCII70991.2026.11662010]  [PDF]  [Abstract ▾]
+```
+
+- The owner's name is **bold** inside the author list. The authors are listed in their true order. Accuracy matters here.
+- The badge text comes from the data (`venue`, `year`, `publication_type`, `status`). **Never hardcode "IEEE".**
+- The abstract is collapsible with a native `<details>`, so no JS is needed.
+
+**Presented / under review / ongoing:** the same format, with an honest status. For example: "Attention-Guided YOLOv11 for Object Detection in Unstructured Bangladeshi Traffic — ICEFronT 2026 · Presented". This paper is listed on GitHub but **missing on the site**; add it.
+
+**Experiments (`id="experiments"`)**, replacing the AI/ML Lab page: a compact table with columns Model · Dataset · Metric(s) · Link. Show metrics only when they are set, formatted `93.3%` from values stored as 0–100.
+
+Remove the "Contribute to this research" and "Collaborate" modals. The contact form has an inquiry type "Research collaboration" instead.
+
+### 5.4 Contact `/contact/`
+
+- Left: a short line ("Best way to reach me is email; I reply within 2 working days"), the email with a copy button, LinkedIn, GitHub, and WhatsApp/phone **only if the owner wants it public**.
+- Right: **one form** with these fields:
+  - Name
+  - Email
+  - **Inquiry type**: General · Job opportunity · Freelance project · Research collaboration
+  - Subject
+  - Message
+  - Budget and timeline: optional, shown only for "Freelance project", with plain text inputs and no currency assumption
+  - A hidden honeypot field
+- After submitting, show an inline success state on the same page, not a toast on another page.
+- Backend: add `inquiry_type`, `budget`, `timeline` fields to `Contact`. Retire `HireRequest`, `ProjectAcquisition` and `ResearchContribution` from the public site. Keep their tables until existing data is migrated with a data migration that copies them into `Contact`, then remove them.
+
+### 5.5 Admin dashboard `/dashboard/`
+
+Same visual tokens, but a **separate layout** (`templates/dashboard/base_dashboard.html`) that does not extend the public `base.html`. It has a left sidebar and **one URL per section** instead of one 3,785-line page:
+
+```
+/dashboard/                 Overview (page views 30d, unique visitors, new messages, quick links)
+/dashboard/inbox/           Site messages (Contact) + Mailbox (IMAP) tabs
+/dashboard/profile/         Hero + About + SiteSetting (title, subtitle, availability, CV upload, social links)
+/dashboard/projects/        list → add/edit form (incl. tags, role, outcome, images)
+/dashboard/research/        list → add/edit (venue, year, DOI, type, authors, PDF)
+/dashboard/experiments/     list → add/edit
+/dashboard/experience/      list → add/edit (Experience + Education)
+/dashboard/skills/          list → add/edit
+/dashboard/achievements/    list → add/edit  (NEW – currently missing)
+/dashboard/testimonials/    approve / hide / reply / reorder
+/dashboard/channels/        contact links
+```
+
+- Every form is a Django `ModelForm`, rendered with the `form_field.html` partial so field errors show inline.
+- The tables have consistent columns, and their only actions are **Edit** and **Delete** (with a confirm dialog).
+- Drag reorder stays for ordered lists (Sortable is self-hosted).
+- Plain wording: "Messages", "Page views", "Send email", never "telemetry" or "transmission".
+
+---
+
+## 6. Content model changes (migrations)
+
+| Model | Add | Remove / change |
+|-------|-----|-----------------|
+| `SiteSetting` | `job_title`, `subtitle`, `summary`, `availability`, `location`, `cv_file` (PDF, validated), `github_url`, `linkedin_url`, `scholar_url`, `orcid_url`, `og_image` | remove `click_sound*`, `empty_click_sound*`, `sounds_enabled`, `social_links` (JSON, unused) |
+| `Project` | `role`, `year`, `outcome`, `is_live` (bool) | `status` labels: Live / In development / Completed / Archived |
+| `Research` | `venue`, `year`, `doi`, `publication_type` (journal/conference/preprint/thesis/presented/in-progress), `authors` (ordered text, one per line) | keep `contributors` only until the data is migrated into `authors` |
+| `AILab` → rename the verbose name to "Experiment" | `dataset_url` | validate metric ranges to 0–100 |
+| `Experience` | `start_date`, `end_date`, `location`, `employment_type` | order by `start_date` desc; keep `duration` only as a display override |
+| `Education` | `description` (the template already expects it) | |
+| `Contact` | `inquiry_type`, `budget`, `timeline` | |
+| `Feedback` | default `is_visible=False` | |
+
+---
+
+## 7. Content to enter (accuracy checklist for the owner)
+
+The agent must **not invent content**. Use only facts the owner confirms. Known facts and gaps found on 2026-12-27:
+
+- [ ] Choose the one title from §1 and update the GitHub README to match.
+- [ ] **Email:** the site uses info@hijbullah.me and the GitHub README uses a Gmail address. Pick one public address.
+- [ ] **Research:** add the ICEFronT 2026 paper (status "Presented"). Enter the QuickTap authors in their real order, with the DOI.
+- [ ] **Projects:** fix the PyLibrary source link (`0xh7ml/PyLibrary` vs `hijbullahx/library-lab-portal`) and the IntelliGrade live link (`intelligrade.dsr.iubat.ac.bd` vs `dsr.iubat.ac.bd`). For each project, add **your role**, the **year** and a one-line **outcome**.
+- [ ] **Experience:** the section is empty. Add only real roles, such as internships, research-group positions or paid client work like Helpline Hello Naogaon, if you were in that role. If there are none, hide the section, which is better than inventing.
+- [ ] **Skills:** enter the full list from the GitHub README; there are only 4 items today.
+- [ ] Upload a current **CV PDF**.
+- [ ] Choose whether the phone/WhatsApp number stays public.
+- [ ] Achievements and certifications, if any are real. Otherwise the section stays hidden.
+- [ ] "HijbullahHub" vs your name: use **your name** as the site brand in the header and the email header. Keep "HijbullahHub" only as the repo name.
+
+---
+
+## 8. SEO, sharing and accessibility (standard checklist)
+
+- `<title>`: `{Page} — Md. Taher Bin Omar Hijbullah`. Each page has a meta description (≤155 chars) and a canonical URL.
+- Open Graph and Twitter tags, plus a default `og_image` (1200×630, a simple name and title card).
+- JSON-LD: `Person` on the home page (name, jobTitle, alumniOf IUBAT, sameAs [GitHub, LinkedIn, Scholar]), and `ScholarlyArticle` for each publication.
+- `django.contrib.sitemaps` → `/sitemap.xml` (home, projects, each project, research, contact). `/robots.txt` disallows `/dashboard/` and `/django-admin/`.
+- Accessibility:
+  - A skip-to-content link and one `<h1>` per page.
+  - Every input has a `<label for>`. Every icon-only link has an `aria-label`.
+  - A visible focus ring using `--accent`. Modals and menus are keyboard-operable, with focus returning to the trigger.
+  - Images have meaningful `alt` text; decorative ones use `alt=""`.
+- Performance budget per public page: total JS < 15 KB (only theme, menu, filter and copy), CSS < 30 KB gzip, no third-party scripts, LCP image preloaded on the home page.
+
+---
+
+## 9. Build order (one PR each)
+
+1. **Foundation:** Tailwind standalone build, tokens, self-hosted fonts, new `base.html` (header, footer, skip link, SEO blocks), `components/` partials. Delete `main.css`. *Done when:* the old pages still render with the new base and there is no CDN script.
+2. **Models and migrations** from §6, including the data migrations (contributors → authors, hire/acquisition/contribution → Contact). *Done when:* `makemigrations --check` is clean and existing data is preserved.
+3. **Home page** per §5.1. *Done when:* every section hides when it is empty and every number is computed.
+4. **Projects list and detail pages** per §5.2. *Done when:* `/projects/<slug>/` works and the modals are gone.
+5. **Research page** with experiments merged in, and the `/ai-ml/` 301. *Done when:* the badges come from data and the DOI links work.
+6. **Contact page** with the single form. *Done when:* each inquiry type is saved and emailed correctly with escaped HTML.
+7. **Dashboard split** into per-section pages with ModelForms (§5.5). *Done when:* every model in §6 can be created, edited and deleted from `/dashboard/`, including achievements, research and experiments.
+8. **SEO and a11y pass** (§8): sitemap, robots, JSON-LD, OG image. *Done when:* Lighthouse mobile scores ≥ 95 in all four categories on `/`, `/projects/` and `/research/`.
+9. **Content entry with the owner** (§7), then the final review in both themes at 360px, 768px and 1280px widths.
+
+**Definition of done for the redesign:**
+- No CDN scripts and no inline `innerHTML` of untrusted data.
+- All tests pass, Lighthouse scores ≥ 95, and the title is identical everywhere.
+- Every claim on the site can be traced to a database row the owner entered.
