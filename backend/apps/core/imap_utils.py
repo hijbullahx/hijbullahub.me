@@ -5,10 +5,46 @@ from email.header import decode_header
 import email.utils
 import datetime
 import logging
+import nh3
 from django.conf import settings
 from dotenv import load_dotenv
 
 logger = logging.getLogger(__name__)
+
+_EMAIL_ALLOWED_TAGS = {
+    "a", "abbr", "b", "blockquote", "br", "code", "col", "colgroup",
+    "dd", "del", "div", "dl", "dt", "em", "h1", "h2", "h3", "h4", "h5", "h6",
+    "hr", "i", "img", "ins", "li", "ol", "p", "pre", "q", "s", "small",
+    "span", "strong", "sub", "sup", "table", "tbody", "td", "tfoot",
+    "th", "thead", "tr", "u", "ul",
+}
+
+_EMAIL_ALLOWED_ATTRIBUTES = {
+    "a": {"href", "title"},
+    # Remote image src is stripped by default to block tracking pixels.
+    "img": {"alt", "title", "width", "height"},
+    "td": {"colspan", "rowspan", "align", "valign"},
+    "th": {"colspan", "rowspan", "align", "valign"},
+    "table": {"align", "border", "cellpadding", "cellspacing", "width"},
+    "col": {"span"},
+    "colgroup": {"span"},
+    "ol": {"start", "type"},
+}
+
+
+def sanitize_email_html(raw_html: str) -> str:
+    """Sanitize untrusted email HTML: strip scripts, event handlers, javascript: URLs, and remote images."""
+    if not raw_html:
+        return ""
+    return nh3.clean(
+        raw_html,
+        tags=_EMAIL_ALLOWED_TAGS,
+        attributes=_EMAIL_ALLOWED_ATTRIBUTES,
+        url_schemes={"http", "https", "mailto"},
+        link_rel="noopener noreferrer nofollow",
+        strip_comments=True,
+        clean_content_tags={"script", "style", "iframe", "object", "embed", "noscript"},
+    )
 
 
 def _decode_mime_header(header_value: str) -> str:
@@ -316,7 +352,7 @@ def fetch_inbox_message_detail(uid: str) -> dict:
                 "to_raw": to_raw,
                 "date_display": date_display,
                 "text_body": text_body,
-                "html_body": html_body,
+                "html_body": sanitize_email_html(html_body),
                 "attachments": attachments,
             }
         }

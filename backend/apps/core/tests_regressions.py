@@ -1,7 +1,10 @@
+from pathlib import Path
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 from rest_framework.test import APIClient
 
+from apps.core.imap_utils import sanitize_email_html
 from apps.projects.models import Project, ProjectAcquisition
 from apps.research.models import Research, ResearchContribution
 from config import api_router
@@ -77,3 +80,39 @@ class P01ApiPrivacyRegressionTests(TestCase):
         self.assertNotIn("research-contributions", api_router._CACHED_BASENAMES)
         self.assertNotIn("contact", api_router._CACHED_BASENAMES)
         self.assertNotIn("project-acquisitions", api_router._CACHED_BASENAMES)
+
+
+class P02InboxXssRegressionTests(SimpleTestCase):
+    """P0-2: Dashboard inbox HTML must be sanitized server-side and rendered in a sandboxed iframe."""
+
+    def test_sanitizer_strips_xss_payloads_and_remote_images(self):
+        payload = (
+            '<p>Hello <strong>Admin</strong></p>'
+            '<img src="https://tracker.evil/pixel.png" onerror="alert(1)" alt="pixel">'
+            '<script>fetch("/steal")</script>'
+            '<a href="javascript:alert(2)">click</a>'
+            '<a href="https://example.com/docs">safe link</a>'
+        )
+        cleaned = sanitize_email_html(payload)
+
+        self.assertIn("<p>Hello <strong>Admin</strong></p>", cleaned)
+        self.assertIn('href="https://example.com/docs"', cleaned)
+        self.assertNotIn("onerror", cleaned.lower())
+        self.assertNotIn("<script", cleaned.lower())
+        self.assertNotIn("fetch(", cleaned)
+        self.assertNotIn("javascript:", cleaned.lower())
+        self.assertNotIn("tracker.evil", cleaned)
+
+    def test_dashboard_template_uses_sandboxed_iframe_srcdoc(self):
+        template_path = Path(settings.BASE_DIR) / "templates" / "dashboard" / "dashboard.html"
+        html = template_path.read_text(encoding="utf-8")
+
+        self.assertIn(
+            '<iframe id="inbox-detail-body-html" sandbox="" referrerpolicy="no-referrer"',
+            html,
+        )
+        self.assertIn("htmlContainer.srcdoc = msg.html_body;", html)
+        self.assertNotIn("htmlContainer.innerHTML = msg.html_body", html)
+        self.assertNotIn("allow-scripts", html)
+        self.assertNotIn("allow-same-origin", html)
+

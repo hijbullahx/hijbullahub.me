@@ -12,3 +12,4 @@ whitenoise[brotli]
 cloudinary>=1.40.0
 django-cloudinary-storage>=0.3.0
 PyMySQL>=1.1.1
+nh3>=0.2.18

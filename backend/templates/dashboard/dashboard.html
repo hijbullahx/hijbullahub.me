@@ -2735,7 +2735,7 @@
 
                     <!-- Message Body Reader -->
                     <div class="flex-1 overflow-y-auto p-6 bg-[#0b0d0e]">
-                        <div id="inbox-detail-body-html" class="hidden prose prose-invert max-w-none text-slate-200 text-sm leading-relaxed overflow-x-auto"></div>
+                        <iframe id="inbox-detail-body-html" sandbox="" referrerpolicy="no-referrer" title="Email content" class="hidden w-full min-h-[420px] h-full rounded-lg border border-white/[0.06] bg-white"></iframe>
                         <pre id="inbox-detail-body-text" class="text-slate-200 font-sans text-sm whitespace-pre-wrap leading-relaxed select-text"></pre>
                     </div>
                 </div>
@@ -3537,10 +3537,11 @@ async function openInboxMessageDetail(uid) {
             const textContainer = document.getElementById('inbox-detail-body-text');
 
             if (msg.html_body && msg.html_body.trim()) {
-                htmlContainer.innerHTML = msg.html_body;
+                htmlContainer.srcdoc = msg.html_body;
                 htmlContainer.classList.remove('hidden');
                 textContainer.classList.add('hidden');
             } else {
+                htmlContainer.srcdoc = '';
                 textContainer.textContent = msg.text_body || '(No textual content in transmission)';
                 textContainer.classList.remove('hidden');
                 htmlContainer.classList.add('hidden');

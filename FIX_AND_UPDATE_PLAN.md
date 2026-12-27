@@ -30,7 +30,7 @@ These were **confirmed by running them** against a throwaway database, not just 
 - **Fix:** `create` stays `AllowAny` (or is removed, see P0-5). Every other action uses `permissions.IsAdminUser()`. Remove `research-contributions` and `contact` from `_CACHED_BASENAMES`.
 - **Done when:** an anonymous GET on both endpoints returns 401/403, and a test covers it.
 
-### P0-2. Stored XSS in the dashboard inbox (admin account takeover)
+### P0-2. Stored XSS in the dashboard inbox (admin account takeover) ✅ (2026-12-27)
 - **File:** `backend/templates/dashboard/dashboard.html` (around line 3540: `htmlContainer.innerHTML = msg.html_body;`)
 - **Problem:** the HTML body of any email received at info@hijbullah.me is injected into the logged-in admin page. A mail containing `<img src=x onerror=...>` runs JavaScript with the admin's session. That script can send mail, delete content and read the CSRF token.
 - **Fix:** render the body in a sandboxed iframe: `<iframe sandbox="" referrerpolicy="no-referrer" srcdoc="...">`, with **no** `allow-scripts` and **no** `allow-same-origin`. Set it through `iframe.srcdoc = msg.html_body`. As a second layer, sanitize on the server in `apps/core/imap_utils.py` with `nh3` (add it to `requirements.txt`): strip scripts, event handlers and `javascript:` URLs. Also block remote images by default to stop tracking pixels.
