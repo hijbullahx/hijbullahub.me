@@ -605,3 +605,41 @@ class P11EmailSubjectNewlineRegressionTests(TestCase):
             self.assertNotIn("\r", msg.subject)
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class P12DashboardHireReplySubjectRegressionTests(TestCase):
+    """P1-2: Default hire-reply subject uses 'Re: Your project inquiry' + first 60 single-line chars."""
+
+    def setUp(self):
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="admin_p12",
+            email="admin_p12@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+        self.http.force_login(self.admin)
+
+    def test_default_hire_reply_subject_is_single_line_and_truncated(self):
+        long_scope = "Build a Django\nportfolio platform\r\n" + ("with extra requirements " * 5)
+        hire = HireRequest.objects.create(
+            name="Client",
+            email="client@example.com",
+            work_details=long_scope,
+            proposed_rate=100,
+            rate_type="hourly",
+            duration="2 weeks",
+        )
+        mail.outbox.clear()
+        res = self.http.post(
+            reverse("dashboard_reply_hire", args=[hire.id]),
+            {"subject": "", "message": "Happy to discuss this project."},
+        )
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        subj = mail.outbox[0].subject
+        expected_summary = " ".join(long_scope.split())[:60]
+        self.assertEqual(subj, f"Re: Your project inquiry - {expected_summary}")
+        self.assertNotIn("\n", subj)
+        self.assertNotIn("\r", subj)
+
+

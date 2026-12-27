@@ -793,7 +793,9 @@ def dashboard_reply_hire_view(request, hire_id):
         return redirect("dashboard")
 
     hire = get_object_or_404(HireRequest, id=hire_id)
-    subject = request.POST.get("subject", "").strip() or f"Re: Engagement Proposal - {hire.work_details}"
+    summary = " ".join((hire.work_details or "").split())[:60]
+    default_subject = f"Re: Your project inquiry - {summary}" if summary else "Re: Your project inquiry"
+    subject = request.POST.get("subject", "").strip() or default_subject
     message = request.POST.get("message", "").strip()
     status_choice = request.POST.get("status", "").strip()
 
