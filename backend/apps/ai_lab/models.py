@@ -1,6 +1,10 @@
+from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.core.models import TimeStampedModel
+
+_METRIC_VALIDATORS = [MinValueValidator(0.0), MaxValueValidator(100.0)]
 
 
 class AILab(TimeStampedModel):
@@ -20,11 +24,11 @@ class AILab(TimeStampedModel):
     model_name = models.CharField(max_length=140, blank=True)
     dataset_name = models.CharField(max_length=140, blank=True)
     
-    # Metrics
-    accuracy = models.FloatField(blank=True, null=True)
-    precision = models.FloatField(blank=True, null=True)
-    recall = models.FloatField(blank=True, null=True)
-    f1_score = models.FloatField(blank=True, null=True)
+    # Metrics (stored as percentages 0–100)
+    accuracy = models.FloatField(blank=True, null=True, validators=_METRIC_VALIDATORS)
+    precision = models.FloatField(blank=True, null=True, validators=_METRIC_VALIDATORS)
+    recall = models.FloatField(blank=True, null=True, validators=_METRIC_VALIDATORS)
+    f1_score = models.FloatField(blank=True, null=True, validators=_METRIC_VALIDATORS)
     confusion_matrix_image = models.ImageField(upload_to="ai_lab/confusion/", blank=True, null=True)
     performance_notes = models.TextField(blank=True)
     metrics = models.JSONField(default=dict, blank=True)
@@ -33,9 +37,19 @@ class AILab(TimeStampedModel):
     class Meta:
         ordering = ["-created_at"]
 
+    def clean(self):
+        errors = {}
+        for field_name in ("accuracy", "precision", "recall", "f1_score"):
+            val = getattr(self, field_name)
+            if val is not None and not (0.0 <= val <= 100.0):
+                errors[field_name] = "Metric must be between 0 and 100."
+        if errors:
+            raise ValidationError(errors)
+
     def save(self, *args, **kwargs):
         if self.link and not self.link.startswith(("http://", "https://")):
             self.link = f"https://{self.link.strip()}"
+        self.clean()
         super().save(*args, **kwargs)
 
     def __str__(self):

@@ -369,16 +369,16 @@
 
           <!-- Dynamic Metrics Grid -->
           <div class="grid grid-cols-2 gap-3 mb-6">
-            {% if featured_ai.accuracy %}
+            {% if featured_ai.accuracy is not None %}
               <div class="bg-slate-100 dark:bg-[#171A1C] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.06] text-center">
                 <span class="text-[10px] uppercase font-mono text-slate-500 block">Accuracy</span>
-                <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ featured_ai.accuracy }}%</span>
+                <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ featured_ai.accuracy|floatformat:1 }}%</span>
               </div>
             {% endif %}
-            {% if featured_ai.f1_score %}
+            {% if featured_ai.f1_score is not None %}
               <div class="bg-slate-100 dark:bg-[#171A1C] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.06] text-center">
                 <span class="text-[10px] uppercase font-mono text-slate-500 block">F1-Score</span>
-                <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ featured_ai.f1_score }}%</span>
+                <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ featured_ai.f1_score|floatformat:1 }}%</span>
               </div>
             {% endif %}
             {% for k, v in featured_ai.metrics.items %}

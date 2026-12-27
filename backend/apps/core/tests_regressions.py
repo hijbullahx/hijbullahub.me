@@ -7,6 +7,7 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
+from apps.ai_lab.models import AILab
 from apps.contact.models import Contact, Feedback
 from apps.contact.serializers import ContactSerializer, FeedbackSerializer
 from apps.hire.models import HireRequest
@@ -631,6 +632,40 @@ class P13ResearchBadgeDataDrivenRegressionTests(TestCase):
         self.assertEqual(home_page.status_code, 200)
         self.assertContains(home_page, "ICEFronT 2026 • Conference paper • Published")
         self.assertNotContains(home_page, "IEEE &bull; Published")
+
+
+class P14AiLabMetricsRegressionTests(TestCase):
+    """P1-4: AI Lab metrics validate 0–100 on save, display 0.0, and format with floatformat:1."""
+
+    def test_metrics_out_of_range_raise_validation_error(self):
+        from django.core.exceptions import ValidationError
+
+        with self.assertRaises(ValidationError):
+            AILab.objects.create(title="Bad High", accuracy=105.0)
+
+        with self.assertRaises(ValidationError):
+            AILab.objects.create(title="Bad Low", f1_score=-1.0)
+
+    def test_zero_and_float_metrics_render_properly_on_home_and_ai_lab(self):
+        AILab.objects.create(
+            title="Zero And Decimal Model",
+            accuracy=0.0,
+            f1_score=93.34,
+            precision=88.88,
+            recall=0.0,
+        )
+        http = Client()
+
+        home_res = http.get(reverse("home"))
+        self.assertEqual(home_res.status_code, 200)
+        self.assertContains(home_res, "0.0%")
+        self.assertContains(home_res, "93.3%")
+
+        ai_res = http.get(reverse("ai_lab"))
+        self.assertEqual(ai_res.status_code, 200)
+        self.assertContains(ai_res, "0.0%")
+        self.assertContains(ai_res, "93.3%")
+        self.assertContains(ai_res, "88.9%")
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")

@@ -103,31 +103,31 @@
           {% endif %}
 
           <!-- Evaluation Metrics Matrix (Task-Appropriate Only) -->
-          {% if model.accuracy or model.f1_score or model.precision or model.recall or model.metrics %}
+          {% if model.accuracy is not None or model.f1_score is not None or model.precision is not None or model.recall is not None or model.metrics %}
             <div class="grid grid-cols-2 gap-2 mb-4">
               <!-- Classification Metrics -->
-              {% if model.accuracy %}
+              {% if model.accuracy is not None %}
                 <div class="bg-slate-50 dark:bg-[#171A1C] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.06] text-center">
                   <span class="text-[10px] uppercase font-mono text-slate-500 block">Accuracy</span>
-                  <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ model.accuracy }}%</span>
+                  <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ model.accuracy|floatformat:1 }}%</span>
                 </div>
               {% endif %}
-              {% if model.f1_score %}
+              {% if model.f1_score is not None %}
                 <div class="bg-slate-50 dark:bg-[#171A1C] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.06] text-center">
                   <span class="text-[10px] uppercase font-mono text-slate-500 block">F1-Score</span>
-                  <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ model.f1_score }}%</span>
+                  <span class="text-sm font-bold font-mono text-teal-600 dark:text-teal-400">{{ model.f1_score|floatformat:1 }}%</span>
                 </div>
               {% endif %}
-              {% if model.precision %}
+              {% if model.precision is not None %}
                 <div class="bg-slate-50 dark:bg-[#171A1C] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.06] text-center">
                   <span class="text-[10px] uppercase font-mono text-slate-500 block">Precision</span>
-                  <span class="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">{{ model.precision }}%</span>
+                  <span class="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">{{ model.precision|floatformat:1 }}%</span>
                 </div>
               {% endif %}
-              {% if model.recall %}
+              {% if model.recall is not None %}
                 <div class="bg-slate-50 dark:bg-[#171A1C] p-2.5 rounded-lg border border-slate-200 dark:border-white/[0.06] text-center">
                   <span class="text-[10px] uppercase font-mono text-slate-500 block">Recall</span>
-                  <span class="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">{{ model.recall }}%</span>
+                  <span class="text-sm font-bold font-mono text-slate-800 dark:text-slate-200">{{ model.recall|floatformat:1 }}%</span>
                 </div>
               {% endif %}
 
