@@ -569,3 +569,39 @@ class P08LogoutPostAndLoginHandlingRegressionTests(TestCase):
         self.assertRedirects(evil_res, reverse("dashboard"))
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class P11EmailSubjectNewlineRegressionTests(TestCase):
+    """P1-1: Multiline user input must never raise BadHeaderError or inject newlines into subjects."""
+
+    def test_multiline_hire_work_details_delivers_admin_alert(self):
+        mail.outbox.clear()
+        send_hire_acknowledgment(
+            name="Jane\r\nDoe",
+            email="jane@example.com",
+            work_details="Line 1: Build API\nLine 2: Deploy to cPanel\r\nLine 3: Extra",
+            proposed_rate=500.0,
+            rate_type="task",
+            duration="2 weeks",
+            message="Details here",
+        )
+        self.assertEqual(len(mail.outbox), 2)
+        admin_mail = mail.outbox[1]
+        self.assertNotIn("\n", admin_mail.subject)
+        self.assertNotIn("\r", admin_mail.subject)
+        self.assertNotIn("Line 1", admin_mail.subject)
+        self.assertIn("Jane Doe", admin_mail.subject)
+
+    def test_multiline_contact_subject_and_name_are_sanitized(self):
+        mail.outbox.clear()
+        send_transmission_acknowledgment(
+            name="Alice\nSmith",
+            email="alice@example.com",
+            subject="Line A\r\nBcc: evil@example.com\n" + ("x" * 120),
+            message="Hello",
+        )
+        self.assertEqual(len(mail.outbox), 2)
+        for msg in mail.outbox:
+            self.assertNotIn("\n", msg.subject)
+            self.assertNotIn("\r", msg.subject)
+
+

@@ -21,6 +21,11 @@ def get_last_email_error() -> str:
     return LAST_EMAIL_ERROR
 
 
+def _clean_subject_part(value: str, max_len: int = 80) -> str:
+    """Collapse whitespace/newlines to single spaces and truncate for safe email subjects."""
+    return " ".join(str(value or "").split())[:max_len]
+
+
 def _send_clean_email(
     subject: str,
     text_content: str,
@@ -104,8 +109,10 @@ def _send_clean_email(
             timeout=20,
         )
 
+        clean_subject = _clean_subject_part(subject, max_len=200) or "(No Subject)"
+
         msg = EmailMultiAlternatives(
-            subject=subject,
+            subject=clean_subject,
             body=text_content,
             from_email=sender,
             to=[to_email],
@@ -268,7 +275,7 @@ def send_transmission_acknowledgment(name: str, email: str, subject: str, messag
         f"Message:\n{message}\n"
     )
     _send_clean_email(
-        subject=f"[Portfolio Contact] {subject or 'Inquiry'} from {name}",
+        subject=f"[Portfolio Contact] {_clean_subject_part(subject or 'Inquiry')} from {_clean_subject_part(name)}",
         text_content=admin_plain,
         html_content="",
         to_email=ADMIN_EMAIL,
@@ -313,7 +320,7 @@ def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_
         f"Details:\n{message}\n"
     )
     _send_clean_email(
-        subject=f"[New Client Proposal] {work_details} from {name}",
+        subject=f"[New Client Proposal] from {_clean_subject_part(name or 'Visitor')}",
         text_content=admin_plain,
         html_content="",
         to_email=ADMIN_EMAIL,
@@ -341,7 +348,7 @@ def send_acquisition_acknowledgment(email: str, phone: str, message: str, projec
             f"https://hijbullah.me"
         )
         _send_clean_email(
-            subject=f"Inquiry Received: {project_title} - Taher Hijbullah",
+            subject=f"Inquiry Received: {_clean_subject_part(project_title)} - Taher Hijbullah",
             text_content=plain,
             html_content=html,
             to_email=email,
@@ -357,7 +364,7 @@ def send_acquisition_acknowledgment(email: str, phone: str, message: str, projec
         f"Message:\n{message}\n"
     )
     _send_clean_email(
-        subject=f"[Project Acquisition] {project_title}",
+        subject=f"[Project Acquisition] {_clean_subject_part(project_title)}",
         text_content=admin_plain,
         html_content="",
         to_email=ADMIN_EMAIL,
@@ -385,7 +392,7 @@ def send_research_acknowledgment(email: str, message: str, research_title: str):
             f"https://hijbullah.me"
         )
         _send_clean_email(
-            subject=f"Research Collaboration: {research_title} - Taher Hijbullah",
+            subject=f"Research Collaboration: {_clean_subject_part(research_title)} - Taher Hijbullah",
             text_content=plain,
             html_content=html,
             to_email=email,
@@ -400,7 +407,7 @@ def send_research_acknowledgment(email: str, message: str, research_title: str):
         f"Message:\n{message}\n"
     )
     _send_clean_email(
-        subject=f"[Research Collaboration] {research_title}",
+        subject=f"[Research Collaboration] {_clean_subject_part(research_title)}",
         text_content=admin_plain,
         html_content="",
         to_email=ADMIN_EMAIL,
@@ -444,7 +451,7 @@ def send_feedback_acknowledgment(name: str, email: str, profession: str, rating:
         f"Comment:\n{comment}\n"
     )
     _send_clean_email(
-        subject=f"[New Review] {rating} Stars from {name}",
+        subject=f"[New Review] {rating} Stars from {_clean_subject_part(name)}",
         text_content=admin_plain,
         html_content="",
         to_email=ADMIN_EMAIL,
