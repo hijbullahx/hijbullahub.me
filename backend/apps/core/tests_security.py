@@ -214,12 +214,12 @@ class ProductionSettingsConfigurationTests(SimpleTestCase):
 
 
 class ClickjackingProtectionTests(TestCase):
-    def test_x_frame_options_sameorigin_header_present(self):
+    def test_x_frame_options_deny_header_present(self):
         client = Client()
         response = client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
         self.assertIn("X-Frame-Options", response.headers)
-        self.assertEqual(response.headers["X-Frame-Options"], "SAMEORIGIN")
+        self.assertEqual(response.headers["X-Frame-Options"], "DENY")
 
 
 class DashboardStaffAuthorizationTests(TestCase):

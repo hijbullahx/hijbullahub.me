@@ -70,7 +70,7 @@ These were **confirmed by running them** against a throwaway database, not just 
 - **Fix (recommended):** remove the router and the JWT URLs, keeping only `api/analytics/visit/`, `api/analytics/summary/` and `health/`. If an API is still wanted, make it **read-only** (`ReadOnlyModelViewSet`) and delete the public `create` endpoints, because the HTML forms already cover them.
 - **Done when:** `/api/` only serves what the site uses, and the tests are updated.
 
-### P0-7. Production security headers
+### P0-7. Production security headers ✅ (2026-12-27)
 - **File:** `backend/config/settings.py`
 - **Fix:** when `DEBUG` is off, set:
   - `SECURE_SSL_REDIRECT=True`, after confirming that cPanel sends `X-Forwarded-Proto`

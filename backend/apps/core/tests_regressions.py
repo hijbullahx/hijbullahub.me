@@ -488,3 +488,35 @@ class P06LegacyApiRemovedRegressionTests(TestCase):
         self.assertEqual(self.api.get("/api/analytics/summary/").status_code, 200)
 
 
+class P07ProductionSecurityHeadersRegressionTests(SimpleTestCase):
+    """P0-7: Production security headers and clean `manage.py check --deploy`."""
+
+    def test_x_frame_and_referrer_headers_configured(self):
+        self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
+        self.assertEqual(settings.SECURE_REFERRER_POLICY, "strict-origin-when-cross-origin")
+
+    def test_deploy_check_has_no_warnings_in_production_mode(self):
+        import os
+        import subprocess
+        import sys
+
+        env = os.environ.copy()
+        env.update(
+            {
+                "DEBUG": "False",
+                "USE_SQLITE": "True",
+                "SECRET_KEY": "a-long-random-test-secret-key-with-over-50-characters-1234567890!@#",
+                "ALLOWED_HOSTS": "hijbullah.me",
+            }
+        )
+        result = subprocess.run(
+            [sys.executable, "manage.py", "check", "--deploy"],
+            cwd=str(settings.BASE_DIR),
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertIn("System check identified no issues", result.stdout + result.stderr)
+
+
