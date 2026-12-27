@@ -24,7 +24,7 @@ Baseline at audit time: `check` is clean, there are no missing migrations, and a
 
 These were **confirmed by running them** against a throwaway database, not just by reading the code.
 
-### P0-1. Public API leaks visitors' emails, phones and messages
+### P0-1. Public API leaks visitors' emails, phones and messages ✅ (2026-12-27)
 - **Files:** `backend/apps/projects/views.py` (`ProjectAcquisitionViewSet`), `backend/apps/research/views.py` (`ResearchContributionViewSet`), `backend/config/api_router.py`
 - **Problem:** both viewsets use `IsAdminOrReadOnly` for every action except `create`, so `GET /api/project-acquisitions/` and `GET /api/research-contributions/` return every inquirer's email, phone and message to anyone. `research-contributions` is also in `_CACHED_BASENAMES`.
 - **Fix:** `create` stays `AllowAny` (or is removed, see P0-5). Every other action uses `permissions.IsAdminUser()`. Remove `research-contributions` and `contact` from `_CACHED_BASENAMES`.
