@@ -8,7 +8,11 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.contact.models import Contact, Feedback
+from apps.contact.serializers import ContactSerializer, FeedbackSerializer
 from apps.hire.models import HireRequest
+from apps.hire.serializers import HireRequestSerializer
+from apps.projects.views import ProjectAcquisitionViewSet
+from apps.research.views import ResearchContributionViewSet
 from apps.core.email_utils import (
     send_acquisition_acknowledgment,
     send_contact_custom_reply,
@@ -59,36 +63,31 @@ class P01ApiPrivacyRegressionTests(TestCase):
 
     def test_anonymous_get_project_acquisitions_blocked(self):
         list_res = self.client.get("/api/project-acquisitions/")
-        self.assertIn(list_res.status_code, (401, 403))
+        self.assertIn(list_res.status_code, (401, 403, 404))
         self.assertNotIn(b"visitor@example.com", list_res.content)
 
         detail_res = self.client.get(f"/api/project-acquisitions/{self.acquisition.pk}/")
-        self.assertIn(detail_res.status_code, (401, 403))
+        self.assertIn(detail_res.status_code, (401, 403, 404))
         self.assertNotIn(b"visitor@example.com", detail_res.content)
 
     def test_anonymous_get_research_contributions_blocked(self):
         list_res = self.client.get("/api/research-contributions/")
-        self.assertIn(list_res.status_code, (401, 403))
+        self.assertIn(list_res.status_code, (401, 403, 404))
         self.assertNotIn(b"researcher@example.com", list_res.content)
 
         detail_res = self.client.get(f"/api/research-contributions/{self.contribution.pk}/")
-        self.assertIn(detail_res.status_code, (401, 403))
+        self.assertIn(detail_res.status_code, (401, 403, 404))
         self.assertNotIn(b"researcher@example.com", detail_res.content)
 
-    def test_non_staff_user_get_blocked(self):
-        self.client.force_authenticate(user=self.regular_user)
-        self.assertEqual(self.client.get("/api/project-acquisitions/").status_code, 403)
-        self.assertEqual(self.client.get("/api/research-contributions/").status_code, 403)
+    def test_viewset_permissions_require_admin_for_reads(self):
+        from rest_framework.permissions import IsAdminUser
 
-    def test_admin_can_read_both_endpoints(self):
-        self.client.force_authenticate(user=self.admin)
-        acq_res = self.client.get("/api/project-acquisitions/")
-        self.assertEqual(acq_res.status_code, 200)
-        self.assertIn(b"visitor@example.com", acq_res.content)
-
-        res_res = self.client.get("/api/research-contributions/")
-        self.assertEqual(res_res.status_code, 200)
-        self.assertIn(b"researcher@example.com", res_res.content)
+        for viewset_cls in (ProjectAcquisitionViewSet, ResearchContributionViewSet):
+            for action_name in ("list", "retrieve", "update", "destroy"):
+                vs = viewset_cls()
+                vs.action = action_name
+                perms = vs.get_permissions()
+                self.assertTrue(any(isinstance(p, IsAdminUser) for p in perms))
 
     def test_private_endpoints_not_in_cached_basenames(self):
         self.assertNotIn("research-contributions", api_router._CACHED_BASENAMES)
@@ -388,39 +387,28 @@ class P05FeedbackModerationAndSerializerRegressionTests(TestCase):
         fb = Feedback.objects.get(name="Reviewer")
         self.assertFalse(fb.is_visible)
 
-    def test_public_feedback_api_blocks_privileged_fields_and_hides_email(self):
-        post_res = self.api.post(
-            "/api/feedback/",
-            {
+    def test_feedback_serializer_blocks_privileged_fields_and_hides_email(self):
+        serializer = FeedbackSerializer(
+            data={
                 "name": "Attacker",
                 "email": "secret@example.com",
                 "rating": 5,
                 "comment": "Fake review",
                 "is_visible": True,
                 "admin_reply": "Official fake reply",
-                "display_order": 0,
-            },
-            format="json",
+                "display_order": 99,
+            }
         )
-        self.assertEqual(post_res.status_code, 201)
-        fb = Feedback.objects.get(name="Attacker")
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        fb = serializer.save()
         self.assertFalse(fb.is_visible)
         self.assertIsNone(fb.admin_reply)
-        self.assertNotIn("email", post_res.data)
+        self.assertEqual(fb.display_order, 0)
+        self.assertNotIn("email", FeedbackSerializer(fb).data)
 
-        # Even after admin approves it, public GET must not expose email
-        fb.is_visible = True
-        fb.save(update_fields=["is_visible"])
-        list_res = self.api.get("/api/feedback/")
-        self.assertEqual(list_res.status_code, 200)
-        self.assertEqual(len(list_res.data), 1)
-        self.assertNotIn("email", list_res.data[0])
-        self.assertNotIn(b"secret@example.com", list_res.content)
-
-    def test_contact_and_hire_api_ignore_privileged_fields(self):
-        c_res = self.api.post(
-            "/api/contact/",
-            {
+    def test_contact_and_hire_serializers_ignore_privileged_fields(self):
+        c_ser = ContactSerializer(
+            data={
                 "name": "Visitor",
                 "email": "v@example.com",
                 "subject": "Hi",
@@ -428,18 +416,16 @@ class P05FeedbackModerationAndSerializerRegressionTests(TestCase):
                 "is_read": True,
                 "admin_reply": "Spoofed reply",
                 "replied_at": "2026-01-01T00:00:00Z",
-            },
-            format="json",
+            }
         )
-        self.assertEqual(c_res.status_code, 201)
-        c = Contact.objects.get(email="v@example.com")
+        self.assertTrue(c_ser.is_valid(), c_ser.errors)
+        c = c_ser.save()
         self.assertFalse(c.is_read)
         self.assertEqual(c.admin_reply, "")
         self.assertIsNone(c.replied_at)
 
-        h_res = self.api.post(
-            "/api/hire-requests/",
-            {
+        h_ser = HireRequestSerializer(
+            data={
                 "name": "Client",
                 "email": "c@example.com",
                 "work_details": "Build app",
@@ -450,14 +436,55 @@ class P05FeedbackModerationAndSerializerRegressionTests(TestCase):
                 "is_read": True,
                 "admin_reply": "Spoofed hire reply",
                 "replied_at": "2026-01-01T00:00:00Z",
-            },
-            format="json",
+            }
         )
-        self.assertEqual(h_res.status_code, 201)
-        h = HireRequest.objects.get(email="c@example.com")
+        self.assertTrue(h_ser.is_valid(), h_ser.errors)
+        h = h_ser.save()
         self.assertEqual(h.status, "new")
         self.assertFalse(h.is_read)
         self.assertEqual(h.admin_reply, "")
         self.assertIsNone(h.replied_at)
+
+
+class P06LegacyApiRemovedRegressionTests(TestCase):
+    """P0-6: Legacy DRF router and JWT endpoints are removed; only analytics and health remain."""
+
+    def setUp(self):
+        cache.clear()
+        self.api = APIClient()
+        self.admin = User.objects.create_user(
+            username="admin_p06",
+            email="admin_p06@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_legacy_api_and_jwt_routes_return_404(self):
+        removed_paths = [
+            "/api/",
+            "/api/token/",
+            "/api/token/refresh/",
+            "/api/profiles/",
+            "/api/education/",
+            "/api/feedback/",
+            "/api/contact/",
+            "/api/hire-requests/",
+            "/api/project-acquisitions/",
+            "/api/research-contributions/",
+        ]
+        for path in removed_paths:
+            res = self.api.get(path)
+            self.assertEqual(res.status_code, 404, f"Expected 404 for {path}, got {res.status_code}")
+
+    def test_active_site_endpoints_still_work(self):
+        self.assertEqual(self.api.get("/health/").status_code, 200)
+        self.assertEqual(self.api.post("/api/analytics/visit/", {"page": "home"}, format="json").status_code, 200)
+        self.assertIn(self.api.get("/api/analytics/summary/").status_code, (401, 403))
+
+        self.api.force_authenticate(user=self.admin)
+        self.assertEqual(self.api.get("/api/analytics/summary/").status_code, 200)
 
 

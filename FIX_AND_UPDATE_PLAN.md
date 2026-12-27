@@ -64,7 +64,7 @@ These were **confirmed by running them** against a throwaway database, not just 
 - **Fix:** default `Feedback.is_visible=False` (needs a migration), and set `is_visible=False` in `submit_feedback_view`, so the admin approves each review in the dashboard. In the serializer, make `is_visible`, `admin_reply` and `display_order` read-only and exclude `email` from public output. Apply the same treatment to `ContactSerializer` and `HireRequestSerializer`: `admin_reply`, `replied_at`, `is_read` and `status` become read-only.
 - **Done when:** a new review is hidden until approved, and the public API exposes no emails and allows no privileged fields.
 
-### P0-6. Decide on the legacy REST API
+### P0-6. Decide on the legacy REST API ✅ (2026-12-27)
 - **Files:** `backend/config/api_router.py`, `backend/config/urls.py`
 - **Problem:** the DRF API was built for the deleted React frontend. Today only `/api/analytics/visit/` is used, by `base.html`. Everything else is extra attack surface: JWT login at `/api/token/`, the public `profiles` list, and `EducationViewSet` with `IsAuthenticatedOrReadOnly`, which lets any logged-in non-staff user write.
 - **Fix (recommended):** remove the router and the JWT URLs, keeping only `api/analytics/visit/`, `api/analytics/summary/` and `health/`. If an API is still wanted, make it **read-only** (`ReadOnlyModelViewSet`) and delete the public `create` endpoints, because the HTML forms already cover them.
