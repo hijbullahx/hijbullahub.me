@@ -13,6 +13,7 @@ import datetime
 from PIL import Image, ImageDraw
 
 from .models import PageVisit
+from .throttle import is_rate_limited
 from apps.hero.models import Hero
 
 
@@ -171,6 +172,9 @@ def record_visit(request):
     Public endpoint — called silently in background on page load.
     Zero-crash resilience: never fails with 500 error on unicode/database issues.
     """
+    if is_rate_limited(request, "record_visit", limit=60, window_seconds=60):
+        return Response({"ok": True}, status=200)
+
     try:
         page = _sanitize_analytic_string(request.data.get("page", "home"), 80) or "home"
         referrer = _sanitize_analytic_string(request.data.get("referrer", ""), 255)

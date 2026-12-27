@@ -24,6 +24,7 @@ from apps.research.models import Research
 from apps.hire.models import HireRequest
 from apps.site_settings.models import SiteSetting
 from apps.core.email_utils import send_proposal_custom_reply, send_contact_custom_reply, send_direct_custom_email, get_contact_email
+from apps.core.throttle import clear_login_failures, is_login_locked, record_login_failure
 from apps.core.validators import validate_uploaded_image, validate_uploaded_document
 
 
@@ -35,13 +36,18 @@ def dashboard_login_view(request):
     if request.method == "POST":
         u = request.POST.get("username", "").strip()
         p = request.POST.get("password", "").strip()
-        user = authenticate(request, username=u, password=p)
-        if user is not None and user.is_staff:
-            auth_login(request, user)
-            messages.success(request, f"Welcome back, {user.username}! Control studio active.")
-            return redirect("dashboard")
+        if is_login_locked(request, u, limit=5, window_seconds=900):
+            error_message = "Too many failed login attempts. Please wait 15 minutes and try again."
         else:
-            error_message = "Authentication rejected. Invalid credentials or insufficient admin clearance."
+            user = authenticate(request, username=u, password=p)
+            if user is not None and user.is_staff:
+                clear_login_failures(request, u)
+                auth_login(request, user)
+                messages.success(request, f"Welcome back, {user.username}! Control studio active.")
+                return redirect("dashboard")
+            else:
+                record_login_failure(request, u, window_seconds=900)
+                error_message = "Authentication rejected. Invalid credentials or insufficient admin clearance."
 
     return render(request, "dashboard/login.html", {"error_message": error_message})
 

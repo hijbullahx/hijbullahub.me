@@ -278,6 +278,7 @@
 
     <form action="{% url 'submit_research_contribution' %}" method="POST" class="space-y-4">
       {% csrf_token %}
+      <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
       <input type="hidden" name="research_id" id="contributeResearchId">
 
       <div>

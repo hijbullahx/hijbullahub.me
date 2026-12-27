@@ -220,6 +220,7 @@
 
     <form action="{% url 'submit_ai_lab_collaboration' %}" method="POST" class="space-y-4">
       {% csrf_token %}
+      <input type="text" name="website" value="" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true">
       <input type="hidden" name="ai_id" id="aiLabTargetId">
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">

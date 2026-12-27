@@ -45,7 +45,7 @@ These were **confirmed by running them** against a throwaway database, not just 
   3. Add spam protection (P0-4) so the relay can't be used in bulk.
 - **Done when:** a test submits `<a href="https://evil">x</a>` as the name and message, and the outgoing HTML contains it only escaped.
 
-### P0-4. No rate limiting, honeypot or validation on public forms
+### P0-4. No rate limiting, honeypot or validation on public forms ✅ (2026-12-27)
 - **Files:** `backend/apps/core/page_views.py` (all `submit_*` views), `backend/apps/core/views.py` (`record_visit`), `backend/templates/dashboard/login.html` and `dashboard_login_view`
 - **Problem:** every POST creates DB rows and sends **two SMTP emails** with no limit. The login has no brute-force protection.
 - **Fix:**

@@ -2,9 +2,12 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import SimpleTestCase, TestCase, override_settings
+from django.core.cache import cache
+from django.test import Client, SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 from rest_framework.test import APIClient
 
+from apps.contact.models import Contact, Feedback
 from apps.core.email_utils import (
     send_acquisition_acknowledgment,
     send_contact_custom_reply,
@@ -242,4 +245,118 @@ class P03EmailRelayAndEscapingRegressionTests(TestCase):
         contact_html = self._html_body(mail.outbox[0])
         self.assertNotIn(self.EVIL, contact_html)
         self.assertIn(self.EVIL_ESCAPED, contact_html)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class P04ThrottleHoneypotValidationRegressionTests(TestCase):
+    """P0-4: Public forms throttle after 5 submits, drop honeypot bots, validate emails; login locks after 5 failures."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="admin_p04",
+            email="admin_p04@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_contact_honeypot_silently_drops_without_db_or_email(self):
+        mail.outbox.clear()
+        res = self.http.post(
+            reverse("submit_contact"),
+            {
+                "name": "Bot",
+                "email": "bot@example.com",
+                "subject": "Spam",
+                "message": "Buy now",
+                "website": "https://spam.example",
+            },
+            follow=True,
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(Contact.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_contact_sixth_submission_is_throttled_and_sends_no_email(self):
+        url = reverse("submit_contact")
+        for i in range(5):
+            mail.outbox.clear()
+            res = self.http.post(
+                url,
+                {
+                    "name": f"Visitor {i}",
+                    "email": f"v{i}@example.com",
+                    "subject": "Hello",
+                    "message": "Test message",
+                },
+            )
+            self.assertEqual(res.status_code, 302)
+            self.assertEqual(len(mail.outbox), 2)
+
+        self.assertEqual(Contact.objects.count(), 5)
+
+        mail.outbox.clear()
+        res = self.http.post(
+            url,
+            {
+                "name": "Visitor 6",
+                "email": "v6@example.com",
+                "subject": "Hello",
+                "message": "Should be throttled",
+            },
+            follow=True,
+        )
+        self.assertEqual(Contact.objects.count(), 5)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertContains(res, "Too many submissions")
+
+    def test_contact_rejects_invalid_email(self):
+        mail.outbox.clear()
+        res = self.http.post(
+            reverse("submit_contact"),
+            {
+                "name": "Alice",
+                "email": "not-an-email",
+                "subject": "Hi",
+                "message": "Hello",
+            },
+            follow=True,
+        )
+        self.assertEqual(Contact.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertContains(res, "valid email address")
+
+    def test_feedback_honeypot_and_invalid_email(self):
+        mail.outbox.clear()
+        self.http.post(
+            reverse("submit_feedback"),
+            {"name": "Bot", "comment": "Spam", "website": "http://bot.test"},
+        )
+        self.assertEqual(Feedback.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+        res = self.http.post(
+            reverse("submit_feedback"),
+            {"name": "Alice", "email": "bad-email", "comment": "Nice site"},
+            follow=True,
+        )
+        self.assertEqual(Feedback.objects.count(), 0)
+        self.assertContains(res, "valid email address")
+
+    def test_dashboard_login_locks_after_five_failed_attempts(self):
+        url = reverse("dashboard_login")
+        for _ in range(5):
+            res = self.http.post(url, {"username": "admin_p04", "password": "wrong"})
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, "Authentication rejected")
+
+        # 6th attempt must be blocked even with the correct password
+        res = self.http.post(url, {"username": "admin_p04", "password": "StrongPassword!123"})
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Too many failed login attempts")
+
 

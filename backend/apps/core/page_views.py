@@ -11,6 +11,7 @@ from apps.core.email_utils import (
     send_research_acknowledgment,
     send_feedback_acknowledgment,
 )
+from apps.core.throttle import is_honeypot_filled, is_rate_limited, is_valid_email
 
 from apps.hero.models import Hero
 from apps.about.models import About
@@ -118,13 +119,25 @@ def contact_view(request):
 
 @require_POST
 def submit_contact_view(request):
-    name = request.POST.get("name", "").strip()
-    email = request.POST.get("email", "").strip()
-    subject = request.POST.get("subject", "").strip()
-    message = request.POST.get("message", "").strip()
+    if is_honeypot_filled(request):
+        messages.success(request, "Message sent successfully. Thank you for reaching out.")
+        return redirect("contact")
+
+    if is_rate_limited(request, "submit_contact", limit=5, window_seconds=600):
+        messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
+        return redirect("contact")
+
+    name = request.POST.get("name", "").strip()[:120]
+    email = request.POST.get("email", "").strip()[:254]
+    subject = request.POST.get("subject", "").strip()[:200]
+    message = request.POST.get("message", "").strip()[:5000]
 
     if not name or not email or not message:
         messages.error(request, "Please provide your name, email, and message.")
+        return redirect("contact")
+
+    if not is_valid_email(email):
+        messages.error(request, "Please provide a valid email address.")
         return redirect("contact")
 
     Contact.objects.create(
@@ -143,11 +156,19 @@ def submit_contact_view(request):
 
 @require_POST
 def submit_feedback_view(request):
-    name = request.POST.get("name", "").strip()
-    email = request.POST.get("email", "").strip()
-    profession = request.POST.get("profession", "").strip()
+    if is_honeypot_filled(request):
+        messages.success(request, "Thank you! Your review has been submitted successfully.")
+        return redirect("home")
+
+    if is_rate_limited(request, "submit_feedback", limit=5, window_seconds=600):
+        messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
+        return redirect("home")
+
+    name = request.POST.get("name", "").strip()[:120]
+    email = request.POST.get("email", "").strip()[:254]
+    profession = request.POST.get("profession", "").strip()[:120]
     rating_val = request.POST.get("rating", "5")
-    comment = request.POST.get("comment", "").strip()
+    comment = request.POST.get("comment", "").strip()[:3000]
 
     try:
         rating = int(rating_val)
@@ -158,6 +179,10 @@ def submit_feedback_view(request):
 
     if not name or not comment:
         messages.error(request, "Name and review comment are required.")
+        return redirect("home")
+
+    if email and not is_valid_email(email):
+        messages.error(request, "Please provide a valid email address.")
         return redirect("home")
 
     Feedback.objects.create(
@@ -178,13 +203,21 @@ def submit_feedback_view(request):
 
 @require_POST
 def submit_hire_request_view(request):
-    name = request.POST.get("name", "").strip()
-    email = request.POST.get("email", "").strip()
-    work_details = request.POST.get("work_details", "").strip()
+    if is_honeypot_filled(request):
+        messages.success(request, "Your proposal has been securely logged. I will review and follow up promptly.")
+        return redirect("home")
+
+    if is_rate_limited(request, "submit_hire_request", limit=5, window_seconds=600):
+        messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
+        return redirect("home")
+
+    name = request.POST.get("name", "").strip()[:120]
+    email = request.POST.get("email", "").strip()[:254]
+    work_details = request.POST.get("work_details", "").strip()[:5000]
     proposed_rate = request.POST.get("proposed_rate", "0").strip()
-    rate_type = request.POST.get("rate_type", "hourly")
-    duration = request.POST.get("duration", "").strip()
-    message = request.POST.get("message", "").strip()
+    rate_type = request.POST.get("rate_type", "hourly")[:20]
+    duration = request.POST.get("duration", "").strip()[:120]
+    message = request.POST.get("message", "").strip()[:5000]
 
     try:
         rate_decimal = float(proposed_rate)
@@ -193,6 +226,10 @@ def submit_hire_request_view(request):
 
     if not name or not email or not work_details:
         messages.error(request, "Please fill in all required engagement details.")
+        return redirect("home")
+
+    if not is_valid_email(email):
+        messages.error(request, "Please provide a valid email address.")
         return redirect("home")
 
     HireRequest.objects.create(
@@ -214,14 +251,22 @@ def submit_hire_request_view(request):
 
 @require_POST
 def submit_acquisition_view(request):
+    if is_honeypot_filled(request):
+        messages.success(request, "Acquisition inquiry received. Our team will contact you shortly.")
+        return redirect("projects")
+
+    if is_rate_limited(request, "submit_acquisition", limit=5, window_seconds=600):
+        messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
+        return redirect("projects")
+
     project_id = request.POST.get("project_id")
-    email = request.POST.get("email", "").strip()
-    phone = request.POST.get("phone", "").strip()
-    message = request.POST.get("message", "").strip()
+    email = request.POST.get("email", "").strip()[:254]
+    phone = request.POST.get("phone", "").strip()[:20]
+    message = request.POST.get("message", "").strip()[:5000]
 
     project = get_object_or_404(Project, id=project_id)
-    if not email:
-        messages.error(request, "Email address is required for acquisition inquiries.")
+    if not email or not is_valid_email(email):
+        messages.error(request, "A valid email address is required for acquisition inquiries.")
         return redirect("projects")
 
     ProjectAcquisition.objects.create(
@@ -240,13 +285,25 @@ def submit_acquisition_view(request):
 
 @require_POST
 def submit_research_contribution_view(request):
+    if is_honeypot_filled(request):
+        messages.success(request, "Contribution request submitted successfully.")
+        return redirect("research")
+
+    if is_rate_limited(request, "submit_research_contribution", limit=5, window_seconds=600):
+        messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
+        return redirect("research")
+
     research_id = request.POST.get("research_id")
-    email = request.POST.get("email", "").strip()
-    message = request.POST.get("message", "").strip()
+    email = request.POST.get("email", "").strip()[:254]
+    message = request.POST.get("message", "").strip()[:5000]
 
     research = get_object_or_404(Research, id=research_id)
     if not email or not message:
         messages.error(request, "Email and proposed contribution details are required.")
+        return redirect("research")
+
+    if not is_valid_email(email):
+        messages.error(request, "Please provide a valid email address.")
         return redirect("research")
 
     ResearchContribution.objects.create(
@@ -264,17 +321,29 @@ def submit_research_contribution_view(request):
 
 @require_POST
 def submit_ai_lab_collaboration_view(request):
+    if is_honeypot_filled(request):
+        messages.success(request, "Collaboration inquiry submitted successfully. Thank you for reaching out.")
+        return redirect("ai_lab")
+
+    if is_rate_limited(request, "submit_ai_lab_collaboration", limit=5, window_seconds=600):
+        messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
+        return redirect("ai_lab")
+
     ai_id = request.POST.get("ai_id")
-    name = request.POST.get("name", "").strip()
-    email = request.POST.get("email", "").strip()
-    message = request.POST.get("message", "").strip()
+    name = request.POST.get("name", "").strip()[:120]
+    email = request.POST.get("email", "").strip()[:254]
+    message = request.POST.get("message", "").strip()[:4500]
 
     model = get_object_or_404(AILab, id=ai_id)
     if not email or not message or not name:
         messages.error(request, "Name, email, and proposed collaboration details are required.")
         return redirect("ai_lab")
 
-    subject = f"[AI/ML Lab Collaboration] {model.title}"
+    if not is_valid_email(email):
+        messages.error(request, "Please provide a valid email address.")
+        return redirect("ai_lab")
+
+    subject = f"[AI/ML Lab Collaboration] {model.title}"[:200]
     formatted_message = f"Proposed collaboration regarding AI/ML Experiment: {model.title}\n\nScope:\n{message}"
 
     Contact.objects.create(
