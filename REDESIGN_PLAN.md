@@ -49,6 +49,8 @@ The second line is the subtitle. Avoid "Enthusiast", which sounds junior, and "A
 | | Separate Hire drawer, Research-contribution, AI-collaboration and Acquisition forms (merged into **one** contact form) |
 | | Emoji icons in headings (💼 🎓 📍) |
 
+**The design is fixed in code, but the content is not.** Layout, spacing and components are built by the developer. **Every piece of text, every image, every section heading, section visibility and order, the accent colour, SEO tags and email wording are edited from `/dashboard/`.** The site ships with sensible defaults, so it looks complete on a fresh database. The admin can change any of them without touching code. Section §6A has the full spec and overrides anything in this document that sounds hardcoded.
+
 **Rules:**
 - Motion: hover colour and border transitions of 150 ms only. Respect `prefers-reduced-motion`.
 - No gradients except one neutral placeholder for missing images.
@@ -122,7 +124,7 @@ All text must meet **WCAG AA** contrast. Check `--muted` on `--surface` in both 
 
 ### 5.1 Home `/`
 
-Sections in this order. **Hide any section that has no data.** Never show filler text such as the current `|default:"..."` paragraphs in `home.html`; remove those defaults.
+The order below is the **default** order. The admin can reorder sections, hide them, and edit each section's eyebrow, heading, intro and button labels (§6A). **A list section with no items is hidden automatically.** Remove the `|default:"..."` filler that is hardcoded in `home.html`: defaults now live in one place, `apps/core/defaults.py`, are seeded into the database, and can be edited from the dashboard.
 
 1. **Hero** (two columns on desktop, stacked on mobile)
    - Left: the name as H1, the title (§1), the subtitle, and a 2-sentence summary.
@@ -207,7 +209,12 @@ Same visual tokens, but a **separate layout** (`templates/dashboard/base_dashboa
 /dashboard/achievements/    list → add/edit  (NEW – currently missing)
 /dashboard/testimonials/    approve / hide / reply / reorder
 /dashboard/channels/        contact links
+/dashboard/pages/           (NEW) per-page text + SEO, home sections: heading, intro, button labels, show/hide, drag order
+/dashboard/appearance/      (NEW) accent colour, default theme, logo/brand text, favicon, OG image, nav + footer labels
+/dashboard/emails/          (NEW) auto-reply subject/body per inquiry type, signature, admin-alert on/off
 ```
+
+Every page above has a **"Reset to default"** button on each field group, and a **"View on site ↗"** link.
 
 - Every form is a Django `ModelForm`, rendered with the `form_field.html` partial so field errors show inline.
 - The tables have consistent columns, and their only actions are **Edit** and **Delete** (with a confirm dialog).
@@ -228,6 +235,50 @@ Same visual tokens, but a **separate layout** (`templates/dashboard/base_dashboa
 | `Education` | `description` (the template already expects it) | |
 | `Contact` | `inquiry_type`, `budget`, `timeline` | |
 | `Feedback` | default `is_visible=False` | |
+
+---
+
+## 6A. Everything is editable from the dashboard, with defaults (mandatory)
+
+**Rule for the agent:** no visitor-facing text and no image may be hardcoded in a template. The only exceptions are accessibility-only strings (`aria-label` fallbacks), form-validation messages and legal boilerplate. **If a visitor can read it, the admin can change it.**
+
+### 6A.1 How defaults work
+
+1. **One source of defaults:** `backend/apps/core/defaults.py` holds a dict for every editable key, with the default text in English. Seed each one with a neutral, factual default (for example: section heading "Selected projects", button label "View projects", contact intro "I usually reply within two working days."). These replace the scattered `|default:"..."` strings in today's templates.
+2. **Seeded into the DB:** a data migration, plus an idempotent `manage.py seed_site_content` command, creates every row from `defaults.py` using `get_or_create`. **It never overwrites what the admin has already edited.** So on a fresh install the site is complete, and the dashboard shows the defaults filled in, ready to edit.
+3. **Runtime fallback:** a template tag such as `{% site_text "home.projects.heading" %}` reads the DB value. If the value is blank or missing, it falls back to `defaults.py`. So the site never shows an empty heading, even if a row is deleted.
+4. **Reset:** every field group in the dashboard has "Reset to default", which copies the value back from `defaults.py`.
+5. **Caching:** all editable content is cached (one query per request at most) and the cache is cleared on save with `post_save`/`post_delete` signals. Saves must appear on the site immediately.
+
+### 6A.2 What the admin can customize
+
+| Area | Editable from the dashboard | Model |
+|------|-----------------------------|-------|
+| **Identity** | name, job title, subtitle, short summary, long bio, availability line, location, profile photo, About image, CV PDF | `SiteSetting`, `Hero`, `About` |
+| **Brand and appearance** | header brand text (default: your name), logo image (optional, otherwise the text is shown), favicon (otherwise one is generated from the profile photo), default theme (system/light/dark), **accent colour** | `SiteSetting` |
+| **Navigation and footer** | nav item labels, show/hide per item, order, header CTA label (default "Download CV") and target, footer text, footer links, privacy note | `NavItem` (label, url_name or url, order, is_visible), `SiteSetting.footer_text` |
+| **Pages** (home, projects, research, contact) | page `<title>`, meta description, OG image, page heading, intro paragraph | `PageContent` (key, title, meta_description, og_image, heading, intro) |
+| **Home sections** | per section: eyebrow, heading, intro, button label and link, **show/hide**, **order** (drag), item limit (e.g. how many featured projects) | `HomeSection` (key from a fixed list: hero, highlights, about, projects, research, skills, timeline, testimonials, contact_cta; `eyebrow`, `heading`, `intro`, `cta_label`, `cta_url`, `is_visible`, `display_order`, `item_limit`) |
+| **Highlights strip** | each fact's label, and its value **either** computed automatically (choices: published papers, live projects, total projects, years of experience) **or** typed by hand | `Highlight` (label, source = auto metric \| manual, manual_value, order, is_visible) |
+| **Lists** | projects, research, experiments, experience, education, skills, achievements, testimonials, channels: every text field and every image | existing models (§6) |
+| **Contact page** | intro text, reply-time note, inquiry-type options with their labels and order, success message, which channels appear | `PageContent`, `InquiryType` (label, order, is_active, show_budget_fields) |
+| **Emails** | auto-reply subject and body per inquiry type, the email signature (title, links), and toggles for "send auto-reply" and "notify me" | `EmailTemplate` (key, subject, body_text, is_enabled). Bodies are **plain text with placeholders** such as `{name}` and `{site_url}`, rendered with `str.format_map` over a fixed safe set of keys and HTML-escaped into the branded wrapper. Visitor-typed text is never echoed (see FIX P0-3). |
+| **Messages on the site** | form success and error banners, empty-state text ("No projects yet") | `site_text` keys in `defaults.py` |
+
+### 6A.3 Guardrails, so customization can't break the design
+
+- **Accent colour:** offer **presets** (Teal (default), Blue, Indigo, Emerald, Slate) that already pass WCAG AA in both themes, plus an optional custom hex. When a custom hex is used, the server checks contrast against both backgrounds and rejects it with a clear message if it fails. The colour is applied as a CSS variable (`--accent`) in `base.html`, so the CSS doesn't need rebuilding.
+- **Images:** every image field uses the validators in `apps/core/validators.py`. Images are resized on upload to WebP (FIX P1-12). The dashboard shows the recommended size next to each field (photo 800×800, cover 1600×900, OG 1200×630) and a live thumbnail preview.
+- **Text length:** each field gets a `max_length` and a character counter in the form (for example, meta description ≤ 155 and hero summary ≤ 280), so long text can't break the layout.
+- **Rich text:** none. Long fields are plain text, where blank lines become paragraphs (`linebreaks` filter) and URLs become links (`urlize`). This keeps the site safe (no HTML injection) and consistent.
+- **Order and visibility:** drag-and-drop reordering and on/off switches. The hero and contact pages cannot be hidden, because the site needs them.
+- **Preview:** "View on site ↗" opens the page. Optionally, add a "Preview" toggle that shows hidden sections to logged-in staff only.
+
+### 6A.4 Done when
+
+- `grep` over `templates/` (excluding `dashboard/` and `components/`) finds **no English sentences** outside `{% site_text %}` or model fields. Add a test that loads each public page against a freshly seeded DB and checks that every `HomeSection`/`PageContent` heading appears in the HTML.
+- Editing any heading, image, nav label, accent colour or email text in the dashboard changes the live site **without a deploy**, and "Reset to default" restores it.
+- A fresh database plus `migrate` plus `seed_site_content` gives a complete, presentable site.
 
 ---
 
@@ -267,15 +318,17 @@ The agent must **not invent content**. Use only facts the owner confirms. Known 
 
 1. **Foundation:** Tailwind standalone build, tokens, self-hosted fonts, new `base.html` (header, footer, skip link, SEO blocks), `components/` partials. Delete `main.css`. *Done when:* the old pages still render with the new base and there is no CDN script.
 2. **Models and migrations** from §6, including the data migrations (contributors → authors, hire/acquisition/contribution → Contact). *Done when:* `makemigrations --check` is clean and existing data is preserved.
+2b. **Customization layer** from §6A: `defaults.py`, the `PageContent`/`HomeSection`/`NavItem`/`Highlight`/`InquiryType`/`EmailTemplate` models, the `{% site_text %}` tag, the seed command, caching and signals. Build this **before** any page, so every page is written against it from the start. *Done when:* the §6A.4 checks pass on a fresh database.
 3. **Home page** per §5.1. *Done when:* every section hides when it is empty and every number is computed.
 4. **Projects list and detail pages** per §5.2. *Done when:* `/projects/<slug>/` works and the modals are gone.
 5. **Research page** with experiments merged in, and the `/ai-ml/` 301. *Done when:* the badges come from data and the DOI links work.
 6. **Contact page** with the single form. *Done when:* each inquiry type is saved and emailed correctly with escaped HTML.
-7. **Dashboard split** into per-section pages with ModelForms (§5.5). *Done when:* every model in §6 can be created, edited and deleted from `/dashboard/`, including achievements, research and experiments.
+7. **Dashboard split** into per-section pages with ModelForms (§5.5), including the new Pages, Appearance and Emails screens. *Done when:* every model in §6 and §6A can be created, edited and deleted from `/dashboard/`, including achievements, research and experiments, and every field group has "Reset to default".
 8. **SEO and a11y pass** (§8): sitemap, robots, JSON-LD, OG image. *Done when:* Lighthouse mobile scores ≥ 95 in all four categories on `/`, `/projects/` and `/research/`.
 9. **Content entry with the owner** (§7), then the final review in both themes at 360px, 768px and 1280px widths.
 
 **Definition of done for the redesign:**
 - No CDN scripts and no inline `innerHTML` of untrusted data.
+- No visitor-facing text or image is hardcoded. Everything is editable from `/dashboard/` and has a default (§6A).
 - All tests pass, Lighthouse scores ≥ 95, and the title is identical everywhere.
 - Every claim on the site can be traced to a database row the owner entered.

@@ -41,7 +41,7 @@ These were **confirmed by running them** against a throwaway database, not just 
 - **Problem:** visitor input (`name`, `subject`, `message`, `work_details`, `comment`, `duration`) is inserted into HTML emails **without escaping**. The email is sent to **whatever address the visitor types**. Anyone can make info@hijbullah.me send a branded HTML email with their own links to any victim, which damages the domain's mail reputation. (Confirmed: an `<a href=...>` placed in the name field arrives as a live link.)
 - **Fix:**
   1. `html.escape()` every user-supplied value before it goes into any HTML template string. Better still, move the email HTML into Django templates under `templates/emails/`, where autoescaping is on, and render them with `render_to_string`.
-  2. The **acknowledgment email to the visitor must not echo the visitor's message back.** Send a short fixed text ("Thanks, I received your message and will reply soon").
+  2. The **acknowledgment email to the visitor must not echo the visitor's message back.** Send a short text ("Thanks, I received your message and will reply soon"). For now this text has a default in code. During the redesign it becomes editable from `/dashboard/emails/` (see `REDESIGN_PLAN.md` §6A); it still must not include the visitor's message.
   3. Add spam protection (P0-4) so the relay can't be used in bulk.
 - **Done when:** a test submits `<a href="https://evil">x</a>` as the name and message, and the outgoing HTML contains it only escaped.
 
