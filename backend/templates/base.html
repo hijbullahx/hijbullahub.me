@@ -78,7 +78,7 @@
   </a>
 
   <!-- Header Navigation -->
-  <header class="sticky top-0 z-50 h-16 bg-bg border-b border-border">
+  <header class="sticky top-0 z-50 h-16 bg-bg/85 backdrop-blur-md border-b border-border">
     <nav class="site-container h-full flex items-center justify-between gap-4" aria-label="Main navigation">
       <!-- Brand Identity -->
       <a href="{% url 'home' %}" class="inline-flex items-center gap-2 font-serif font-semibold text-base sm:text-card-title tracking-tight text-text hover:text-accent transition-colors truncate">
@@ -172,13 +172,21 @@
   </main>
 
   <!-- Footer -->
-  <footer class="mt-auto border-t border-border bg-bg text-muted py-10">
+  <footer class="mt-auto border-t border-border bg-surface text-muted py-12">
     <div class="site-container flex flex-col gap-6">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
-          <p class="text-sm font-semibold text-text">{{ global_site_setting.footer_text|default:"Md. Taher Bin Omar Hijbullah" }}</p>
+          <p class="font-serif text-base font-semibold text-text">{{ global_site_setting.footer_text|default:"Md. Taher Bin Omar Hijbullah" }}</p>
           <p class="text-xs text-muted mt-0.5">{{ global_site_setting.job_title|default:"Software Developer · Python & Django" }}</p>
         </div>
+
+        <nav class="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs" aria-label="Footer navigation">
+          <a href="{% url 'home' %}" class="text-muted hover:text-text transition-colors">Home</a>
+          <a href="{% url 'projects' %}" class="text-muted hover:text-text transition-colors">Projects</a>
+          <a href="{% url 'research' %}" class="text-muted hover:text-text transition-colors">Research</a>
+          <a href="{% url 'cv' %}" class="text-muted hover:text-text transition-colors">CV</a>
+          <a href="{% url 'contact' %}" class="text-muted hover:text-text transition-colors">Contact</a>
+        </nav>
 
         <div class="flex flex-wrap items-center gap-4 text-xs">
           {% for item in global_social_links %}

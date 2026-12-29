@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 139 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 140 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -70,6 +70,7 @@ Test status: 139 tests passing (`manage.py check` clean, `manage.py check --depl
 | `R2-3 — Academic & Scholarship Features` | 2026-12-29 | ✅ Done | Added dedicated printable `/cv/` page (`cv.html` + `@media print` CSS + `/cv/download/` PDF redirect + sitemap entry), editable `SiteSetting.research_interests` (`site_settings/0011`), `Education.thesis_title` & `advisor` (`education/0007`), deterministic `Research.bibtex` with one-click `Copy BibTeX` button, wired `Achievement` publicly to Home & `/cv/`, and added optional dated `NewsItem` strip (`core/0005`) with dashboard management. |
 | `R2-4 — Security Headers & Dashboard UX` | 2026-12-29 | ✅ Done | Added `SecurityHeadersMiddleware` setting `Permissions-Policy` (`camera=(), microphone=(), geolocation=()`) and `Content-Security-Policy` (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`); replaced inline `onclick` in `base.html` with `data-dismiss-parent`; added message search, unread-only filter, and Mark Read/Unread toggle in `/dashboard/messages/`. |
 | `R3-1 — Live Production Bug Fixes (P9-1..P9-7)` | 2026-12-29 | ✅ Done | Added unified `global_social_links` in `site_content.py` (restoring GitHub/LinkedIn in Footer & `/cv/`); removed duplicate sentence on `/contact/`; made Highlights strip columns dynamic (`md:grid-cols-2`/`3`/`4`); added `Project.clean_summary` to fix mid-sentence cut-offs; made Experiments table auto-hide empty `Dataset` column and show `details` fallback; adapted Timeline heading to `"Education"` when Experience is empty; replaced redundant `About` nav default with `CV` and normalized ALL-CAPS `Hero.name` display. |
+| `R3-2 — Classy Visual Craft Elevation (§11.1)` | 2026-12-29 | ✅ Done | Upgraded to warm editorial palette (`#FAFAF9` + `#FFFFFF` light / `#0B0D10` + `#12161C` dark, WCAG AA+ verified), frosted sticky header (`bg-bg/85 backdrop-blur-md`), refined Hero layout & `object-top` portrait frame, elevated project cards with subtle lift & image zoom, academic left-accent publications, balanced 2-column pill Skills grid, tabular-numeral Highlights with hairline dividers, and complete Footer navigation. |
 
 ---
 

@@ -693,7 +693,8 @@ class P16SkillPluralizationRegressionTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "Languages")
         self.assertContains(res, "Python")
-        self.assertContains(res, "DRF, Django")
+        self.assertContains(res, "DRF")
+        self.assertContains(res, "Django")
         self.assertNotContains(res, "1 items")
         self.assertNotContains(res, "90%")
 
@@ -778,7 +779,7 @@ class P114HeroPhotoSizeClassRegressionTests(SimpleTestCase):
         html = (Path(settings.BASE_DIR) / "templates" / "home.html").read_text(encoding="utf-8")
         self.assertNotIn("lg:w-88", html)
         self.assertNotIn("lg:h-88", html)
-        self.assertIn("w-72 h-72 lg:w-80 lg:h-80", html)
+        self.assertIn("sm:w-72 sm:h-72 lg:w-80 lg:h-80", html)
         self.assertIn('width="320"', html)
         self.assertIn('height="320"', html)
 
@@ -2768,6 +2769,23 @@ class R3_1LiveProductionFixesTests(TestCase):
         r_res = self.http.get(reverse("research"))
         self.assertNotContains(r_res, ">Dataset</th>")
         self.assertContains(r_res, "Remaining useful life prediction on turbofan engines.")
+
+
+class R3_2VisualCraftElevationTests(TestCase):
+    """Round 3 Step R3-2 (§11.1): Warm editorial palette, frosted header, elevated cards, left-accent publications, footer nav."""
+
+    def test_warm_editorial_palette_frosted_header_and_footer_nav_compiled(self):
+        css_text = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_text(encoding="utf-8").lower()
+        self.assertIn("#fafaf9", css_text)
+        self.assertIn("#0b0d10", css_text)
+        self.assertIn("backdrop-blur-md", css_text)
+
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn("bg-bg/85 backdrop-blur-md", html)
+        self.assertIn('aria-label="Footer navigation"', html)
+
 
 
 

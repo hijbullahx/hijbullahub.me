@@ -8,8 +8,8 @@ from apps.core.defaults import ACCENT_PRESETS
 
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
-LIGHT_BACKGROUNDS = ("#FFFFFF", "#F8FAFC")
-DARK_BACKGROUNDS = ("#0C0E10", "#14171A")
+LIGHT_BACKGROUNDS = ("#FFFFFF", "#FAFAF9")
+DARK_BACKGROUNDS = ("#0B0D10", "#12161C")
 WCAG_AA_MIN_RATIO = 4.5
 
 

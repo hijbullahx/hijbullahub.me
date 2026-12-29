@@ -1,4 +1,4 @@
-<article class="surface-card w-full flex flex-col overflow-hidden">
+<article class="group surface-card w-full flex flex-col overflow-hidden hover:-translate-y-0.5 hover:shadow-md">
   {% if project.featured_image %}
     <div class="aspect-video w-full overflow-hidden border-b border-border bg-bg">
       <img src="{{ project.featured_image.url }}"
@@ -6,7 +6,7 @@
            width="640"
            height="360"
            loading="lazy"
-           class="w-full h-full object-cover">
+           class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300">
     </div>
   {% else %}
     {% with project.images.all|first as first_img %}
@@ -17,15 +17,15 @@
                width="640"
                height="360"
                loading="lazy"
-               class="w-full h-full object-cover">
+               class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300">
         </div>
       {% endif %}
     {% endwith %}
   {% endif %}
 
   <div class="p-5 sm:p-6 flex flex-col flex-1">
-    <div class="flex items-center justify-between gap-2 text-xs font-mono text-muted mb-2">
-      <span>{{ project.get_status_display }}</span>
+    <div class="flex items-center justify-between gap-2 text-xs font-mono text-muted mb-2.5">
+      <span class="px-2 py-0.5 rounded-full bg-bg border border-border text-[11px]">{{ project.get_status_display }}</span>
       {% if project.year %}<span>{{ project.year }}</span>{% endif %}
     </div>
 

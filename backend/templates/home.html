@@ -26,9 +26,15 @@
       {% if section.key == "hero" %}
         <section class="section-block border-b border-border">
           <div class="site-container">
-            <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            <div class="grid lg:grid-cols-12 gap-10 lg:gap-14 items-center">
               <div class="lg:col-span-7 space-y-5">
-                <div class="space-y-2">
+                {% if global_site_setting and global_site_setting.location or global_site_setting and global_site_setting.availability %}
+                  <p class="text-xs font-mono text-muted">
+                    {% if global_site_setting.location %}{{ global_site_setting.location }}{% endif %}{% if global_site_setting.location and global_site_setting.availability %} &middot; {% endif %}{% if global_site_setting.availability %}{{ global_site_setting.availability }}{% endif %}
+                  </p>
+                {% endif %}
+
+                <div class="space-y-2.5">
                   <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
                     {{ display_owner_name|default:section.heading }}
                   </h1>
@@ -77,29 +83,24 @@
                       <a href="{{ item.href }}"
                          {% if not item.href|slice:":7" == "mailto:" %}target="_blank" rel="noopener noreferrer"{% endif %}
                          aria-label="{{ item.label }}"
-                         class="w-9 h-9 rounded-lg border border-border bg-surface text-muted hover:text-text hover:border-accent transition-colors inline-flex items-center justify-center">
+                         title="{{ item.label }}"
+                         class="w-9 h-9 rounded-lg border border-border bg-surface text-muted hover:text-accent hover:border-accent transition-colors inline-flex items-center justify-center">
                         {% include "components/icon.html" with name=item.icon class="w-4 h-4" %}
                       </a>
                     {% endfor %}
                   </div>
                 {% endif %}
-
-                {% if global_site_setting and global_site_setting.availability %}
-                  <p class="text-sm text-muted pt-1">
-                    {{ global_site_setting.availability }}
-                  </p>
-                {% endif %}
               </div>
 
               <div class="lg:col-span-5 flex justify-start lg:justify-end">
-                <div class="w-72 h-72 lg:w-80 lg:h-80 rounded-2xl border border-border bg-surface overflow-hidden shrink-0">
+                <div class="w-64 h-64 sm:w-72 sm:h-72 lg:w-80 lg:h-80 rounded-2xl border border-border bg-surface overflow-hidden shrink-0 shadow-md ring-1 ring-border/50">
                   {% if hero and hero.profile_image %}
                     <img src="{{ hero.profile_image.url }}"
-                         alt="{% if hero.name %}{{ hero.name }}{% else %}{{ section.heading }}{% endif %}"
+                         alt="{{ display_owner_name|default:section.heading }}"
                          width="320"
                          height="320"
                          fetchpriority="high"
-                         class="w-full h-full object-cover">
+                         class="w-full h-full object-cover object-top">
                   {% else %}
                     <div class="w-full h-full img-placeholder flex items-center justify-center">
                       <span class="text-4xl font-semibold font-mono text-muted" aria-hidden="true">
@@ -116,11 +117,11 @@
       {% elif section.key == "highlights" and computed_highlights %}
         <section class="py-10 border-b border-border bg-surface">
           <div class="site-container">
-            <dl class="grid gap-6 {% if computed_highlights|length == 1 %}grid-cols-1{% elif computed_highlights|length == 2 %}grid-cols-2{% elif computed_highlights|length == 3 %}grid-cols-2 md:grid-cols-3{% else %}grid-cols-2 md:grid-cols-4{% endif %}">
+            <dl class="grid gap-6 md:gap-0 md:divide-x md:divide-border {% if computed_highlights|length == 1 %}grid-cols-1{% elif computed_highlights|length == 2 %}grid-cols-2{% elif computed_highlights|length == 3 %}grid-cols-2 md:grid-cols-3{% else %}grid-cols-2 md:grid-cols-4{% endif %}">
               {% for item in computed_highlights %}
-                <div>
+                <div class="md:px-6 first:md:pl-0 last:md:pr-0">
                   <dt class="text-xs font-mono text-muted">{{ item.label }}</dt>
-                  <dd class="text-2xl font-semibold tracking-tight text-text mt-1">{{ item.value }}</dd>
+                  <dd class="font-serif text-3xl font-semibold tracking-tight tabular-nums text-text mt-1">{{ item.value }}</dd>
                 </div>
               {% endfor %}
             </dl>
@@ -217,14 +218,18 @@
         <section class="section-block border-b border-border">
           <div class="site-container">
             {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
-            <dl class="divide-y divide-border border-t border-b border-border">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {% for group in skill_groups %}
-                <div class="py-3.5 grid sm:grid-cols-12 gap-2 sm:gap-6 items-baseline">
-                  <dt class="sm:col-span-3 text-sm font-semibold text-text">{{ group.category }}</dt>
-                  <dd class="sm:col-span-9 text-sm text-muted">{{ group.items|join:", " }}</dd>
+                <div class="surface-card p-5 space-y-3">
+                  <h3 class="text-xs font-mono uppercase tracking-wider text-muted">{{ group.category }}</h3>
+                  <div class="flex flex-wrap gap-2">
+                    {% for item_name in group.items %}
+                      <span class="px-2.5 py-1 rounded-md text-xs font-medium bg-bg border border-border text-text">{{ item_name }}</span>
+                    {% endfor %}
+                  </div>
                 </div>
               {% endfor %}
-            </dl>
+            </div>
           </div>
         </section>
 
