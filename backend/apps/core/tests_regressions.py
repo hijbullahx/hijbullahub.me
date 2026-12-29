@@ -881,5 +881,92 @@ class P18AndP19HireRedirectRateTypeCurrencyRegressionTests(TestCase):
         self.assertNotIn("$25,000.00", mail.outbox[1].body)
 
 
+class P110AndP111DashboardModelFormsAndProjectTagsRegressionTests(TestCase):
+    """P1-10 & P1-11: Dashboard ModelForms reject invalid choices/duplicates/dates gracefully; project tech_stack supports add & clear."""
+
+    def setUp(self):
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="admin_p110",
+            email="admin_p110@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+        self.http.force_login(self.admin)
+
+    def test_duplicate_skill_and_out_of_range_level_return_error_not_500(self):
+        from apps.skills.models import Skill
+
+        Skill.objects.create(name="Python", category="Backend", level=90)
+
+        dup_res = self.http.post(
+            reverse("dashboard_add_skill"),
+            {"name": "Python", "category": "Backend", "level": "85"},
+            follow=True,
+        )
+        self.assertEqual(dup_res.status_code, 200)
+        self.assertEqual(Skill.objects.filter(name="Python", category="Backend").count(), 1)
+        self.assertTrue(any("already exists" in str(m) for m in dup_res.context["messages"]))
+
+        bad_lvl = self.http.post(
+            reverse("dashboard_add_skill"),
+            {"name": "Rust", "category": "Languages", "level": "250"},
+            follow=True,
+        )
+        self.assertEqual(bad_lvl.status_code, 200)
+        self.assertFalse(Skill.objects.filter(name="Rust").exists())
+        self.assertTrue(any("100" in str(m) for m in bad_lvl.context["messages"]))
+
+    def test_invalid_project_status_and_invalid_education_date_rejected_not_500(self):
+        from apps.education.models import Education
+
+        bad_proj = self.http.post(
+            reverse("dashboard_add_project"),
+            {"title": "Invalid Status Project", "status": "bogus_status"},
+            follow=True,
+        )
+        self.assertEqual(bad_proj.status_code, 200)
+        self.assertFalse(Project.objects.filter(title="Invalid Status Project").exists())
+
+        bad_edu = self.http.post(
+            reverse("dashboard_add_education"),
+            {
+                "degree_name": "BSc",
+                "institution_name": "IUBAT",
+                "start_date": "not-a-valid-date",
+            },
+            follow=True,
+        )
+        self.assertEqual(bad_edu.status_code, 200)
+        self.assertFalse(Education.objects.filter(degree_name="BSc").exists())
+
+    def test_project_tech_stack_added_on_create_and_cleared_on_empty_edit(self):
+        add_res = self.http.post(
+            reverse("dashboard_add_project"),
+            {
+                "title": "Tagged System",
+                "status": "completed",
+                "tech_stack": "Python, Django, MySQL",
+            },
+        )
+        self.assertEqual(add_res.status_code, 302)
+        proj = Project.objects.get(title="Tagged System")
+        self.assertEqual(set(proj.tech_stack.values_list("name", flat=True)), {"Python", "Django", "MySQL"})
+
+        # Clear tags by sending empty tech_stack string
+        edit_res = self.http.post(
+            reverse("dashboard_edit_project", args=[proj.id]),
+            {
+                "title": "Tagged System",
+                "status": "completed",
+                "tech_stack": "",
+            },
+        )
+        self.assertEqual(edit_res.status_code, 302)
+        proj.refresh_from_db()
+        self.assertEqual(proj.tech_stack.count(), 0)
+
+
+
 
 

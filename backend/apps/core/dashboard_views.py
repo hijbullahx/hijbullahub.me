@@ -26,7 +26,26 @@ from apps.hire.models import HireRequest
 from apps.site_settings.models import SiteSetting
 from apps.core.email_utils import send_proposal_custom_reply, send_contact_custom_reply, send_direct_custom_email, get_contact_email
 from apps.core.throttle import clear_login_failures, is_login_locked, record_login_failure
-from apps.core.validators import validate_uploaded_image, validate_uploaded_document
+from apps.core.dashboard_forms import (
+    AboutForm,
+    AchievementForm,
+    AILabForm,
+    ContactProfileForm,
+    EducationForm,
+    ExperienceForm,
+    HeroForm,
+    ProjectForm,
+    ResearchForm,
+    SiteSettingForm,
+    SkillForm,
+)
+
+
+def _flash_form_errors(request, form):
+    for field, errs in form.errors.items():
+        label = "" if field == "__all__" else f"{field.replace('_', ' ').capitalize()}: "
+        for err in errs:
+            messages.error(request, f"{label}{err}")
 
 
 def dashboard_login_view(request):
@@ -231,26 +250,16 @@ def dashboard_view(request):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_update_hero_view(request):
-    try:
-        hero = Hero.objects.filter(is_active=True).first()
-        if not hero:
-            hero = Hero.objects.create(name="Md. Taher Bin Omar Hijbullah")
-        
-        hero.name = request.POST.get("name", hero.name).strip()
-        hero.tagline = request.POST.get("tagline", hero.tagline).strip()
-        hero.short_bio = request.POST.get("short_bio", hero.short_bio).strip()
+    hero = Hero.objects.filter(is_active=True).first()
+    if not hero:
+        hero = Hero(name="Md. Taher Bin Omar Hijbullah", is_active=True)
 
-        if "profile_image" in request.FILES:
-            is_valid, err = validate_uploaded_image(request.FILES["profile_image"], field_name="Profile image")
-            if not is_valid:
-                messages.error(request, err)
-                return redirect("dashboard")
-            hero.profile_image = request.FILES["profile_image"]
-
-        hero.save()
+    form = HeroForm(request.POST, request.FILES, instance=hero)
+    if form.is_valid():
+        form.save()
         messages.success(request, "Hero section updated successfully.")
-    except Exception as e:
-        messages.error(request, f"Failed to update Hero section: {str(e)}")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -258,27 +267,13 @@ def dashboard_update_hero_view(request):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_update_about_view(request):
-    try:
-        about = About.objects.first()
-        if not about:
-            about = About()
-
-        about.mission_statement = request.POST.get("mission_statement", "").strip()
-        about.vision_2030 = request.POST.get("vision_2030", "").strip()
-        about.long_bio = request.POST.get("long_bio", "").strip()
-        about.quote = request.POST.get("quote", "").strip()
-
-        if "image" in request.FILES:
-            is_valid, err = validate_uploaded_image(request.FILES["image"], field_name="About image")
-            if not is_valid:
-                messages.error(request, err)
-                return redirect("dashboard")
-            about.image = request.FILES["image"]
-
-        about.save()
+    about = About.objects.first() or About()
+    form = AboutForm(request.POST, request.FILES, instance=about)
+    if form.is_valid():
+        form.save()
         messages.success(request, "About information updated successfully.")
-    except Exception as e:
-        messages.error(request, f"Failed to update About section: {str(e)}")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -286,18 +281,12 @@ def dashboard_update_about_view(request):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_skill_view(request):
-    name = request.POST.get("name", "").strip()
-    category = request.POST.get("category", "General").strip()
-    level_raw = request.POST.get("level", "80")
-
-    try:
-        level = int(level_raw)
-    except ValueError:
-        level = 80
-
-    if name:
-        Skill.objects.create(name=name, category=category, level=level)
-        messages.success(request, f"Skill '{name}' added successfully.")
+    form = SkillForm(request.POST, request.FILES)
+    if form.is_valid():
+        skill = form.save()
+        messages.success(request, f"Skill '{skill.name}' added successfully.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -316,40 +305,12 @@ def dashboard_delete_skill_view(request, skill_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_project_view(request):
-    try:
-        title = request.POST.get("title", "").strip()
-        status = request.POST.get("status", "ongoing")
-        full_desc = request.POST.get("full_description", "").strip()
-        short_desc = request.POST.get("short_description", "").strip()
-        if not short_desc and full_desc:
-            short_desc = full_desc[:250].rsplit(" ", 1)[0] if len(full_desc) > 250 else full_desc
-        github_link = request.POST.get("github_link", "").strip()
-        live_link = request.POST.get("live_link", "").strip()
-        featured = request.POST.get("featured") == "on"
-
-        if title:
-            if "featured_image" in request.FILES:
-                is_valid, err = validate_uploaded_image(request.FILES["featured_image"], field_name="Project featured image")
-                if not is_valid:
-                    messages.error(request, err)
-                    return redirect("dashboard")
-
-            project = Project.objects.create(
-                title=title,
-                status=status,
-                short_description=short_desc,
-                full_description=full_desc,
-                github_link=github_link,
-                live_link=live_link,
-                featured=featured
-            )
-            if "featured_image" in request.FILES:
-                project.featured_image = request.FILES["featured_image"]
-                project.save()
-
-            messages.success(request, f"Project '{title}' deployed to showcase.")
-    except Exception as e:
-        messages.error(request, f"Failed to add project: {str(e)}")
+    form = ProjectForm(request.POST, request.FILES)
+    if form.is_valid():
+        project = form.save()
+        messages.success(request, f"Project '{project.title}' deployed to showcase.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -368,49 +329,14 @@ def dashboard_delete_project_view(request, project_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_education_view(request):
-    degree_name = request.POST.get("degree_name", "").strip()
-    institution_name = request.POST.get("institution_name", "").strip()
-    result = request.POST.get("result", "").strip()
-    location = request.POST.get("location", "").strip()
-    institution_type = request.POST.get("institution_type", "university").strip()
-    is_current = request.POST.get("is_current") in ["on", "true", "1"]
-    start_date = request.POST.get("start_date") or None
-    end_date = request.POST.get("end_date") or None
-    logo = request.FILES.get("institution_logo")
-    certificate = request.FILES.get("certificate")
-
-    if logo:
-        is_valid, err = validate_uploaded_image(logo, field_name="Institution logo")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-
-    if certificate:
-        is_valid, err = validate_uploaded_document(certificate, field_name="Certificate")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-
-    if degree_name and institution_name:
-        edu = Education(
-            degree_name=degree_name,
-            institution_name=institution_name,
-            result=result,
-            location=location,
-            institution_type=institution_type,
-            is_current=is_current,
-            is_active=True,
-        )
-        if start_date:
-            edu.start_date = start_date
-        if end_date:
-            edu.end_date = end_date
-        if logo:
-            edu.institution_logo = logo
-        if certificate:
-            edu.certificate = certificate
+    form = EducationForm(request.POST, request.FILES)
+    if form.is_valid():
+        edu = form.save(commit=False)
+        edu.is_active = True
         edu.save()
-        messages.success(request, f"Academic credential '{degree_name}' added.")
+        messages.success(request, f"Academic credential '{edu.degree_name}' added.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -429,31 +355,12 @@ def dashboard_delete_education_view(request, education_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_experience_view(request):
-    role = request.POST.get("role", "").strip()
-    organization = request.POST.get("organization", "").strip()
-    duration = request.POST.get("duration", "").strip()
-    description = request.POST.get("description", "").strip()
-    highlight = request.POST.get("highlight") in ["on", "true", "1"]
-    logo = request.FILES.get("logo")
-
-    if logo:
-        is_valid, err = validate_uploaded_image(logo, field_name="Organization logo")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-
-    if role and organization:
-        exp = Experience(
-            role=role,
-            organization=organization,
-            duration=duration,
-            description=description,
-            highlight=highlight,
-        )
-        if logo:
-            exp.logo = logo
-        exp.save()
-        messages.success(request, f"Work experience '{role}' added.")
+    form = ExperienceForm(request.POST, request.FILES)
+    if form.is_valid():
+        exp = form.save()
+        messages.success(request, f"Work experience '{exp.role}' added.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -472,28 +379,12 @@ def dashboard_delete_experience_view(request, experience_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_ai_lab_view(request):
-    title = request.POST.get("title", "").strip()
-    model_name = request.POST.get("model_name", "").strip()
-    link = request.POST.get("link", "").strip()
-
-    def parse_f(val):
-        try:
-            return float(val) if val else None
-        except ValueError:
-            return None
-
-    if title:
-        AILab.objects.create(
-            title=title,
-            model_name=model_name,
-            link=link,
-            accuracy=parse_f(request.POST.get("accuracy")),
-            precision=parse_f(request.POST.get("precision")),
-            recall=parse_f(request.POST.get("recall")),
-            f1_score=parse_f(request.POST.get("f1_score")),
-            status="active"
-        )
-        messages.success(request, f"AI/ML experiment '{title}' registered.")
+    form = AILabForm(request.POST, request.FILES)
+    if form.is_valid():
+        item = form.save()
+        messages.success(request, f"AI/ML experiment '{item.title}' registered.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -512,24 +403,12 @@ def dashboard_delete_ai_lab_view(request, ai_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_research_view(request):
-    try:
-        title = request.POST.get("title", "").strip()
-        contributors = request.POST.get("contributors", "").strip()
-        status = request.POST.get("status", "published")
-        abstract = request.POST.get("abstract", "").strip()
-        paper_link = request.POST.get("paper_link", "").strip()
-
-        if title:
-            Research.objects.create(
-                title=title,
-                contributors=contributors,
-                status=status,
-                abstract=abstract,
-                paper_link=paper_link
-            )
-            messages.success(request, f"Research paper '{title}' registered.")
-    except Exception as e:
-        messages.error(request, f"Failed to add research paper: {str(e)}")
+    form = ResearchForm(request.POST, request.FILES)
+    if form.is_valid():
+        item = form.save()
+        messages.success(request, f"Research paper '{item.title}' registered.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -558,19 +437,13 @@ def dashboard_delete_contact_view(request, contact_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_update_settings_view(request):
-    try:
-        setting = SiteSetting.objects.first()
-        if not setting:
-            setting = SiteSetting()
-
-        setting.site_title = request.POST.get("site_title", setting.site_title).strip()
-        setting.email = request.POST.get("email", setting.email).strip()
-        setting.meta_description = request.POST.get("meta_description", setting.meta_description).strip()
-        setting.save()
-
+    setting = SiteSetting.objects.first() or SiteSetting()
+    form = SiteSettingForm(request.POST, instance=setting)
+    if form.is_valid():
+        form.save()
         messages.success(request, "Global site configuration updated.")
-    except Exception as e:
-        messages.error(request, f"Failed to update settings: {str(e)}")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -663,22 +536,12 @@ def dashboard_reorder_view(request, item_type):
 @require_POST
 def dashboard_edit_skill_view(request, skill_id):
     skill = get_object_or_404(Skill, id=skill_id)
-    skill.name = request.POST.get("name", skill.name).strip()
-    skill.category = request.POST.get("category", skill.category).strip()
-    try:
-        skill.level = int(request.POST.get("level", skill.level))
-    except ValueError:
-        pass
-
-    if "icon" in request.FILES:
-        is_valid, err = validate_uploaded_image(request.FILES["icon"], field_name="Skill icon")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        skill.icon = request.FILES["icon"]
-
-    skill.save()
-    messages.success(request, f"Skill '{skill.name}' updated.")
+    form = SkillForm(request.POST, request.FILES, instance=skill)
+    if form.is_valid():
+        skill = form.save()
+        messages.success(request, f"Skill '{skill.name}' updated.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -687,38 +550,12 @@ def dashboard_edit_skill_view(request, skill_id):
 @require_POST
 def dashboard_edit_project_view(request, project_id):
     project = get_object_or_404(Project, id=project_id)
-    project.title = request.POST.get("title", project.title).strip()
-    project.status = request.POST.get("status", project.status)
-    project.full_description = request.POST.get("full_description", project.full_description).strip()
-    short_desc = request.POST.get("short_description", "").strip()
-    if short_desc:
-        project.short_description = short_desc
-    elif not project.short_description and project.full_description:
-        project.short_description = project.full_description[:250].rsplit(" ", 1)[0] if len(project.full_description) > 250 else project.full_description
-    project.github_link = request.POST.get("github_link", "").strip()
-    project.live_link = request.POST.get("live_link", "").strip()
-    project.demo_video_url = request.POST.get("demo_video_url", "").strip()
-    project.featured = request.POST.get("featured") in ["on", "true", "1"]
-
-    if "featured_image" in request.FILES:
-        is_valid, err = validate_uploaded_image(request.FILES["featured_image"], field_name="Project featured image")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        project.featured_image = request.FILES["featured_image"]
-
-    project.save()
-
-    tags_str = request.POST.get("tech_stack", "")
-    if tags_str:
-        tag_names = [t.strip() for t in tags_str.split(",") if t.strip()]
-        tag_objs = []
-        for name in tag_names:
-            t, _ = Tag.objects.get_or_create(name=name)
-            tag_objs.append(t)
-        project.tech_stack.set(tag_objs)
-
-    messages.success(request, f"Project '{project.title}' updated.")
+    form = ProjectForm(request.POST, request.FILES, instance=project)
+    if form.is_valid():
+        project = form.save()
+        messages.success(request, f"Project '{project.title}' updated.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -727,37 +564,12 @@ def dashboard_edit_project_view(request, project_id):
 @require_POST
 def dashboard_edit_education_view(request, education_id):
     edu = get_object_or_404(Education, id=education_id)
-    edu.degree_name = request.POST.get("degree_name", edu.degree_name).strip()
-    edu.institution_name = request.POST.get("institution_name", edu.institution_name).strip()
-    edu.institution_type = request.POST.get("institution_type", edu.institution_type).strip()
-    edu.result = request.POST.get("result", "").strip()
-    edu.location = request.POST.get("location", "").strip()
-    edu.is_current = request.POST.get("is_current") in ["on", "true", "1"]
-
-    start_date = request.POST.get("start_date")
-    if start_date:
-        edu.start_date = start_date
-    end_date = request.POST.get("end_date")
-    if end_date:
-        edu.end_date = end_date
-    elif "end_date" in request.POST and not end_date:
-        edu.end_date = None
-
-    if "institution_logo" in request.FILES:
-        is_valid, err = validate_uploaded_image(request.FILES["institution_logo"], field_name="Institution logo")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        edu.institution_logo = request.FILES["institution_logo"]
-    if "certificate" in request.FILES:
-        is_valid, err = validate_uploaded_document(request.FILES["certificate"], field_name="Certificate")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        edu.certificate = request.FILES["certificate"]
-
-    edu.save()
-    messages.success(request, f"Academic credential '{edu.degree_name}' updated.")
+    form = EducationForm(request.POST, request.FILES, instance=edu)
+    if form.is_valid():
+        edu = form.save()
+        messages.success(request, f"Academic credential '{edu.degree_name}' updated.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -766,21 +578,12 @@ def dashboard_edit_education_view(request, education_id):
 @require_POST
 def dashboard_edit_experience_view(request, experience_id):
     exp = get_object_or_404(Experience, id=experience_id)
-    exp.role = request.POST.get("role", exp.role).strip()
-    exp.organization = request.POST.get("organization", exp.organization).strip()
-    exp.duration = request.POST.get("duration", exp.duration).strip()
-    exp.description = request.POST.get("description", exp.description).strip()
-    exp.highlight = request.POST.get("highlight") in ["on", "true", "1"]
-
-    if "logo" in request.FILES:
-        is_valid, err = validate_uploaded_image(request.FILES["logo"], field_name="Organization logo")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        exp.logo = request.FILES["logo"]
-
-    exp.save()
-    messages.success(request, f"Work experience '{exp.role}' updated.")
+    form = ExperienceForm(request.POST, request.FILES, instance=exp)
+    if form.is_valid():
+        exp = form.save()
+        messages.success(request, f"Work experience '{exp.role}' updated.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -889,38 +692,12 @@ def dashboard_reply_contact_view(request, contact_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_contact_profile_view(request):
-    title = request.POST.get("title", "").strip()
-    icon_type = request.POST.get("icon_type", "custom").strip()
-    link = request.POST.get("link", "").strip()
-    order_val = request.POST.get("display_order", "0").strip()
-    is_active = request.POST.get("is_active") in ("on", "true", "1")
-
-    if not title or not link:
-        messages.error(request, "Channel title and link are required.")
-        return redirect("dashboard")
-
-    try:
-        display_order = int(order_val)
-    except ValueError:
-        display_order = 0
-
-    profile = ContactProfile(
-        title=title,
-        icon_type=icon_type,
-        link=link,
-        display_order=display_order,
-        is_active=is_active,
-    )
-
-    if "profile_image" in request.FILES:
-        is_valid, err = validate_uploaded_image(request.FILES["profile_image"], field_name="Channel background image")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        profile.profile_image = request.FILES["profile_image"]
-
-    profile.save()
-    messages.success(request, f"Professional channel '{title}' added successfully.")
+    form = ContactProfileForm(request.POST, request.FILES)
+    if form.is_valid():
+        profile = form.save()
+        messages.success(request, f"Professional channel '{profile.title}' added successfully.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
@@ -929,27 +706,12 @@ def dashboard_add_contact_profile_view(request):
 @require_POST
 def dashboard_edit_contact_profile_view(request, profile_id):
     profile = get_object_or_404(ContactProfile, id=profile_id)
-    profile.title = request.POST.get("title", profile.title).strip()
-    profile.icon_type = request.POST.get("icon_type", profile.icon_type).strip()
-    profile.link = request.POST.get("link", profile.link).strip()
-
-    order_val = request.POST.get("display_order", str(profile.display_order)).strip()
-    try:
-        profile.display_order = int(order_val)
-    except ValueError:
-        pass
-
-    profile.is_active = request.POST.get("is_active") in ("on", "true", "1")
-
-    if "profile_image" in request.FILES:
-        is_valid, err = validate_uploaded_image(request.FILES["profile_image"], field_name="Channel background image")
-        if not is_valid:
-            messages.error(request, err)
-            return redirect("dashboard")
-        profile.profile_image = request.FILES["profile_image"]
-
-    profile.save()
-    messages.success(request, f"Professional channel '{profile.title}' updated successfully.")
+    form = ContactProfileForm(request.POST, request.FILES, instance=profile)
+    if form.is_valid():
+        profile = form.save()
+        messages.success(request, f"Professional channel '{profile.title}' updated successfully.")
+    else:
+        _flash_form_errors(request, form)
     return redirect("dashboard")
 
 
