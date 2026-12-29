@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 127 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 128 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -64,6 +64,7 @@ Test status: 127 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Phase 3 — Analytics Privacy & Accuracy (+ P2-4)` | 2026-12-29 | ✅ Done | Hardened `get_request_ip`/`get_client_ip` (`CF-Connecting-IP` → right-most valid proxy `X-Forwarded-For` → `REMOTE_ADDR`), replaced manual prefix checks with `ipaddress.ip_address().is_private`, stopped persisting raw IPs (stores daily-salted `sha256[:16]` hash), added bot User-Agent filtering and 30-min per-(visitor, page) deduplication, removed blocking `ip-api.com` lookup (`P2-4`), and replaced remaining "clicks"/"telemetry" wording with "page views"/"unique visitors". |
 | `Phase 4 — Clean-up & Repo Hygiene` | 2026-12-29 | ✅ Done | Removed dead code/assets (`apps/blog/`, `static/style.css`, `static/images/grid.svg`, unused modal/drawer CSS), duplicate deploy files (`backend/deploy.sh`, `backend/passenger_wsgi.py`), stale Railway/GH-Pages configs (`Procfile`, `railway.json`, `runtime.txt`, `CNAME`), and outdated React/Vercel docs replaced with one accurate `README.md`; sanitized `backend/.env.example`; fixed `email_utils.py` (removed per-send `load_dotenv` & `DNS_NAME` mutation, switched error tracking to `threading.local()`); pruned stale `favicon_{id}_*.png` files in `round_favicon_view`; added custom `404.html` and standalone `500.html`. |
 | `Phase 5 — CI Workflow & Final Smoke Tests` | 2026-12-29 | ✅ Done | Added `.github/workflows/test.yml` running `manage.py check`, `check --deploy --fail-level WARNING`, `makemigrations --check --dry-run`, `collectstatic --noinput`, and `manage.py test` on pushes and PRs to `main`; added empty-DB and fully seeded-DB smoke tests across `/`, `/projects/`, `/projects/<slug>/`, `/research/`, `/contact/`, `/robots.txt`, `/sitemap.xml`, and `/health/`. |
+| `P2-3 — Non-Blocking Form Emails` | 2026-12-29 | ✅ Done | Added `dispatch_email_async` (`transaction.on_commit` + daemon thread with `close_old_connections()`) in `email_utils.py`, wired all 6 public form submission views (`page_views.py`) through it so slow SMTP never blocks visitor responses, while keeping `EMAIL_ASYNC_SEND=False` during tests for deterministic `mail.outbox` checks. |
 
 ---
 

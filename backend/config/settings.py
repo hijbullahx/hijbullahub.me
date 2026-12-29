@@ -500,6 +500,7 @@ EMAIL_USE_TLS = os.getenv("EMAIL_USE_TLS", "False").lower() == "true"
 EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "info@hijbullah.me")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_LOCAL_HOSTNAME = os.getenv("EMAIL_LOCAL_HOSTNAME", "hijbullah.me")
+EMAIL_ASYNC_SEND = os.getenv("EMAIL_ASYNC_SEND", "False" if RUNNING_TESTS else "True").lower() in ("true", "1")
 
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "info@hijbullah.me")
 SERVER_EMAIL = os.getenv("SERVER_EMAIL", "info@hijbullah.me")

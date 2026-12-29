@@ -2447,6 +2447,30 @@ class P5SmokeAndCiRegressionTests(TestCase):
         self.assertIn("manage.py makemigrations --check", wf_text)
         self.assertIn("manage.py test", wf_text)
 
+    @override_settings(EMAIL_ASYNC_SEND=True)
+    def test_p2_3_dispatch_email_async_uses_on_commit_daemon_thread(self):
+        import threading
+        from apps.core.email_utils import dispatch_email_async
+
+        done_event = threading.Event()
+        caller_thread = threading.current_thread().ident
+        worker_info = {}
+
+        def _fake_send(val):
+            worker_info["tid"] = threading.current_thread().ident
+            worker_info["daemon"] = threading.current_thread().daemon
+            worker_info["val"] = val
+            done_event.set()
+
+        with self.captureOnCommitCallbacks(execute=True):
+            dispatch_email_async(_fake_send, "ok")
+
+        self.assertTrue(done_event.wait(timeout=3.0), "Background email thread did not execute")
+        self.assertNotEqual(worker_info["tid"], caller_thread)
+        self.assertTrue(worker_info["daemon"])
+        self.assertEqual(worker_info["val"], "ok")
+
+
 
 
 

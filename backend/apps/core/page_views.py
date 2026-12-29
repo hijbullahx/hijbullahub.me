@@ -12,6 +12,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from apps.core.site_content import get_site_content_bundle
 
 from apps.core.email_utils import (
+    dispatch_email_async,
     send_transmission_acknowledgment,
     send_hire_acknowledgment,
     send_acquisition_acknowledgment,
@@ -499,7 +500,8 @@ def submit_contact_view(request):
         timeline=timeline,
     )
 
-    send_transmission_acknowledgment(
+    dispatch_email_async(
+        send_transmission_acknowledgment,
         name=name,
         email=email,
         subject=final_subject,
@@ -553,7 +555,14 @@ def submit_feedback_view(request):
     )
 
     # Dispatch thank-you email to reviewer (if email provided) and notification to admin
-    send_feedback_acknowledgment(name=name, email=email, profession=profession, rating=rating, comment=comment)
+    dispatch_email_async(
+        send_feedback_acknowledgment,
+        name=name,
+        email=email,
+        profession=profession,
+        rating=rating,
+        comment=comment,
+    )
 
     messages.success(request, "Thank you! Your review has been submitted successfully.")
     return redirect("home")
@@ -630,7 +639,8 @@ def submit_hire_request_view(request):
     )
 
     # Dispatch engagement confirmation to client and alert to admin
-    send_hire_acknowledgment(
+    dispatch_email_async(
+        send_hire_acknowledgment,
         name=name,
         email=email,
         work_details=work_details,
@@ -673,7 +683,13 @@ def submit_acquisition_view(request):
     )
 
     # Dispatch acquisition confirmation to inquirer and alert to admin
-    send_acquisition_acknowledgment(email=email, phone=phone, message=message, project_title=project.title)
+    dispatch_email_async(
+        send_acquisition_acknowledgment,
+        email=email,
+        phone=phone,
+        message=message,
+        project_title=project.title,
+    )
 
     messages.success(request, f"Acquisition inquiry for '{project.title}' received. Our team will contact you shortly.")
     return redirect("projects")
@@ -709,7 +725,12 @@ def submit_research_contribution_view(request):
     )
 
     # Dispatch research collaboration confirmation to contributor and alert to admin
-    send_research_acknowledgment(email=email, message=message, research_title=research.title)
+    dispatch_email_async(
+        send_research_acknowledgment,
+        email=email,
+        message=message,
+        research_title=research.title,
+    )
 
     messages.success(request, f"Contribution request for '{research.title}' submitted successfully.")
     return redirect("research")
@@ -752,7 +773,8 @@ def submit_ai_lab_collaboration_view(request):
     )
 
     # Dispatch transmission acknowledgment to visitor and notification to admin
-    send_transmission_acknowledgment(
+    dispatch_email_async(
+        send_transmission_acknowledgment,
         name=name,
         email=email,
         subject=subject,

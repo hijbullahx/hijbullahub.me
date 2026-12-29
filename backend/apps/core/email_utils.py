@@ -27,6 +27,41 @@ def get_last_email_error() -> str:
     return getattr(_email_state, "last_error", "")
 
 
+def dispatch_email_async(func, *args, **kwargs):
+    """
+    Non-blocking email dispatch for public form submissions (P2-3).
+    In production (`EMAIL_ASYNC_SEND=True`), registers a `transaction.on_commit`
+    hook that spawns a daemon thread (closing DB connections on exit) so slow
+    SMTP servers never block the visitor's HTTP response.
+    During tests (`EMAIL_ASYNC_SEND=False`), runs synchronously for deterministic
+    `mail.outbox` assertions.
+    """
+    if not getattr(settings, "EMAIL_ASYNC_SEND", False):
+        return func(*args, **kwargs)
+
+    from django.db import close_old_connections, transaction
+
+    def _run_in_thread():
+        def _target():
+            try:
+                func(*args, **kwargs)
+            except Exception:
+                logger.exception("Unhandled error in background email dispatch (%s)", getattr(func, "__name__", func))
+            finally:
+                close_old_connections()
+
+        t = threading.Thread(
+            target=_target,
+            name=f"mail-{getattr(func, '__name__', 'async')}",
+            daemon=True,
+        )
+        t.start()
+        return t
+
+    transaction.on_commit(_run_in_thread)
+    return None
+
+
 def _clean_subject_part(value: str, max_len: int = 80) -> str:
     """Collapse whitespace/newlines to single spaces and truncate for safe email subjects."""
     return " ".join(str(value or "").split())[:max_len]
