@@ -5,7 +5,7 @@ from apps.about.models import About
 from apps.achievements.models import Achievement
 from apps.ai_lab.models import AILab
 from apps.contact.models import ContactProfile
-from apps.core.validators import validate_uploaded_document, validate_uploaded_image
+from apps.core.validators import optimize_uploaded_image, validate_uploaded_document, validate_uploaded_image
 from apps.education.models import Education
 from apps.experience.models import Experience
 from apps.hero.models import Hero
@@ -29,6 +29,7 @@ class ValidatedImageField(forms.FileField):
             is_valid, err = validate_uploaded_image(uploaded, field_name=self.field_label)
             if not is_valid:
                 raise forms.ValidationError(err)
+            return optimize_uploaded_image(uploaded)
         return uploaded
 
 

@@ -967,6 +967,60 @@ class P110AndP111DashboardModelFormsAndProjectTagsRegressionTests(TestCase):
         self.assertEqual(proj.tech_stack.count(), 0)
 
 
+class P112ImageLimitAndWebpResizeRegressionTests(TestCase):
+    """P1-12: Unified 2 MB image limit, auto-resize to <=1600px WebP, and no 100 KB / tinyjpg UI limit."""
+
+    def test_optimize_uploaded_image_resizes_wide_png_to_1600px_webp(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.core.validators import optimize_uploaded_image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (2400, 1200), color="teal").save(buf, format="PNG")
+        uploaded = SimpleUploadedFile("banner.png", buf.getvalue(), content_type="image/png")
+
+        optimized = optimize_uploaded_image(uploaded)
+        self.assertTrue(optimized.name.endswith(".webp"))
+        self.assertEqual(optimized.content_type, "image/webp")
+
+        with Image.open(optimized) as img:
+            self.assertEqual(img.format, "WEBP")
+            self.assertEqual(img.size, (1600, 800))
+
+    def test_dashboard_image_upload_saves_webp_and_template_uses_2mb(self):
+        import io
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.hero.models import Hero
+
+        admin = User.objects.create_user(
+            username="admin_p112",
+            email="admin_p112@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+        hero = Hero.objects.create(name="Hero", is_active=True)
+
+        buf = io.BytesIO()
+        Image.new("RGB", (2000, 1000), color="navy").save(buf, format="PNG")
+        uploaded = SimpleUploadedFile("portrait.png", buf.getvalue(), content_type="image/png")
+
+        http = Client()
+        http.force_login(admin)
+        res = http.post(reverse("dashboard_update_hero"), {"name": "Hero", "profile_image": uploaded})
+        self.assertEqual(res.status_code, 302)
+        hero.refresh_from_db()
+        self.assertTrue(hero.profile_image.name.endswith(".webp"))
+
+        html = (Path(settings.BASE_DIR) / "templates" / "dashboard" / "dashboard.html").read_text(encoding="utf-8")
+        self.assertNotIn("100 KB", html)
+        self.assertNotIn("tinyjpg.com", html)
+        self.assertIn("2 * 1024 * 1024", html)
+        self.assertEqual(settings.MAX_IMAGE_UPLOAD_SIZE, 2 * 1024 * 1024)
+
+
+
 
 
 

@@ -293,7 +293,7 @@ if not DEBUG:
     SECURE_HSTS_PRELOAD = os.getenv("SECURE_HSTS_PRELOAD", "True").lower() in ("true", "1")
 
 # File Upload Limits (configurable via environment variables)
-MAX_IMAGE_UPLOAD_SIZE = int(os.getenv("MAX_IMAGE_UPLOAD_SIZE", 5 * 1024 * 1024))         # Default 5 MB
+MAX_IMAGE_UPLOAD_SIZE = int(os.getenv("MAX_IMAGE_UPLOAD_SIZE", 2 * 1024 * 1024))         # Default 2 MB
 MAX_DOCUMENT_UPLOAD_SIZE = int(os.getenv("MAX_DOCUMENT_UPLOAD_SIZE", 10 * 1024 * 1024)) # Default 10 MB
 
 # CSRF Trusted Origins for live domain forms and dashboard

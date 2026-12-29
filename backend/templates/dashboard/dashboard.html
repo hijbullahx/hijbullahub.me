@@ -95,13 +95,11 @@
         <div class="flex items-center gap-2.5 min-w-0">
             <span class="w-2 h-2 rounded-full bg-teal-400 shrink-0"></span>
             <div class="leading-relaxed">
-                <strong class="text-slate-900 dark:text-white font-semibold">Asset Optimization Guideline:</strong> Uploaded images are restricted to <strong class="text-teal-400">&le; 100 KB</strong> to sustain fast loading speeds.
+                <strong class="text-slate-900 dark:text-white font-semibold">Asset Optimization:</strong> Uploaded images up to <strong class="text-teal-400">2 MB</strong> are automatically resized (max 1600px wide) and converted to WebP on the server.
             </div>
         </div>
         <div class="flex items-center gap-2 shrink-0 text-[11px] font-mono text-slate-400">
-            <span>Free Compressors:</span>
-            <a href="https://tinyjpg.com" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-white/[0.04] hover:bg-white/[0.08] text-teal-400 hover:text-teal-300 border border-white/10 transition-colors">TinyPNG &nearr;</a>
-            <a href="https://squoosh.app" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-white/[0.04] hover:bg-white/[0.08] text-teal-400 hover:text-teal-300 border border-white/10 transition-colors">Squoosh &nearr;</a>
+            <span>Auto WebP &bull; &le; 2 MB</span>
         </div>
     </div>
 
@@ -549,7 +547,7 @@
                             <div class="space-y-3 p-4 rounded-xl bg-[#171A1C]/60 border border-white/[0.06] flex flex-col justify-between">
                                 <div>
                                     <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">
-                                        Hero Portrait <span class="text-amber-400 font-medium text-[11px]">(Max 100 KB)</span>
+                                        Hero Portrait <span class="text-teal-400 font-medium text-[11px]">(Max 2 MB, auto-WebP)</span>
                                     </label>
                                     <p class="text-[11px] text-slate-400 mb-3">Square aspect ratio (1:1) recommended for optimal display.</p>
 
@@ -570,7 +568,7 @@
                                 </div>
 
                                 <div class="pt-2 border-t border-white/[0.06] text-[11px] text-slate-500">
-                                    Files &gt;100 KB will prompt compression before upload.
+                                    Images up to 2 MB are auto-resized and converted to WebP.
                                 </div>
                             </div>
                         </div>
@@ -688,7 +686,7 @@
                             <div class="p-4 rounded-xl bg-[#171A1C]/60 border border-white/[0.06] space-y-3">
                                 <div>
                                     <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">
-                                        Editorial Portrait <span class="text-amber-400 font-medium text-[11px]">(Optional, Max 100 KB)</span>
+                                        Editorial Portrait <span class="text-teal-400 font-medium text-[11px]">(Optional, Max 2 MB)</span>
                                     </label>
 
                                     {% if about.image %}
@@ -931,7 +929,7 @@
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                             <div>
                                 <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">
-                                    Featured Image <span class="text-teal-400 font-mono text-[11px]">(Max 100 KB)</span>
+                                    Featured Image <span class="text-teal-400 font-mono text-[11px]">(Max 2 MB, auto-WebP)</span>
                                 </label>
                                 <input type="file" name="featured_image" accept="image/*" class="dash-image-input w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-500/10 file:text-teal-400 hover:file:bg-teal-500/20 file:transition-all cursor-pointer">
                                 <div class="dash-file-status text-[11px] mt-1 font-mono"></div>
@@ -2302,7 +2300,7 @@
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                 <div>
-                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">Update Featured Image (Max 100 KB)</label>
+                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">Update Featured Image (Max 2 MB, auto-WebP)</label>
                     <input type="file" name="featured_image" accept="image/*" class="dash-image-input w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-500/10 file:text-teal-400 hover:file:bg-teal-500/20 file:transition-all cursor-pointer">
                     <div class="dash-file-status text-[11px] mt-1 font-mono"></div>
                 </div>
@@ -3777,21 +3775,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Image size warning checker
+    // Image size warning checker (aligned with 2 MB backend MAX_IMAGE_UPLOAD_SIZE)
+    const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
     document.querySelectorAll('.dash-image-input').forEach(input => {
         input.addEventListener('change', function() {
             const statusDiv = this.parentElement.querySelector('.dash-file-status');
+            if (!statusDiv) return;
             if (!this.files || !this.files[0]) {
-                if (statusDiv) statusDiv.textContent = '';
+                statusDiv.textContent = '';
                 return;
             }
             const file = this.files[0];
+            const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
             const sizeKB = (file.size / 1024).toFixed(1);
-            if (file.size > 100 * 1024) {
-                statusDiv.innerHTML = `<span class="text-rose-500 font-bold">⚠️ ${sizeKB} KB — Exceeds 100 KB limit! Compress at <a href="https://tinyjpg.com" target="_blank" rel="noopener noreferrer" class="underline font-black">tinyjpg.com</a> first.</span>`;
+            const sizeLabel = file.size >= 1024 * 1024 ? `${sizeMB} MB` : `${sizeKB} KB`;
+            if (file.size > MAX_IMAGE_BYTES) {
+                statusDiv.textContent = `⚠️ ${sizeLabel} exceeds the 2 MB image limit. Please choose a smaller file.`;
+                statusDiv.className = 'dash-file-status text-[11px] mt-1 font-mono text-rose-500 font-bold';
                 this.value = '';
             } else {
-                statusDiv.innerHTML = `<span class="text-emerald-500 font-semibold">✓ ${sizeKB} KB (Approved &le; 100 KB)</span>`;
+                statusDiv.textContent = `✓ ${sizeLabel} (Approved ≤ 2 MB — will be auto-optimized to WebP)`;
+                statusDiv.className = 'dash-file-status text-[11px] mt-1 font-mono text-emerald-500 font-semibold';
             }
         });
     });

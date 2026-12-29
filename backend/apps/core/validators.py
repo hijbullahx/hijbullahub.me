@@ -1,7 +1,9 @@
+import io
 import os
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from PIL import Image
+from django.core.files.uploadedfile import InMemoryUploadedFile
+from PIL import Image, ImageOps
 
 # Allowed extensions and content types for raster image uploads (SVG excluded for XSS safety)
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
@@ -24,21 +26,51 @@ ALLOWED_DOCUMENT_CONTENT_TYPES = {
     "image/webp",
 }
 
-DEFAULT_MAX_IMAGE_SIZE = getattr(settings, "MAX_IMAGE_UPLOAD_SIZE", 5 * 1024 * 1024)       # 5 MB
+DEFAULT_MAX_IMAGE_SIZE = getattr(settings, "MAX_IMAGE_UPLOAD_SIZE", 2 * 1024 * 1024)       # 2 MB
 DEFAULT_MAX_DOCUMENT_SIZE = getattr(settings, "MAX_DOCUMENT_UPLOAD_SIZE", 10 * 1024 * 1024) # 10 MB
-
-# Legacy helper preserved for backward compatibility
-MAX_IMAGE_SIZE_KB = 100
-MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_KB * 1024
+MAX_IMAGE_WIDTH_PX = 1600
 
 
-def validate_max_image_size(image):
-    """Legacy helper: Validates that an uploaded image does not exceed 100 KB."""
-    if image and hasattr(image, "size") and image.size > MAX_IMAGE_SIZE_BYTES:
-        current_kb = round(image.size / 1024, 1)
-        raise ValidationError(
-            f"Image file size must not exceed {MAX_IMAGE_SIZE_KB} KB. (Uploaded file size: {current_kb} KB)."
+def optimize_uploaded_image(file_obj, max_width=MAX_IMAGE_WIDTH_PX, quality=82):
+    """
+    Auto-resizes a validated raster image to at most `max_width` pixels wide
+    (never upscaling) and converts it to WebP for fast page loads.
+    """
+    if not file_obj:
+        return file_obj
+
+    file_obj.seek(0)
+    with Image.open(file_obj) as img:
+        img = ImageOps.exif_transpose(img)
+        has_alpha = (
+            img.mode in ("RGBA", "LA")
+            or (img.mode == "P" and "transparency" in img.info)
         )
+        converted = img.convert("RGBA" if has_alpha else "RGB")
+
+        if converted.width > max_width:
+            ratio = max_width / float(converted.width)
+            new_height = max(1, round(converted.height * ratio))
+            resampling = getattr(Image, "Resampling", Image).LANCZOS
+            converted = converted.resize((max_width, new_height), resampling)
+
+        out_buf = io.BytesIO()
+        converted.save(out_buf, format="WEBP", quality=quality, method=4)
+        out_bytes = out_buf.getvalue()
+
+    orig_name = getattr(file_obj, "name", "upload.webp") or "upload.webp"
+    stem, _ = os.path.splitext(os.path.basename(orig_name))
+    new_name = f"{stem or 'upload'}.webp"
+
+    new_buf = io.BytesIO(out_bytes)
+    return InMemoryUploadedFile(
+        file=new_buf,
+        field_name=getattr(file_obj, "field_name", None),
+        name=new_name,
+        content_type="image/webp",
+        size=len(out_bytes),
+        charset=None,
+    )
 
 
 def verify_raster_image_content(file_obj, label="Image"):
