@@ -2651,6 +2651,51 @@ class R2_3AcademicAndScholarshipFeaturesTests(TestCase):
         self.assertFalse(NewsItem.objects.filter(id=item.id).exists())
 
 
+class R2_4SecurityHeadersAndDashboardUxTests(TestCase):
+    """Round 2 Step R2-4 (P7-3, P7-4): Permissions-Policy & CSP headers, no inline onclick in base.html, message search & read toggle."""
+
+    def test_security_headers_present_and_no_inline_onclick_in_base(self):
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Permissions-Policy"], "camera=(), microphone=(), geolocation=()")
+        csp = res["Content-Security-Policy"]
+        self.assertIn("default-src 'self'", csp)
+        self.assertIn("object-src 'none'", csp)
+        self.assertIn("frame-ancestors 'none'", csp)
+
+        base_src = (Path(settings.BASE_DIR) / "templates" / "base.html").read_text(encoding="utf-8")
+        self.assertNotIn("onclick=", base_src)
+        self.assertIn("data-dismiss-parent", base_src)
+
+    def test_dashboard_messages_search_unread_filter_and_toggle_read(self):
+        admin = User.objects.create_user(username="admin_r24", password="StrongPassword!123", is_staff=True)
+        c1 = Contact.objects.create(name="Prof. Alice", email="alice@uni.edu", subject="PhD Admission", message="Let us talk.", is_read=False)
+        c2 = Contact.objects.create(name="Bob Recruiter", email="bob@corp.com", subject="Backend Role", message="Django role.", is_read=True)
+
+        http = Client()
+        http.force_login(admin)
+
+        # Unread-only filter shows only c1
+        res_unread = http.get(reverse("dashboard_messages") + "?unread=1")
+        self.assertContains(res_unread, "Prof. Alice")
+        self.assertNotContains(res_unread, "Bob Recruiter")
+
+        # Search query finds c2
+        res_search = http.get(reverse("dashboard_messages") + "?q=Django")
+        self.assertContains(res_search, "Bob Recruiter")
+        self.assertNotContains(res_search, "Prof. Alice")
+
+        # Toggle c1 read -> True
+        toggle_res = http.post(
+            reverse("dashboard_toggle_contact_read", args=[c1.id]),
+            {"next": reverse("dashboard_messages")},
+        )
+        self.assertRedirects(toggle_res, reverse("dashboard_messages"))
+        c1.refresh_from_db()
+        self.assertTrue(c1.is_read)
+
+
+
 
 
 

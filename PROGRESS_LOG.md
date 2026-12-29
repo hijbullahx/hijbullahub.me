@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 135 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 137 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -68,6 +68,7 @@ Test status: 135 tests passing (`manage.py check` clean, `manage.py check --depl
 | `R2-1 — Critical Fixes & Clean Wording` | 2026-12-29 | ✅ Done | Converted Tailwind color tokens to RGB triplets (`--*-rgb` + `resolve_accent_tokens`) so `bg-accent/80` (14-day chart bars) and `hover:bg-bg/60` compile cleanly; switched non-test cache to shared `FileBasedCache` for multi-worker cPanel Passenger sync; added `SERVE_MEDIA_VIA_DJANGO` production media fallback; removed unused `config/api_router.py`; eliminated remaining robotic/sci-fi wording in `dashboard_views.py` and `email_utils.py`. |
 | `R2-2 — Editorial Typography & Visual Polish` | 2026-12-29 | ✅ Done | Self-hosted `Source Serif 4` variable WOFF2 (`50 KB`) paired with `Inter` & `JetBrains Mono` for `<h1>`/`<h2>` and publication titles; replaced arbitrary heading sizes with semantic `text-display`/`text-section`/`text-card-title` tokens; removed default repetitive section eyebrows; refined Hero & header CTA hierarchy (single primary button); omitted blank grey 16:9 placeholders on projects without images; added editable `SiteSetting.short_brand_text` (`site_settings/0010`) for crisp `360px` mobile headers. |
 | `R2-3 — Academic & Scholarship Features` | 2026-12-29 | ✅ Done | Added dedicated printable `/cv/` page (`cv.html` + `@media print` CSS + `/cv/download/` PDF redirect + sitemap entry), editable `SiteSetting.research_interests` (`site_settings/0011`), `Education.thesis_title` & `advisor` (`education/0007`), deterministic `Research.bibtex` with one-click `Copy BibTeX` button, wired `Achievement` publicly to Home & `/cv/`, and added optional dated `NewsItem` strip (`core/0005`) with dashboard management. |
+| `R2-4 — Security Headers & Dashboard UX` | 2026-12-29 | ✅ Done | Added `SecurityHeadersMiddleware` setting `Permissions-Policy` (`camera=(), microphone=(), geolocation=()`) and `Content-Security-Policy` (`default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`); replaced inline `onclick` in `base.html` with `data-dismiss-parent`; added message search, unread-only filter, and Mark Read/Unread toggle in `/dashboard/messages/`. |
 
 ---
 
@@ -99,5 +100,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Steps 1–8 (Foundation, Models, Customization §6A, Home, Projects, Research, Contact, Dashboard Split, SEO/A11y + `P2-10`), Phase 3 (Analytics Privacy & Accuracy + `P2-4`), Phase 4 (Clean-up & Repo Hygiene), and Phase 5 (CI Workflow & Final Smoke Tests).
-- **Next step (awaiting owner confirmation):** **Redesign Step 9 — Content Entry & Final Responsive Review (`REDESIGN_PLAN.md` §7)** — walk through the owner's real identity/title, public email & phone preference, ICEFronT 2026 paper + QuickTap authors/DOI, project links/roles/outcomes, skills, experience, and CV PDF (zero invented content), followed by final light/dark responsive verification at 360px, 768px, and 1280px.
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Phase 2 (10/10), Phase 3, Phase 4, Phase 5, Redesign Steps 1–8, and Round 2 Steps `R2-1` through `R2-4` (all engineering, design, academic, security, and dashboard upgrades complete).
+- **Remaining (owner-only after deploy):** **Step 9 / `R2-5` — Content Entry & Final Review (`REDESIGN_PLAN.md` §7)** — back up production MySQL, run `pip install -r backend/requirements.txt` and `./deploy.sh`, and enter/verify real profile, research, project, and CV content in `/dashboard/`.

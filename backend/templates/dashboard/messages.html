@@ -7,8 +7,19 @@
 {% block content %}
 <!-- Site Contact Messages -->
 <section class="surface-card p-6 space-y-4">
-  <div class="flex items-center justify-between">
+  <div class="flex flex-wrap items-center justify-between gap-3">
     <h2 class="text-base font-semibold text-text">Site messages ({{ contacts|length }})</h2>
+    <form method="GET" action="{% url 'dashboard_messages' %}" class="flex flex-wrap items-center gap-2">
+      <label for="msg-search" class="sr-only">Search messages</label>
+      <input id="msg-search" type="search" name="q" value="{{ search_query }}" placeholder="Search name, email, subject..." class="px-3 py-1.5 text-xs rounded-lg bg-bg border border-border text-text placeholder:text-muted">
+      <label class="inline-flex items-center gap-1.5 text-xs text-muted px-2">
+        <input type="checkbox" name="unread" value="1" {% if unread_only %}checked{% endif %}> Unread only
+      </label>
+      <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Filter</button>
+      {% if search_query or unread_only %}
+        <a href="{% url 'dashboard_messages' %}" class="btn-ghost text-xs py-1.5 px-2">Clear</a>
+      {% endif %}
+    </form>
   </div>
 
   {% if contacts %}
@@ -20,6 +31,9 @@
               <p class="text-sm font-semibold text-text">
                 {{ c.name }}
                 <span class="font-mono text-xs font-normal text-muted">&lt;{{ c.email }}&gt;</span>
+                {% if not c.is_read %}
+                  <span class="ml-1.5 px-1.5 py-0.5 rounded text-[11px] font-mono bg-accent text-accent-fg">Unread</span>
+                {% endif %}
               </p>
               <p class="text-xs font-mono text-accent mt-0.5">
                 {{ c.get_inquiry_type_display }} &middot; {{ c.subject }}
@@ -29,6 +43,11 @@
             </div>
             <div class="flex items-center gap-2">
               <span class="text-xs font-mono text-muted">{{ c.timestamp|date:"M d, Y H:i" }}</span>
+              <form action="{% url 'dashboard_toggle_contact_read' c.id %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+                <button type="submit" class="btn-ghost text-xs py-1 px-2">{% if c.is_read %}Mark unread{% else %}Mark read{% endif %}</button>
+              </form>
               <form action="{% url 'dashboard_delete_contact' c.id %}" method="POST" onsubmit="return confirm('Delete message from {{ c.name|escapejs }}?')">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">

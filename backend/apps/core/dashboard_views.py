@@ -218,12 +218,42 @@ def dashboard_view(request):
 @login_required(login_url="dashboard_login")
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 def dashboard_messages_view(request):
+    from django.db.models import Q
+
+    q = (request.GET.get("q") or "").strip()
+    unread_only = request.GET.get("unread") == "1"
+
+    contacts_qs = Contact.objects.all().order_by("-timestamp")
+    if unread_only:
+        contacts_qs = contacts_qs.filter(is_read=False)
+    if q:
+        contacts_qs = contacts_qs.filter(
+            Q(name__icontains=q)
+            | Q(email__icontains=q)
+            | Q(subject__icontains=q)
+            | Q(message__icontains=q)
+        )
+
     context = {
         **_dash_base_context("messages"),
-        "contacts": Contact.objects.all().order_by("-timestamp"),
+        "contacts": contacts_qs,
         "hire_requests": HireRequest.objects.all().order_by("-created_at"),
+        "search_query": q,
+        "unread_only": unread_only,
     }
     return render(request, "dashboard/messages.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_toggle_contact_read_view(request, contact_id):
+    contact = get_object_or_404(Contact, id=contact_id)
+    contact.is_read = not contact.is_read
+    contact.save(update_fields=["is_read"])
+    status_label = "read" if contact.is_read else "unread"
+    messages.success(request, f"Marked message from '{contact.name}' as {status_label}.")
+    return _dash_redirect(request, fallback="dashboard_messages")
 
 
 @login_required(login_url="dashboard_login")

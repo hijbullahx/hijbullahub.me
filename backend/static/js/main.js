@@ -273,6 +273,12 @@ function initCopyToClipboard() {
   document.querySelectorAll("[data-print-page]").forEach((btn) => {
     btn.addEventListener("click", () => window.print());
   });
+
+  document.querySelectorAll("[data-dismiss-parent]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.parentElement) btn.parentElement.remove();
+    });
+  });
 }
 
 // Global window helper for existing inline onclick handlers (e.g. in contact.html)

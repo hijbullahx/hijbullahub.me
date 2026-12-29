@@ -158,7 +158,7 @@
       {% for message in messages %}
         <div class="px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 {% if message.tags == 'success' %}bg-surface border-accent text-text{% elif message.tags == 'error' %}bg-surface border-rose-500 text-rose-700 dark:text-rose-300{% else %}bg-surface border-border text-text{% endif %}">
           <span>{{ message }}</span>
-          <button type="button" onclick="this.parentElement.remove()" class="text-muted hover:text-text p-1" aria-label="Dismiss notification">
+          <button type="button" data-dismiss-parent class="text-muted hover:text-text p-1" aria-label="Dismiss notification">
             {% include "components/icon.html" with name="close" class="w-4 h-4" %}
           </button>
         </div>
