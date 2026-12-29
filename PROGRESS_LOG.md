@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 124 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 127 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -63,6 +63,7 @@ Test status: 124 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Step 8 — SEO, Sharing & A11y (§8 + P2-10)` | 2026-12-29 | ✅ Done | Added `/sitemap.xml` (`django.contrib.sitemaps`: static pages + all `/projects/<slug>/`), `/robots.txt` (disallowing `/dashboard/`, `/django-admin/`, `/admin/`), `Person` JSON-LD on home page (`name`, `jobTitle`, `alumniOf`, `sameAs`), default 1200×630 `static/images/og-default.png` with per-page `og:image`/`twitter:image` fallback, non-skipping heading hierarchy (`h1`→`h2` on `/projects/`), `aria-current="page"`, Escape + focus return on mobile menu & modals, zero `innerHTML` in `main.js`, verified §6A.4 zero hardcoded public copy, and enabled `CompressedManifestStaticFilesStorage` (`P2-10`). |
 | `Phase 3 — Analytics Privacy & Accuracy (+ P2-4)` | 2026-12-29 | ✅ Done | Hardened `get_request_ip`/`get_client_ip` (`CF-Connecting-IP` → right-most valid proxy `X-Forwarded-For` → `REMOTE_ADDR`), replaced manual prefix checks with `ipaddress.ip_address().is_private`, stopped persisting raw IPs (stores daily-salted `sha256[:16]` hash), added bot User-Agent filtering and 30-min per-(visitor, page) deduplication, removed blocking `ip-api.com` lookup (`P2-4`), and replaced remaining "clicks"/"telemetry" wording with "page views"/"unique visitors". |
 | `Phase 4 — Clean-up & Repo Hygiene` | 2026-12-29 | ✅ Done | Removed dead code/assets (`apps/blog/`, `static/style.css`, `static/images/grid.svg`, unused modal/drawer CSS), duplicate deploy files (`backend/deploy.sh`, `backend/passenger_wsgi.py`), stale Railway/GH-Pages configs (`Procfile`, `railway.json`, `runtime.txt`, `CNAME`), and outdated React/Vercel docs replaced with one accurate `README.md`; sanitized `backend/.env.example`; fixed `email_utils.py` (removed per-send `load_dotenv` & `DNS_NAME` mutation, switched error tracking to `threading.local()`); pruned stale `favicon_{id}_*.png` files in `round_favicon_view`; added custom `404.html` and standalone `500.html`. |
+| `Phase 5 — CI Workflow & Final Smoke Tests` | 2026-12-29 | ✅ Done | Added `.github/workflows/test.yml` running `manage.py check`, `check --deploy --fail-level WARNING`, `makemigrations --check --dry-run`, `collectstatic --noinput`, and `manage.py test` on pushes and PRs to `main`; added empty-DB and fully seeded-DB smoke tests across `/`, `/projects/`, `/projects/<slug>/`, `/research/`, `/contact/`, `/robots.txt`, `/sitemap.xml`, and `/health/`. |
 
 ---
 
@@ -90,5 +91,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Steps 1–8 (Foundation, Models, Customization §6A, Home, Projects, Research, Contact, Dashboard Split, SEO/A11y + `P2-10`), Phase 3 (Analytics Privacy & Accuracy + `P2-4`), and Phase 4 (Clean-up & Repo Hygiene).
-- **Next step (awaiting owner confirmation):** **Phase 5 — CI Workflow & Final Smoke Tests (`FIX_AND_UPDATE_PLAN.md` Phase 5)** — add `.github/workflows/test.yml` running `manage.py check`, `makemigrations --check --dry-run`, and `manage.py test` on every PR/push to `main`, plus empty-DB and seeded-DB smoke tests across `/`, `/projects/`, `/projects/<slug>/`, `/research/`, and `/contact/`. (After Phase 5: **Redesign Step 9 — Owner Content Accuracy Review §7**.)
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Steps 1–8 (Foundation, Models, Customization §6A, Home, Projects, Research, Contact, Dashboard Split, SEO/A11y + `P2-10`), Phase 3 (Analytics Privacy & Accuracy + `P2-4`), Phase 4 (Clean-up & Repo Hygiene), and Phase 5 (CI Workflow & Final Smoke Tests).
+- **Next step (awaiting owner confirmation):** **Redesign Step 9 — Content Entry & Final Responsive Review (`REDESIGN_PLAN.md` §7)** — walk through the owner's real identity/title, public email & phone preference, ICEFronT 2026 paper + QuickTap authors/DOI, project links/roles/outcomes, skills, experience, and CV PDF (zero invented content), followed by final light/dark responsive verification at 360px, 768px, and 1280px.

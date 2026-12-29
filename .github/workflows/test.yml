@@ -1,0 +1,56 @@
+name: Django Checks & Tests
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      USE_SQLITE: "True"
+      DEBUG: "False"
+      SECRET_KEY: "ci-test-only-random-secret-key-with-more-than-50-characters-9x7q2k4m8n"
+      ALLOWED_HOSTS: "127.0.0.1,localhost,testserver"
+      EMAIL_BACKEND: "django.core.mail.backends.locmem.EmailBackend"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+
+      - name: Run Django system & deployment checks
+        working-directory: backend
+        run: |
+          python manage.py check
+          python manage.py check --deploy --fail-level WARNING
+
+      - name: Verify no unapplied model migration drift
+        working-directory: backend
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Verify staticfiles manifest collection (WhiteNoise)
+        working-directory: backend
+        run: python manage.py collectstatic --noinput
+
+      - name: Run full Django test suite
+        working-directory: backend
+        env:
+          DEBUG: "True"
+        run: python manage.py test --verbosity=2

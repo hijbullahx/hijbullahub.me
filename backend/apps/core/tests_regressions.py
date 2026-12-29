@@ -502,6 +502,8 @@ class P07ProductionSecurityHeadersRegressionTests(SimpleTestCase):
         import sys
 
         env = os.environ.copy()
+        for k in ("SECURE_SSL_REDIRECT", "SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE"):
+            env.pop(k, None)
         env.update(
             {
                 "DEBUG": "False",
@@ -2321,6 +2323,130 @@ class P4CleanupAndRepoHygieneRegressionTests(TestCase):
                 self.assertFalse(stale.exists(), "Stale favicon PNG should be removed when regenerating")
                 generated = list(fav_dir.glob(f"favicon_{hero.id}_*.png"))
                 self.assertEqual(len(generated), 1)
+
+
+class P5SmokeAndCiRegressionTests(TestCase):
+    """Phase 5: Smoke tests on empty DB and seeded DB across all public pages + GitHub Actions CI workflow."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_public_pages_return_200_on_completely_empty_database(self):
+        from apps.about.models import About
+        from apps.achievements.models import Achievement
+        from apps.ai_lab.models import AILab
+        from apps.contact.models import Contact, ContactProfile, Feedback
+        from apps.core.models import EmailTemplate, Highlight, HomeSection, InquiryType, NavItem, PageContent, SiteText
+        from apps.education.models import Education
+        from apps.experience.models import Experience
+        from apps.hero.models import Hero
+        from apps.research.models import Research
+        from apps.site_settings.models import SiteSetting
+        from apps.skills.models import Skill
+
+        for model in (
+            SiteSetting,
+            Hero,
+            About,
+            Skill,
+            Project,
+            Research,
+            AILab,
+            Experience,
+            Education,
+            Achievement,
+            Feedback,
+            Contact,
+            ContactProfile,
+            SiteText,
+            PageContent,
+            HomeSection,
+            NavItem,
+            Highlight,
+            InquiryType,
+            EmailTemplate,
+        ):
+            model.objects.all().delete()
+        cache.clear()
+
+        for route in ("/", "/projects/", "/research/", "/contact/", "/robots.txt", "/sitemap.xml", "/health/"):
+            res = self.http.get(route)
+            self.assertEqual(res.status_code, 200, f"Empty DB failed on {route}")
+
+        # Single project detail also returns 200 when only a minimal Project exists
+        p = Project.objects.create(title="Minimal Project", short_description="Smoke test.")
+        self.assertEqual(self.http.get(reverse("project_detail", args=[p.slug])).status_code, 200)
+
+    def test_public_pages_return_200_with_seeded_content_and_models(self):
+        import datetime as _dt
+        from django.core.management import call_command
+        from apps.about.models import About
+        from apps.ai_lab.models import AILab
+        from apps.contact.models import ContactProfile, Feedback
+        from apps.education.models import Education
+        from apps.experience.models import Experience
+        from apps.hero.models import Hero
+        from apps.projects.models import Tag
+        from apps.research.models import Research
+        from apps.skills.models import Skill
+
+        call_command("seed_site_content")
+        Hero.objects.create(name="Md. Taher Bin Omar Hijbullah", is_active=True)
+        About.objects.create(long_bio="Backend engineer and researcher.", mission_statement="Building web systems")
+        Skill.objects.create(name="Django", category="Backend")
+        tag = Tag.objects.create(name="Python")
+        p = Project.objects.create(
+            title="Seeded Platform",
+            short_description="Production platform.",
+            role="Lead Developer",
+            year=2026,
+            status="live",
+            is_live=True,
+            live_link="https://example.com",
+            github_link="https://github.com/hijbullahx/seeded",
+            featured=True,
+        )
+        p.tech_stack.add(tag)
+        Research.objects.create(
+            title="Seeded Paper",
+            authors="M. T. B. O. Hijbullah\nCoauthor",
+            venue="IEEE PECCII",
+            year=2026,
+            status="published",
+            publication_type="conference",
+        )
+        AILab.objects.create(title="Seeded Benchmark", model_name="YOLOv11", dataset_name="BD-Traffic", accuracy=92.5)
+        Experience.objects.create(role="Software Developer", organization="Test Org", start_date=_dt.date(2024, 1, 1))
+        Education.objects.create(degree_name="B.Sc. in CSE", institution_name="IUBAT", is_current=True, is_active=True)
+        Feedback.objects.create(name="Reviewer", comment="Great work.", is_visible=True)
+        ContactProfile.objects.create(title="Email", link="mailto:info@hijbullah.me", icon_type="gmail", is_active=True)
+        cache.clear()
+
+        for route in (
+            "/",
+            "/projects/",
+            reverse("project_detail", args=[p.slug]),
+            "/research/",
+            "/contact/",
+            "/robots.txt",
+            "/sitemap.xml",
+            "/health/",
+        ):
+            res = self.http.get(route)
+            self.assertEqual(res.status_code, 200, f"Seeded DB failed on {route}")
+
+    def test_github_actions_ci_workflow_exists_and_runs_required_checks(self):
+        wf_path = Path(settings.BASE_DIR).parent / ".github" / "workflows" / "test.yml"
+        self.assertTrue(wf_path.exists(), "CI workflow .github/workflows/test.yml must exist")
+        wf_text = wf_path.read_text(encoding="utf-8")
+        self.assertIn("manage.py check", wf_text)
+        self.assertIn("manage.py makemigrations --check", wf_text)
+        self.assertIn("manage.py test", wf_text)
+
 
 
 
