@@ -521,3 +521,20 @@ ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "info@hijbullah.me")
 ADMINS = [("Md. Taher Bin Omar Hijbullah", ADMIN_EMAIL)]
 MANAGERS = ADMINS
 
+# Silence DisallowedHost bot-scan email noise to ADMINS
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {
+        "null": {
+            "class": "logging.NullHandler",
+        },
+    },
+    "loggers": {
+        "django.security.DisallowedHost": {
+            "handlers": ["null"],
+            "propagate": False,
+        },
+    },
+}
+
