@@ -1761,6 +1761,91 @@ class R5ResearchAndExperimentsMergeRegressionTests(TestCase):
         self.assertEqual(ld_data["@graph"][0]["@type"], "ScholarlyArticle")
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class R6ContactUnifiedFormRegressionTests(TestCase):
+    """Redesign Step 6 (§5.4): Single contact form with InquiryType, optional budget/timeline, EmailTemplate auto-reply, inline success."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_contact_page_has_unified_form_no_hire_drawer_and_renders_inline_success(self):
+        res = self.http.get(reverse("contact"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn('name="inquiry_type"', html)
+        self.assertIn('id="budget-timeline-fields"', html)
+        self.assertNotIn("hire-drawer", html)
+        self.assertNotIn("submit_hire_request", html)
+
+        mail.outbox.clear()
+        post_res = self.http.post(
+            reverse("submit_contact"),
+            {
+                "name": 'Client <script>alert(1)</script>',
+                "email": "client@example.com",
+                "inquiry_type": "freelance",
+                "subject": "Django Web App",
+                "message": "Need a production portal <a href='https://evil'>click</a>.",
+                "budget": "BDT 50,000",
+                "timeline": "3 weeks",
+            },
+            follow=True,
+        )
+        self.assertEqual(post_res.status_code, 200)
+        self.assertContains(post_res, 'id="contact-inline-success"')
+
+        c = Contact.objects.get(email="client@example.com")
+        self.assertEqual(c.inquiry_type, "freelance")
+        self.assertEqual(c.budget, "BDT 50,000")
+        self.assertEqual(c.timeline, "3 weeks")
+
+        # 2 emails: HTML-escaped auto-reply from EmailTemplate (no visitor message echoed) + admin alert
+        self.assertEqual(len(mail.outbox), 2)
+        visitor_mail = mail.outbox[0]
+        self.assertIn("Project inquiry received", visitor_mail.subject)
+        visitor_html = next(body for body, mime in visitor_mail.alternatives if mime == "text/html")
+        self.assertNotIn("<script>", visitor_html)
+        self.assertNotIn("Need a production portal", visitor_html)
+        self.assertNotIn("Need a production portal", visitor_mail.body)
+        # Admin alert includes inquiry type, budget, and timeline
+        admin_mail = mail.outbox[1]
+        self.assertIn("Inquiry Type: freelance", admin_mail.body)
+        self.assertIn("Budget: BDT 50,000", admin_mail.body)
+        self.assertIn("Timeline: 3 weeks", admin_mail.body)
+
+    def test_non_freelance_inquiry_clears_budget_and_respects_email_toggles(self):
+        from apps.site_settings.models import SiteSetting
+
+        setting = SiteSetting.objects.first()
+        setting.send_visitor_autoreply = False
+        setting.save()
+
+        mail.outbox.clear()
+        self.http.post(
+            reverse("submit_contact"),
+            {
+                "name": "Prof",
+                "email": "prof@uni.edu",
+                "inquiry_type": "research",
+                "subject": "Joint Paper",
+                "message": "Let us collaborate.",
+                "budget": "Should be ignored",
+                "timeline": "Should be ignored",
+            },
+        )
+        c = Contact.objects.get(email="prof@uni.edu")
+        self.assertEqual(c.inquiry_type, "research")
+        self.assertEqual(c.budget, "")
+        self.assertEqual(c.timeline, "")
+        # Only admin alert sent when visitor auto-reply is disabled
+        self.assertEqual(len(mail.outbox), 1)
+
+
+
 
 
 

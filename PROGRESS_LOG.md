@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 111 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 113 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -58,6 +58,7 @@ Test status: 111 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Step 3 — Home Page (§5.1)` | 2026-12-29 | ✅ Done | Rewrote `home_view` and `home.html` against §6A customization models: dynamic `HomeSection` order/visibility/headings, auto-hiding empty list sections, two-column hero with explicit-size LCP photo preload & no typing/pulsing gimmicks, DB-computed Highlights strip without `"+"`, About + Currently bullets, Selected projects (`card_project.html`), Research citations (`publication_item.html` with XSS-safe bold owner name), grouped text Skills without level bars, unified newest-first Experience & Education timeline (`timeline_item.html`), approved-only Testimonials, and Contact CTA. |
 | `Step 4 — Projects List & Detail (§5.2)` | 2026-12-29 | ✅ Done | Added `/projects/<slug>/` (`project_detail_view` + `project_detail.html`) with role/year/status/tags, Live/Code/Demo buttons, auto-hiding Problem/What I built/Architecture/Outcome blocks, screenshot gallery, Next project link, per-page OG tags, and JSON-LD `SoftwareSourceCode`/`CreativeWork`; rewrote `/projects/` with exact count, filter chips, live search, uniform `card_project.html` cards, and removed all inline & acquisition modals. |
 | `Step 5 — Research & Experiments (§5.3)` | 2026-12-29 | ✅ Done | Rewrote `/research/` with academic citation publications (bold owner name in true author order, data-driven badges, DOI/PDF links, native `<details>` abstracts, `ScholarlyArticle` JSON-LD), Presented/Ongoing section, and merged compact `#experiments` table with `floatformat:1` metrics; added 301 permanent redirect `/ai-ml/` → `/research/#experiments`, removed `ai_lab.html` and all contribution/collaboration modals. |
+| `Step 6 — Contact Page (§5.4)` | 2026-12-29 | ✅ Done | Rewrote `/contact/` with direct channels (copyable email, social links, active-only phone) and one unified form backed by editable `InquiryType` (with conditional plain-text `budget` & `timeline` fields), honeypot, rate limiting, and inline success state (`?sent=1`); wired `send_transmission_acknowledgment` to HTML-escaped `EmailTemplate` + unified `SiteSetting.job_title` email header/signature + notification toggles; removed Hire drawer. |
 
 ---
 
@@ -85,5 +86,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), and Step 5 (Research & Experiments §5.3).
-- **Next step (awaiting owner confirmation):** Redesign **Step 6 — Contact Page (`REDESIGN_PLAN.md` §5.4)** — rewrite `/contact/` with direct channels (copyable email, social links, phone only if active) + a single unified form (Name, Email, editable `InquiryType`, Subject, Message, optional plain-text Budget & Timeline shown only when `show_budget_fields=True`, honeypot, inline success state on same page), save into `Contact` with `inquiry_type`/`budget`/`timeline`, send HTML-escaped auto-reply from `EmailTemplate`, and remove the separate Hire drawer.
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), Step 5 (Research & Experiments §5.3), and Step 6 (Contact Page §5.4).
+- **Next step (awaiting owner confirmation):** Redesign **Step 7 — Dashboard Split into Per-Section Pages (`REDESIGN_PLAN.md` §5.5 & §6A)** — separate `templates/dashboard/base_dashboard.html` with left sidebar, self-hosted `Sortable.min.js`, dedicated URLs for Overview, Inbox (Messages + IMAP), Profile, Projects, Research, Experiments, Experience & Education, Skills, Achievements, Testimonials, Channels, plus the new **Pages**, **Appearance** (accent colour with WCAG validation, default theme, brand/logo, nav/footer), and **Emails** (`EmailTemplate` + toggles) screens — all with Django `ModelForm`s, "Reset to default", and "View on site ↗".

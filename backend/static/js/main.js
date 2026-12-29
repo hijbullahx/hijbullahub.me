@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
   initTyping();
   initModalsAndDrawers();
   initProjectFilters();
+  initInquiryBudgetToggle();
   initCopyToClipboard();
   initScrollToTop();
 });
@@ -210,6 +211,22 @@ function initProjectFilters() {
       applyFilters();
     });
   });
+}
+
+/* ── Contact Form Conditional Budget/Timeline Fields ────────────────────── */
+function initInquiryBudgetToggle() {
+  const select = document.getElementById("id_inquiry_type");
+  const container = document.getElementById("budget-timeline-fields");
+  if (!select || !container) return;
+
+  function syncVisibility() {
+    const selectedOpt = select.options[select.selectedIndex];
+    const shouldShow = selectedOpt && selectedOpt.getAttribute("data-show-budget") === "true";
+    container.classList.toggle("hidden", !shouldShow);
+  }
+
+  syncVisibility();
+  select.addEventListener("change", syncVisibility);
 }
 
 /* ── Copy to Clipboard Helper ────────────────────────────────────────────── */

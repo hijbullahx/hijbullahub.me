@@ -359,14 +359,30 @@ def research_view(request):
 
 
 def contact_view(request):
-    profiles = ContactProfile.objects.filter(is_active=True).order_by("display_order", "title")
-    site_setting = SiteSetting.objects.first()
-    primary_email = get_active_primary_email()
+    bundle = get_site_content_bundle()
+    page_content = (bundle.get("site_pages") or {}).get("contact")
+    site_setting = bundle.get("global_site_setting")
+    profiles = bundle.get("global_active_channels") or []
+    primary_email = bundle.get("global_primary_email") or get_active_primary_email()
+    inquiry_types = bundle.get("site_inquiry_types") or []
+
+    requested_type = (request.GET.get("type") or "").strip().lower()
+    valid_keys = {t.key for t in inquiry_types}
+    selected_inquiry_type = requested_type if requested_type in valid_keys else (inquiry_types[0].key if inquiry_types else "general")
+
+    direct_links = _build_hero_socials(site_setting, profiles, "")
+    phone_profiles = [p for p in profiles if p.display_phone_number]
 
     context = {
+        "page_content": page_content,
         "profiles": profiles,
+        "direct_links": direct_links,
+        "phone_profiles": phone_profiles,
         "primary_email": primary_email,
         "site_setting": site_setting,
+        "inquiry_types": inquiry_types,
+        "selected_inquiry_type": selected_inquiry_type,
+        "sent_success": request.GET.get("sent") == "1",
     }
     return render(request, "contact.html", context)
 
@@ -382,18 +398,37 @@ def cv_redirect_view(request):
 
 @require_POST
 def submit_contact_view(request):
+    from django.urls import reverse
+
+    success_url = f"{reverse('contact')}?sent=1"
+
     if is_honeypot_filled(request):
-        messages.success(request, "Message sent successfully. Thank you for reaching out.")
-        return redirect("contact")
+        return redirect(success_url)
 
     if is_rate_limited(request, "submit_contact", limit=5, window_seconds=600):
         messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
         return redirect("contact")
 
+    bundle = get_site_content_bundle()
+    active_types = bundle.get("site_inquiry_types") or []
+    valid_type_map = {t.key: t for t in active_types}
+    fallback_keys = {choice[0] for choice in Contact.INQUIRY_TYPE_CHOICES}
+
     name = request.POST.get("name", "").strip()[:120]
     email = request.POST.get("email", "").strip()[:254]
+    inquiry_type = request.POST.get("inquiry_type", "general").strip().lower()[:20] or "general"
     subject = request.POST.get("subject", "").strip()[:200]
     message = request.POST.get("message", "").strip()[:5000]
+    budget = request.POST.get("budget", "").strip()[:120]
+    timeline = request.POST.get("timeline", "").strip()[:120]
+
+    if inquiry_type not in valid_type_map and inquiry_type not in fallback_keys:
+        inquiry_type = "general"
+
+    type_obj = valid_type_map.get(inquiry_type)
+    if type_obj and not type_obj.show_budget_fields:
+        budget = ""
+        timeline = ""
 
     if not name or not email or not message:
         messages.error(request, "Please provide your name, email, and message.")
@@ -403,18 +438,30 @@ def submit_contact_view(request):
         messages.error(request, "Please provide a valid email address.")
         return redirect("contact")
 
+    default_subject = type_obj.label if type_obj else "General Inquiry"
+    final_subject = subject or default_subject
+
     Contact.objects.create(
         name=name,
         email=email,
-        subject=subject or "General Inquiry",
-        message=message
+        inquiry_type=inquiry_type,
+        subject=final_subject,
+        message=message,
+        budget=budget,
+        timeline=timeline,
     )
 
-    # Dispatch transmission acknowledgment to visitor and notification to admin
-    send_transmission_acknowledgment(name=name, email=email, subject=subject, message=message)
+    send_transmission_acknowledgment(
+        name=name,
+        email=email,
+        subject=final_subject,
+        message=message,
+        inquiry_type=inquiry_type,
+        budget=budget,
+        timeline=timeline,
+    )
 
-    messages.success(request, "Message sent successfully. Thank you for reaching out.")
-    return redirect("contact")
+    return redirect(success_url)
 
 
 @require_POST

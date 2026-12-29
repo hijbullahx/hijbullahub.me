@@ -157,9 +157,28 @@ def get_contact_email():
 
 
 def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card_html: str, cta_text: str = "Explore Projects & Research →", cta_url: str = "https://hijbullah.me/projects/") -> str:
-    """Wraps content in an executive, spam-filter-friendly clean responsive layout."""
+    """Wraps content in a clean, spam-filter-friendly responsive email layout."""
+    from apps.core.defaults import OWNER_NAME_DEFAULT, SITE_SETTING_DEFAULTS
+    from apps.core.site_content import get_site_content_bundle
+
+    bundle = get_site_content_bundle()
+    site_setting = bundle.get("global_site_setting")
+    owner_name = (getattr(site_setting, "site_title", "") or OWNER_NAME_DEFAULT).strip()
+    signature_title = (
+        getattr(site_setting, "email_signature_title", "")
+        or getattr(site_setting, "job_title", "")
+        or SITE_SETTING_DEFAULTS["job_title"]
+    ).strip()
+
     contact_email = html_lib.escape(get_contact_email())
     safe_heading = html_lib.escape(heading or "")
+    safe_owner_name = html_lib.escape(owner_name)
+    safe_signature_title = html_lib.escape(signature_title)
+    lead_html = (
+        f'<p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px 0;">{lead_text}</p>'
+        if lead_text
+        else ""
+    )
     return f"""<!DOCTYPE html>
 <html>
 <head>
@@ -174,15 +193,15 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
         <table role="presentation" width="100%" style="max-width: 580px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 20px rgba(0,0,0,0.06); overflow: hidden;">
           <!-- Header Bar -->
           <tr>
-            <td style="padding: 24px 32px; background: #0b0f19; border-bottom: 2px solid #06b6d4;">
+            <td style="padding: 24px 32px; background: #0c0e10; border-bottom: 2px solid #0f766e;">
               <table role="presentation" width="100%">
                 <tr>
                   <td>
-                    <div style="font-size: 20px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">
-                      Hijbullah<span style="color: #06b6d4;">Hub</span>
+                    <div style="font-size: 18px; font-weight: 700; color: #ffffff; letter-spacing: -0.3px;">
+                      {safe_owner_name}
                     </div>
-                    <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; color: #94a3b8; margin-top: 3px;">
-                      Md. Taher Bin Omar Hijbullah &bull; Portfolio
+                    <div style="font-size: 11px; font-weight: 500; color: #9aa3ad; margin-top: 3px;">
+                      {safe_signature_title}
                     </div>
                   </td>
                 </tr>
@@ -193,7 +212,7 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
           <!-- Main Content Body -->
           <tr>
             <td style="padding: 32px;">
-              <div style="display: inline-block; padding: 4px 12px; border-radius: 20px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #059669; font-size: 12px; font-weight: 700; margin-bottom: 18px;">
+              <div style="display: inline-block; padding: 4px 12px; border-radius: 20px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #0f766e; font-size: 12px; font-weight: 700; margin-bottom: 18px;">
                 &#10003; {badge_text}
               </div>
               
@@ -201,9 +220,7 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
                 {safe_heading}
               </h1>
               
-              <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px 0;">
-                {lead_text}
-              </p>
+              {lead_html}
 
               {content_card_html}
 
@@ -215,11 +232,11 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
 
               <!-- Sign-off & Direct Contact -->
               <div style="border-top: 1px solid #e2e8f0; padding-top: 20px; margin-top: 24px;">
-                <div style="font-size: 14px; font-weight: 700; color: #0f172a;">Md. Taher Bin Omar Hijbullah</div>
-                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">Python / Django Developer &bull; AI/ML Enthusiast &bull; Research Enthusiast</div>
-                <div style="font-size: 12px; color: #0284c7; margin-top: 4px;">
-                  <a href="mailto:{contact_email}" style="color: #0284c7; text-decoration: none;">{contact_email}</a> &bull; 
-                  <a href="https://hijbullah.me" style="color: #0284c7; text-decoration: none;">hijbullah.me</a>
+                <div style="font-size: 14px; font-weight: 700; color: #0f172a;">{safe_owner_name}</div>
+                <div style="font-size: 12px; color: #64748b; margin-top: 2px;">{safe_signature_title}</div>
+                <div style="font-size: 12px; color: #0f766e; margin-top: 4px;">
+                  <a href="mailto:{contact_email}" style="color: #0f766e; text-decoration: none;">{contact_email}</a> &bull; 
+                  <a href="https://hijbullah.me" style="color: #0f766e; text-decoration: none;">hijbullah.me</a>
                 </div>
               </div>
             </td>
@@ -228,7 +245,7 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
           <!-- Footer -->
           <tr>
             <td style="padding: 16px 32px; background: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11px; color: #64748b;">
-              &copy; 2026 HijbullahHub. You are receiving this confirmation because a message was submitted on <a href="https://hijbullah.me" style="color: #0284c7; text-decoration: none;">hijbullah.me</a>.
+              &copy; 2026 {safe_owner_name}. You are receiving this confirmation because a message was submitted on <a href="https://hijbullah.me" style="color: #0f766e; text-decoration: none;">hijbullah.me</a>.
             </td>
           </tr>
         </table>
@@ -239,48 +256,100 @@ def _wrap_html_email(badge_text: str, heading: str, lead_text: str, content_card
 </html>"""
 
 
-def send_transmission_acknowledgment(name: str, email: str, subject: str, message: str):
-    """Sends confirmation to the user and alerts the administrator."""
-    if email:
-        html = _wrap_html_email(
-            badge_text="Message Received",
-            heading=f"Hello {name or 'there'}, thank you for reaching out.",
-            lead_text="Thanks, I received your message and will reply soon.",
-            content_card_html="",
-            cta_text="Explore Projects & Showcase →",
-            cta_url="https://hijbullah.me/projects/"
-        )
-        contact_email = get_contact_email()
-        plain = (
-            f"Hello {name or 'there'},\n\n"
-            f"Thanks, I received your message and will reply soon.\n\n"
-            f"Best regards,\n"
-            f"Md. Taher Bin Omar Hijbullah\n"
-            f"Email: {contact_email}\n"
-            f"Website: https://hijbullah.me"
+def send_transmission_acknowledgment(
+    name: str,
+    email: str,
+    subject: str,
+    message: str,
+    inquiry_type: str = "general",
+    budget: str = "",
+    timeline: str = "",
+):
+    """
+    Sends an HTML-escaped plain-text auto-reply from EmailTemplate (never echoing
+    visitor message text) and an admin notification email, honoring SiteSetting toggles.
+    """
+    from apps.core.defaults import EMAIL_TEMPLATE_DEFAULTS, OWNER_NAME_DEFAULT, SITE_SETTING_DEFAULTS
+    from apps.core.site_content import get_site_content_bundle
+
+    bundle = get_site_content_bundle()
+    site_setting = bundle.get("global_site_setting")
+    email_templates = bundle.get("site_email_templates") or {}
+    contact_email = get_contact_email()
+
+    owner_name = (getattr(site_setting, "site_title", "") or OWNER_NAME_DEFAULT).strip()
+    job_title = (
+        getattr(site_setting, "email_signature_title", "")
+        or getattr(site_setting, "job_title", "")
+        or SITE_SETTING_DEFAULTS["job_title"]
+    ).strip()
+    send_autoreply = getattr(site_setting, "send_visitor_autoreply", True) if site_setting else True
+    notify_admin = getattr(site_setting, "notify_admin_on_contact", True) if site_setting else True
+
+    clean_type = (inquiry_type or "general").strip().lower()
+    tpl_key = f"contact_{clean_type}"
+    tpl_obj = email_templates.get(tpl_key) or email_templates.get("contact_general")
+
+    if email and send_autoreply:
+        tpl_enabled = getattr(tpl_obj, "is_enabled", True) if tpl_obj else True
+        if tpl_enabled:
+            ctx = {
+                "name": name or "there",
+                "owner_name": owner_name,
+                "job_title": job_title,
+                "site_url": "https://hijbullah.me",
+                "contact_email": contact_email,
+            }
+            if tpl_obj is not None:
+                auto_subject, plain = tpl_obj.render_safe(ctx)
+            else:
+                default_tpl = EMAIL_TEMPLATE_DEFAULTS.get(tpl_key, EMAIL_TEMPLATE_DEFAULTS["contact_general"])
+                auto_subject = _clean_subject_part(default_tpl["subject"].format(**ctx), 180)
+                plain = default_tpl["body_text"].format(**ctx)
+
+            escaped_paragraphs = "".join(
+                f'<p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 12px 0;">'
+                f"{html_lib.escape(para).replace(chr(10), '<br>')}</p>"
+                for para in plain.split("\n\n")
+                if para.strip()
+            )
+            html = _wrap_html_email(
+                badge_text="Message Received",
+                heading=f"Hello {name or 'there'}, thank you for reaching out.",
+                lead_text="",
+                content_card_html=escaped_paragraphs,
+                cta_text="View Projects →",
+                cta_url="https://hijbullah.me/projects/",
+            )
+            _send_clean_email(
+                subject=auto_subject or f"Message received — {owner_name}",
+                text_content=plain,
+                html_content=html,
+                to_email=email,
+                reply_to=ADMIN_EMAIL,
+            )
+
+    if notify_admin:
+        extra_lines = [f"Inquiry Type: {clean_type}"]
+        if budget:
+            extra_lines.append(f"Budget: {budget}")
+        if timeline:
+            extra_lines.append(f"Timeline: {timeline}")
+        extra_block = "\n".join(extra_lines)
+        admin_plain = (
+            f"New contact form submission on hijbullah.me:\n\n"
+            f"From: {name} ({email})\n"
+            f"{extra_block}\n"
+            f"Subject: {subject}\n\n"
+            f"Message:\n{message}\n"
         )
         _send_clean_email(
-            subject="Thank you for contacting Taher Hijbullah - Message Received",
-            text_content=plain,
-            html_content=html,
-            to_email=email,
-            reply_to=ADMIN_EMAIL,
+            subject=f"[Portfolio Contact] {_clean_subject_part(subject or 'Inquiry')} from {_clean_subject_part(name)}",
+            text_content=admin_plain,
+            html_content="",
+            to_email=ADMIN_EMAIL,
+            reply_to=email or ADMIN_EMAIL,
         )
-
-    # Admin alert
-    admin_plain = (
-        f"New contact form submission on HijbullahHub:\n\n"
-        f"From: {name} ({email})\n"
-        f"Subject: {subject}\n\n"
-        f"Message:\n{message}\n"
-    )
-    _send_clean_email(
-        subject=f"[Portfolio Contact] {_clean_subject_part(subject or 'Inquiry')} from {_clean_subject_part(name)}",
-        text_content=admin_plain,
-        html_content="",
-        to_email=ADMIN_EMAIL,
-        reply_to=email or ADMIN_EMAIL,
-    )
 
 
 def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_rate: float, rate_type: str, duration: str, message: str, currency: str = "USD"):
