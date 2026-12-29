@@ -1,31 +1,120 @@
 {% extends "dashboard/base_dashboard.html" %}
 
-{% block title %}Achievements{% endblock %}
-{% block page_heading %}Achievements &amp; Certifications{% endblock %}
+{% block title %}Updates &amp; Honors{% endblock %}
+{% block page_heading %}Updates, Honors &amp; Certifications{% endblock %}
+{% block view_on_site_url %}{% url 'updates' %}{% endblock %}
 
 {% block content %}
+<!-- News & Milestones -->
+<section class="surface-card p-6 space-y-5">
+  <div>
+    <h2 class="text-base font-semibold text-text">Add news / milestone update</h2>
+    <p class="text-xs text-muted mt-0.5">Shown on the public <span class="font-mono">/updates/</span> page and the Home page&rsquo;s Recent Updates strip.</p>
+  </div>
+  <form action="{% url 'dashboard_add_news' %}" method="POST" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_achievements' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% include "components/form_field.html" with id="u_news_date" name="date" label="Date" type="date" required=True %}
+      <div class="sm:col-span-2">
+        {% include "components/form_field.html" with id="u_news_text" name="text" label="Announcement (one concise sentence)" required=True maxlength="240" placeholder="Paper accepted at IEEE PECCII 2026." %}
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="u_news_url" name="link_url" label="Optional link URL" type="url" %}
+      {% include "components/form_field.html" with id="u_news_label" name="link_label" label="Optional link label" maxlength="40" placeholder="Read paper" %}
+    </div>
+    <label class="inline-flex items-center gap-2 text-xs text-text">
+      <input type="checkbox" name="is_visible" checked class="rounded border-border text-accent">
+      <span>Visible on public site</span>
+    </label>
+    <div>
+      <button type="submit" class="btn-primary text-xs">Add update</button>
+    </div>
+  </form>
+
+  <div class="pt-4 border-t border-border space-y-3">
+    <h3 class="text-sm font-semibold text-text">All updates ({{ news_items|length }})</h3>
+    {% if news_items %}
+      <div class="divide-y divide-border">
+        {% for item in news_items %}
+          <div class="py-3 space-y-2">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-sm text-text">
+                  <span class="font-mono text-xs text-muted mr-2">{{ item.date|date:"M Y" }}</span>
+                  <span>{{ item.text }}</span>
+                  {% if not item.is_visible %}
+                    <span class="ml-2 px-1.5 py-0.5 rounded text-[11px] font-mono border border-border text-muted">Hidden</span>
+                  {% endif %}
+                </p>
+                {% if item.link_url %}
+                  <p class="text-xs font-mono text-muted truncate mt-0.5">{{ item.link_label|default:"Link" }} &rarr; {{ item.link_url }}</p>
+                {% endif %}
+              </div>
+              <form action="{% url 'dashboard_delete_news' item.id %}" method="POST" onsubmit="return confirm('Delete this update?')">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_achievements' %}">
+                <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+              </form>
+            </div>
+            <details>
+              <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit</summary>
+              <form action="{% url 'dashboard_edit_news' item.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_achievements' %}">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <input type="date" name="date" value="{{ item.date|date:'Y-m-d' }}" required class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                  <input type="text" name="text" value="{{ item.text }}" required maxlength="240" class="sm:col-span-2 px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input type="url" name="link_url" value="{{ item.link_url }}" placeholder="Optional link URL" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                  <input type="text" name="link_label" value="{{ item.link_label }}" maxlength="40" placeholder="Optional link label" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                </div>
+                <div class="flex items-center justify-between gap-3">
+                  <label class="inline-flex items-center gap-2 text-xs text-text">
+                    <input type="checkbox" name="is_visible" {% if item.is_visible %}checked{% endif %} class="rounded border-border text-accent">
+                    <span>Visible on public site</span>
+                  </label>
+                  <button type="submit" class="btn-primary text-xs">Save changes</button>
+                </div>
+              </form>
+            </details>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-sm text-muted">No updates recorded yet.</p>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Honors, Awards & Certifications -->
 <section class="surface-card p-6 space-y-4">
-  <h2 class="text-base font-semibold text-text">Add achievement</h2>
+  <div>
+    <h2 class="text-base font-semibold text-text">Add honor, award, or certification</h2>
+    <p class="text-xs text-muted mt-0.5">Shown on <span class="font-mono">/updates/#honors</span>, the Home page, and your <span class="font-mono">/cv/</span>.</p>
+  </div>
   <form action="{% url 'dashboard_add_achievement' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
     {% csrf_token %}
     <input type="hidden" name="next" value="{% url 'dashboard_achievements' %}">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {% include "components/form_field.html" with id="a_title" name="title" label="Title" required=True %}
-      {% include "components/form_field.html" with id="a_issuer" name="issuer" label="Issuer" %}
+      {% include "components/form_field.html" with id="a_issuer" name="issuer" label="Issuer / Organization" %}
       {% include "components/form_field.html" with id="a_date" name="date" label="Date" type="date" %}
-      {% include "components/form_field.html" with id="a_link" name="certificate_link" label="Certificate URL" type="url" %}
+      {% include "components/form_field.html" with id="a_link" name="certificate_link" label="Certificate / Verification URL" type="url" %}
     </div>
     <div>
       <label for="a_img" class="block text-sm font-medium text-text mb-1">Badge image (optional, max 2 MB)</label>
       <input id="a_img" type="file" name="badge_image" accept="image/*" class="dash-image-input text-xs text-muted">
       <div class="dash-file-status text-xs mt-1"></div>
     </div>
-    <button type="submit" class="btn-primary text-xs">Add achievement</button>
+    <button type="submit" class="btn-primary text-xs">Add honor / achievement</button>
   </form>
 </section>
 
 <section class="surface-card p-6 space-y-4">
-  <h2 class="text-base font-semibold text-text">All achievements ({{ achievements|length }})</h2>
+  <h2 class="text-base font-semibold text-text">All honors &amp; certifications ({{ achievements|length }})</h2>
   {% if achievements %}
     <div class="divide-y divide-border">
       {% for ach in achievements %}
@@ -43,14 +132,19 @@
           </div>
           <details>
             <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit</summary>
-            <form action="{% url 'dashboard_edit_achievement' ach.id %}" method="POST" enctype="multipart/form-data" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-2">
+            <form action="{% url 'dashboard_edit_achievement' ach.id %}" method="POST" enctype="multipart/form-data" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-3">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'dashboard_achievements' %}">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <input type="text" name="title" value="{{ ach.title }}" required class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
                 <input type="text" name="issuer" value="{{ ach.issuer }}" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
                 <input type="date" name="date" value="{{ ach.date|date:'Y-m-d' }}" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
-                <input type="url" name="certificate_link" value="{{ ach.certificate_link }}" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="url" name="certificate_link" value="{{ ach.certificate_link }}" placeholder="Certificate URL" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+              </div>
+              <div>
+                <label class="block text-xs text-muted mb-1">Replace badge image (optional, max 2 MB)</label>
+                <input type="file" name="badge_image" accept="image/*" class="dash-image-input text-xs text-muted">
+                <div class="dash-file-status text-xs mt-1"></div>
               </div>
               <button type="submit" class="btn-primary text-xs">Save changes</button>
             </form>
@@ -59,7 +153,7 @@
       {% endfor %}
     </div>
   {% else %}
-    <p class="text-sm text-muted">No achievements recorded yet.</p>
+    <p class="text-sm text-muted">No honors or certifications recorded yet.</p>
   {% endif %}
 </section>
 {% endblock %}

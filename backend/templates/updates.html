@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load static site_content %}
+
+{% block title %}{% if page_content and page_content.title %}{{ page_content.title }}{% else %}Updates &amp; Honors — {{ global_site_setting.brand_text|default:"Md. Taher Bin Omar Hijbullah" }}{% endif %}{% endblock %}
+{% block meta_description %}{% if page_content and page_content.meta_description %}{{ page_content.meta_description }}{% else %}Academic milestones, research announcements, honors, awards, and certifications.{% endif %}{% endblock %}
+{% block og_title %}{% if page_content and page_content.title %}{{ page_content.title }}{% else %}Updates &amp; Honors — {{ global_site_setting.brand_text|default:"Md. Taher Bin Omar Hijbullah" }}{% endif %}{% endblock %}
+{% block og_description %}{% if page_content and page_content.meta_description %}{{ page_content.meta_description }}{% else %}Academic milestones, research announcements, honors, awards, and certifications.{% endif %}{% endblock %}
+
+{% block content %}
+<div class="w-full">
+  <!-- Page Header -->
+  <section class="section-block border-b border-border">
+    <div class="site-container space-y-3">
+      <h1 class="font-serif text-display font-semibold text-text">
+        {% if page_content and page_content.heading %}{{ page_content.heading }}{% else %}Updates &amp; Honors{% endif %}
+      </h1>
+      {% if page_content and page_content.intro %}
+        <p class="text-base text-muted max-w-reading leading-relaxed">
+          {{ page_content.intro }}
+        </p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- News & Milestones -->
+  <section id="news" class="section-block border-b border-border">
+    <div class="site-container space-y-6">
+      {% site_text "updates.news.heading" as news_heading %}
+      <h2 class="font-serif text-section font-semibold text-text">{{ news_heading }}</h2>
+
+      {% if news_items %}
+        <ul class="divide-y divide-border border-t border-b border-border max-w-reading">
+          {% for item in news_items %}
+            <li class="py-4 flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-6 text-sm">
+              <time datetime="{{ item.date|date:'Y-m-d' }}" class="text-xs font-mono text-muted shrink-0 w-24">{{ item.date|date:"M Y" }}</time>
+              <div class="text-text leading-relaxed">
+                <span>{{ item.text }}</span>
+                {% if item.link_url %}
+                  <a href="{{ item.link_url }}" target="_blank" rel="noopener noreferrer" class="ml-1.5 text-xs font-mono text-accent hover:underline inline-flex items-center gap-1">
+                    <span>{{ item.link_label|default:"Read more" }}</span>
+                    {% include "components/icon.html" with name="external" class="w-3 h-3" %}
+                  </a>
+                {% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-sm text-muted">{% site_text "empty.updates" %}</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <!-- Honors, Awards & Certifications -->
+  <section id="honors" class="section-block">
+    <div class="site-container space-y-6">
+      {% site_text "updates.achievements.heading" as ach_heading %}
+      <h2 class="font-serif text-section font-semibold text-text">{{ ach_heading }}</h2>
+
+      {% if achievements %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {% for ach in achievements %}
+            <article class="surface-card p-5 flex items-start gap-4">
+              {% if ach.badge_image %}
+                <img src="{{ ach.badge_image.url }}"
+                     alt="{{ ach.title }}"
+                     width="56"
+                     height="56"
+                     loading="lazy"
+                     class="w-14 h-14 rounded-lg border border-border object-cover shrink-0 bg-bg">
+              {% endif %}
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex items-start justify-between gap-3">
+                  <h3 class="text-sm sm:text-base font-semibold text-text leading-snug">{{ ach.title }}</h3>
+                  {% if ach.date %}
+                    <time datetime="{{ ach.date|date:'Y-m-d' }}" class="text-xs font-mono text-muted shrink-0">{{ ach.date|date:"M Y" }}</time>
+                  {% endif %}
+                </div>
+                {% if ach.issuer %}
+                  <p class="text-xs text-muted">{{ ach.issuer }}</p>
+                {% endif %}
+                {% if ach.certificate_link %}
+                  <div class="pt-1">
+                    <a href="{{ ach.certificate_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline">
+                      <span>Verify credential</span>
+                      {% include "components/icon.html" with name="external" class="w-3 h-3" %}
+                    </a>
+                  </div>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-sm text-muted">{% site_text "empty.achievements" %}</p>
+      {% endif %}
+    </div>
+  </section>
+</div>
+{% endblock %}

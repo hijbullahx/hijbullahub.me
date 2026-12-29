@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 140 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 143 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -95,6 +95,7 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 16. `apps/site_settings/migrations/0011_sitesetting_research_interests.py` — Adds optional `research_interests` text field.
 17. `apps/education/migrations/0007_education_advisor_education_thesis_title.py` — Adds optional `thesis_title` and `advisor` academic fields.
 18. `apps/core/migrations/0005_newsitem_alter_homesection_key_alter_pagecontent_key.py` — Adds optional `NewsItem` model and `cv`/`news`/`achievements` choices.
+19. `apps/core/migrations/0006_alter_homesection_key_alter_pagecontent_key.py` — Adds `updates` page choice (`Updates & Honors`) and renames `about` section label to `Background & research focus`.
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 

@@ -51,6 +51,7 @@ class PageContent(TimeStampedModel):
         ("home", "Home"),
         ("projects", "Projects"),
         ("research", "Research"),
+        ("updates", "Updates & Honors"),
         ("contact", "Contact"),
         ("cv", "Curriculum Vitae"),
     ]
@@ -77,7 +78,7 @@ class HomeSection(TimeStampedModel):
         ("hero", "Hero"),
         ("highlights", "Highlights strip"),
         ("news", "News & updates"),
-        ("about", "About"),
+        ("about", "Background & research focus"),
         ("projects", "Selected projects"),
         ("research", "Research"),
         ("skills", "Skills"),

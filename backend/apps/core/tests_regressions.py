@@ -1412,12 +1412,12 @@ class R2bCustomizationLayerRegressionTests(TestCase):
 
     def test_seeded_defaults_exist_and_seed_command_never_overwrites_admin_edits(self):
         from django.core.management import call_command
-        from apps.core.defaults import HOME_SECTION_DEFAULTS, PAGE_CONTENT_DEFAULTS
+        from apps.core.defaults import HOME_SECTION_DEFAULTS, NAV_ITEM_DEFAULTS, PAGE_CONTENT_DEFAULTS
         from apps.core.models import EmailTemplate, Highlight, HomeSection, InquiryType, NavItem, PageContent, SiteText
 
         self.assertEqual(PageContent.objects.count(), len(PAGE_CONTENT_DEFAULTS))
         self.assertEqual(HomeSection.objects.count(), len(HOME_SECTION_DEFAULTS))
-        self.assertEqual(NavItem.objects.count(), 4)
+        self.assertEqual(NavItem.objects.count(), len(NAV_ITEM_DEFAULTS))
         self.assertEqual(InquiryType.objects.count(), 4)
         self.assertEqual(EmailTemplate.objects.count(), 4)
         self.assertGreaterEqual(Highlight.objects.count(), 4)
@@ -2785,6 +2785,121 @@ class R3_2VisualCraftElevationTests(TestCase):
         html = res.content.decode("utf-8")
         self.assertIn("bg-bg/85 backdrop-blur-md", html)
         self.assertIn('aria-label="Footer navigation"', html)
+
+
+class UpdatesAndHonorsTests(TestCase):
+    """Verify dedicated /updates/ page, default nav, sitemap, and 100% dashboard CRUD."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="updates_admin",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_updates_page_renders_visible_news_and_honors_and_respects_page_content(self):
+        import datetime
+        from apps.achievements.models import Achievement
+        from apps.core.models import NewsItem, PageContent
+
+        PageContent.objects.update_or_create(
+            key="updates",
+            defaults={
+                "title": "Milestones & Honors — Custom",
+                "heading": "Milestones & Honors",
+                "intro": "Editable intro from admin panel.",
+            },
+        )
+        NewsItem.objects.create(
+            date=datetime.date(2026, 4, 1),
+            text="Paper accepted at IEEE PECCII 2026.",
+            link_url="https://example.org/paper",
+            link_label="Read paper",
+            is_visible=True,
+        )
+        NewsItem.objects.create(
+            date=datetime.date(2026, 3, 1),
+            text="Internal draft update not shown publicly.",
+            is_visible=False,
+        )
+        Achievement.objects.create(
+            title="Dean's List Honor",
+            issuer="IUBAT",
+            date=datetime.date(2025, 12, 1),
+            certificate_link="https://example.org/cert",
+        )
+
+        res = self.http.get(reverse("updates"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn("Milestones &amp; Honors", html)
+        self.assertIn("Editable intro from admin panel.", html)
+        self.assertIn("Paper accepted at IEEE PECCII 2026.", html)
+        self.assertIn("Read paper", html)
+        self.assertNotIn("Internal draft update not shown publicly.", html)
+        self.assertIn("Dean&#x27;s List Honor", html)
+        self.assertIn("Verify credential", html)
+
+    def test_updates_in_sitemap_and_default_navigation(self):
+        from apps.core.defaults import NAV_ITEM_DEFAULTS
+
+        keys = [item["key"] for item in NAV_ITEM_DEFAULTS]
+        self.assertEqual(keys, ["projects", "research", "updates", "cv", "contact"])
+
+        res = self.http.get("/sitemap.xml")
+        self.assertEqual(res.status_code, 200)
+        self.assertIn("/updates/", res.content.decode("utf-8"))
+
+    def test_dashboard_updates_and_honors_full_crud(self):
+        from apps.core.models import NewsItem
+
+        self.http.force_login(self.admin)
+
+        # Add via dashboard
+        add_res = self.http.post(
+            reverse("dashboard_add_news"),
+            {
+                "date": "2026-05-10",
+                "text": "Presented at ICEFronT 2026.",
+                "link_url": "https://example.org/icefront",
+                "link_label": "Slides",
+                "is_visible": "on",
+                "next": reverse("dashboard_achievements"),
+            },
+        )
+        self.assertRedirects(add_res, reverse("dashboard_achievements"))
+        item = NewsItem.objects.get(text="Presented at ICEFronT 2026.")
+        self.assertTrue(item.is_visible)
+
+        # Edit (change text & hide)
+        edit_res = self.http.post(
+            reverse("dashboard_edit_news", args=[item.id]),
+            {
+                "date": "2026-05-12",
+                "text": "Presented keynote at ICEFronT 2026.",
+                "link_url": "",
+                "link_label": "",
+                "next": reverse("dashboard_achievements"),
+            },
+        )
+        self.assertRedirects(edit_res, reverse("dashboard_achievements"))
+        item.refresh_from_db()
+        self.assertEqual(item.text, "Presented keynote at ICEFronT 2026.")
+        self.assertFalse(item.is_visible)
+
+        # Delete
+        del_res = self.http.post(
+            reverse("dashboard_delete_news", args=[item.id]),
+            {"next": reverse("dashboard_achievements")},
+        )
+        self.assertRedirects(del_res, reverse("dashboard_achievements"))
+        self.assertFalse(NewsItem.objects.filter(id=item.id).exists())
+
 
 
 

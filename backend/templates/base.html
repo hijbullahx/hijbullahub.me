@@ -99,6 +99,7 @@
         {% else %}
           <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}"{% if request.resolver_match.url_name == 'projects' %} aria-current="page"{% endif %}>Projects</a>
           <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}"{% if request.resolver_match.url_name == 'research' %} aria-current="page"{% endif %}>Research</a>
+          <a href="{% url 'updates' %}" class="nav-link {% if request.resolver_match.url_name == 'updates' %}active{% endif %}"{% if request.resolver_match.url_name == 'updates' %} aria-current="page"{% endif %}>Updates</a>
           <a href="{% url 'cv' %}" class="nav-link {% if request.resolver_match.url_name == 'cv' %}active{% endif %}"{% if request.resolver_match.url_name == 'cv' %} aria-current="page"{% endif %}>CV</a>
           <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}"{% if request.resolver_match.url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
         {% endif %}
@@ -140,6 +141,7 @@
       {% else %}
         <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Projects</a>
         <a href="{% url 'research' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Research</a>
+        <a href="{% url 'updates' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Updates</a>
         <a href="{% url 'cv' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">CV</a>
         <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Contact</a>
       {% endif %}
@@ -184,6 +186,7 @@
           <a href="{% url 'home' %}" class="text-muted hover:text-text transition-colors">Home</a>
           <a href="{% url 'projects' %}" class="text-muted hover:text-text transition-colors">Projects</a>
           <a href="{% url 'research' %}" class="text-muted hover:text-text transition-colors">Research</a>
+          <a href="{% url 'updates' %}" class="text-muted hover:text-text transition-colors">Updates</a>
           <a href="{% url 'cv' %}" class="text-muted hover:text-text transition-colors">CV</a>
           <a href="{% url 'contact' %}" class="text-muted hover:text-text transition-colors">Contact</a>
         </nav>

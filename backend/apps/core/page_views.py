@@ -453,6 +453,21 @@ def research_view(request):
     return render(request, "research.html", context)
 
 
+def updates_view(request):
+    """Dedicated Updates & Honors page: dated News/Milestones + Honors, Awards & Certifications."""
+    bundle = get_site_content_bundle()
+    page_content = (bundle.get("site_pages") or {}).get("updates")
+    news_items = list(NewsItem.objects.filter(is_visible=True).order_by("-date", "-id"))
+    achievements = list(Achievement.objects.all().order_by("-date", "-created_at"))
+
+    context = {
+        "page_content": page_content,
+        "news_items": news_items,
+        "achievements": achievements,
+    }
+    return render(request, "updates.html", context)
+
+
 def contact_view(request):
     bundle = get_site_content_bundle()
     page_content = (bundle.get("site_pages") or {}).get("contact")

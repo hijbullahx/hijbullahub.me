@@ -131,7 +131,7 @@
       {% elif section.key == "news" and news_items %}
         <section class="py-12 border-b border-border">
           <div class="site-container">
-            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
+            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro cta_label=section.cta_label cta_url=section.cta_url %}
             <ul class="divide-y divide-border border-t border-b border-border max-w-reading">
               {% for item in news_items %}
                 <li class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5 text-sm">
@@ -248,7 +248,7 @@
       {% elif section.key == "achievements" and achievements %}
         <section class="section-block border-b border-border">
           <div class="site-container">
-            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
+            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro cta_label=section.cta_label cta_url=section.cta_url %}
             <ul class="divide-y divide-border border-t border-b border-border max-w-reading">
               {% for ach in achievements %}
                 <li class="py-3.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-sm">

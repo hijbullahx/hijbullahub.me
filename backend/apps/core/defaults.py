@@ -87,6 +87,8 @@ SITE_TEXT_DEFAULTS = {
     "home.research_interests.heading": "Research interests",
     "home.achievements.heading": "Honors & awards",
     "home.news.heading": "Recent updates",
+    "updates.news.heading": "News & milestones",
+    "updates.achievements.heading": "Honors, awards & certifications",
     "cv.download_pdf": "Download PDF",
     "cv.print_label": "Print / Save PDF",
     # Contact CTA & page
@@ -102,6 +104,8 @@ SITE_TEXT_DEFAULTS = {
     "empty.research": "No research entries published yet.",
     "empty.experiments": "No experiments recorded yet.",
     "empty.experience": "No timeline entries yet.",
+    "empty.updates": "No updates published yet.",
+    "empty.achievements": "No honors or certifications recorded yet.",
     # Projects detail labels
     "projects.detail.problem_heading": "Problem",
     "projects.detail.built_heading": "What I built",
@@ -135,6 +139,12 @@ PAGE_CONTENT_DEFAULTS = {
         "meta_description": "Peer-reviewed publications, presented papers, and applied AI/CV experiments.",
         "heading": "Research & Experiments",
         "intro": "Peer-reviewed publications, ongoing work, and applied computer-vision benchmarks.",
+    },
+    "updates": {
+        "title": f"Updates & Honors — {OWNER_NAME_DEFAULT}",
+        "meta_description": "Academic milestones, research announcements, honors, awards, and certifications.",
+        "heading": "Updates & Honors",
+        "intro": "Academic milestones, research announcements, awards, and certifications.",
     },
     "contact": {
         "title": f"Contact — {OWNER_NAME_DEFAULT}",
@@ -178,8 +188,8 @@ HOME_SECTION_DEFAULTS = [
         "eyebrow": "",
         "heading": "Recent updates",
         "intro": "",
-        "cta_label": "",
-        "cta_url": "",
+        "cta_label": "All updates",
+        "cta_url": "/updates/",
         "is_visible": True,
         "display_order": 2,
         "item_limit": 5,
@@ -187,7 +197,7 @@ HOME_SECTION_DEFAULTS = [
     {
         "key": "about",
         "eyebrow": "",
-        "heading": "About",
+        "heading": "Background & research focus",
         "intro": "",
         "cta_label": "",
         "cta_url": "",
@@ -244,8 +254,8 @@ HOME_SECTION_DEFAULTS = [
         "eyebrow": "",
         "heading": "Honors & awards",
         "intro": "",
-        "cta_label": "",
-        "cta_url": "",
+        "cta_label": "All honors",
+        "cta_url": "/updates/#honors",
         "is_visible": True,
         "display_order": 8,
         "item_limit": 8,
@@ -277,8 +287,9 @@ HOME_SECTION_DEFAULTS = [
 NAV_ITEM_DEFAULTS = [
     {"key": "projects", "label": "Projects", "url_name": "projects", "url": "", "display_order": 0, "is_visible": True},
     {"key": "research", "label": "Research", "url_name": "research", "url": "", "display_order": 1, "is_visible": True},
-    {"key": "cv", "label": "CV", "url_name": "cv", "url": "", "display_order": 2, "is_visible": True},
-    {"key": "contact", "label": "Contact", "url_name": "contact", "url": "", "display_order": 3, "is_visible": True},
+    {"key": "updates", "label": "Updates", "url_name": "updates", "url": "", "display_order": 2, "is_visible": True},
+    {"key": "cv", "label": "CV", "url_name": "cv", "url": "", "display_order": 3, "is_visible": True},
+    {"key": "contact", "label": "Contact", "url_name": "contact", "url": "", "display_order": 4, "is_visible": True},
 ]
 
 HIGHLIGHT_DEFAULTS = [

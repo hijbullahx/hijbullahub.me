@@ -307,6 +307,20 @@ def dashboard_add_news_view(request):
 @login_required(login_url="dashboard_login")
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
+def dashboard_edit_news_view(request, news_id):
+    item = get_object_or_404(NewsItem, id=news_id)
+    form = NewsItemForm(request.POST, instance=item)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Update saved.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_achievements")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
 def dashboard_delete_news_view(request, news_id):
     item = get_object_or_404(NewsItem, id=news_id)
     item.delete()
@@ -370,6 +384,7 @@ def dashboard_skills_view(request):
 def dashboard_achievements_view(request):
     context = {
         **_dash_base_context("achievements"),
+        "news_items": NewsItem.objects.all().order_by("-date", "-id"),
         "achievements": Achievement.objects.all().order_by("-date", "-created_at"),
     }
     return render(request, "dashboard/achievements.html", context)
