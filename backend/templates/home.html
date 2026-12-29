@@ -64,6 +64,14 @@
                   </p>
                 {% endif %}
 
+                {% if research_interests %}
+                  <ul class="flex flex-wrap gap-1.5 pt-0.5" aria-label="Research interests">
+                    {% for topic in research_interests %}
+                      <li class="px-2.5 py-0.5 rounded-full border border-border bg-surface text-xs text-muted">{{ topic }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+
                 <div class="flex flex-wrap items-center gap-3 pt-1">
                   {% site_text "home.hero.primary_cta" as primary_cta_label %}
                   {% include "components/button.html" with label=section.cta_label|default:primary_cta_label href=section.cta_url|default:"/projects/" variant="primary" icon="arrow-right" %}

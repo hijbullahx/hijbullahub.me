@@ -1588,6 +1588,7 @@ class R3HomePageRedesignRegressionTests(TestCase):
         proj_sec.save()
 
         about_sec = HomeSection.objects.get(key="about")
+        about_sec.is_visible = True
         about_sec.display_order = 3
         about_sec.save()
 
@@ -2785,6 +2786,7 @@ class R3_2VisualCraftElevationTests(TestCase):
         html = res.content.decode("utf-8")
         self.assertIn("bg-bg/85 backdrop-blur-md", html)
         self.assertIn('aria-label="Footer navigation"', html)
+        self.assertNotIn('id="about"', html)
 
 
 class UpdatesAndHonorsTests(TestCase):

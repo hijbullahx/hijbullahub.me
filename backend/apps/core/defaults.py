@@ -201,7 +201,7 @@ HOME_SECTION_DEFAULTS = [
         "intro": "",
         "cta_label": "",
         "cta_url": "",
-        "is_visible": True,
+        "is_visible": False,
         "display_order": 3,
         "item_limit": 3,
     },

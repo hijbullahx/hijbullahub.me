@@ -96,6 +96,7 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 17. `apps/education/migrations/0007_education_advisor_education_thesis_title.py` — Adds optional `thesis_title` and `advisor` academic fields.
 18. `apps/core/migrations/0005_newsitem_alter_homesection_key_alter_pagecontent_key.py` — Adds optional `NewsItem` model and `cv`/`news`/`achievements` choices.
 19. `apps/core/migrations/0006_alter_homesection_key_alter_pagecontent_key.py` — Adds `updates` page choice (`Updates & Honors`) and renames `about` section label to `Background & research focus`.
+20. `apps/core/migrations/0007_hide_home_about_section.py` — Hides the redundant `about` Home section by default (still toggleable from `/dashboard/pages/`).
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 
