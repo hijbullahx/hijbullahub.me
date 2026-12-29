@@ -204,11 +204,11 @@ function initProjectFilters() {
   filterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       filterBtns.forEach((b) => {
-        b.classList.remove("active", "bg-teal-500", "text-slate-950", "border-teal-500");
-        b.classList.add("text-slate-400", "border-white/10");
+        b.classList.remove("is-active");
+        b.setAttribute("aria-pressed", "false");
       });
-      btn.classList.add("active", "bg-teal-500", "text-slate-950", "border-teal-500");
-      btn.classList.remove("text-slate-400", "border-white/10");
+      btn.classList.add("is-active");
+      btn.setAttribute("aria-pressed", "true");
 
       currentCategory = btn.getAttribute("data-category") || "All";
       applyFilters();

@@ -641,3 +641,17 @@ html.light table td {
 html.light table tr:hover td {
   background-color: rgba(15, 23, 42, 0.02) !important;
 }
+
+/* ── Project Filter Active State (Light & Dark Safe) ────────────────────── */
+.project-filter-btn.is-active {
+  background-color: #14B8A6 !important;
+  border-color: #14B8A6 !important;
+  color: #04201D !important;
+  font-weight: 600;
+}
+
+html.light .project-filter-btn.is-active {
+  background-color: #0F766E !important;
+  border-color: #0F766E !important;
+  color: #FFFFFF !important;
+}
