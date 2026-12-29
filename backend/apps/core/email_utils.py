@@ -283,9 +283,11 @@ def send_transmission_acknowledgment(name: str, email: str, subject: str, messag
     )
 
 
-def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_rate: float, rate_type: str, duration: str, message: str):
+def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_rate: float, rate_type: str, duration: str, message: str, currency: str = "USD"):
     """Sends confirmation for engagement/hire proposals."""
-    rate_str = f"${proposed_rate:,.2f} ({rate_type})" if proposed_rate > 0 else "Negotiable / Project-based"
+    curr = (currency or "USD").upper()
+    symbol = "৳" if curr == "BDT" else "$"
+    rate_str = f"{symbol}{proposed_rate:,.2f} {curr} ({rate_type})" if proposed_rate > 0 else "Negotiable / Project-based"
     if email:
         html = _wrap_html_email(
             badge_text="Proposal Received",

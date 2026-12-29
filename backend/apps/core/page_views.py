@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Prefetch
 from django.conf import settings
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from apps.core.email_utils import (
     send_transmission_acknowledgment,
@@ -201,52 +202,90 @@ def submit_feedback_view(request):
     return redirect("home")
 
 
+def _safe_redirect_target(request, fallback="home"):
+    allowed_hosts = {request.get_host()}
+    for candidate in (request.POST.get("next", "").strip(), request.META.get("HTTP_REFERER", "").strip()):
+        if candidate and url_has_allowed_host_and_scheme(
+            candidate,
+            allowed_hosts=allowed_hosts,
+            require_https=request.is_secure(),
+        ):
+            return candidate
+    return fallback
+
+
 @require_POST
 def submit_hire_request_view(request):
+    target = _safe_redirect_target(request, fallback="home")
+
     if is_honeypot_filled(request):
         messages.success(request, "Your proposal has been securely logged. I will review and follow up promptly.")
-        return redirect("home")
+        return redirect(target)
 
     if is_rate_limited(request, "submit_hire_request", limit=5, window_seconds=600):
         messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
-        return redirect("home")
+        return redirect(target)
 
     name = request.POST.get("name", "").strip()[:120]
     email = request.POST.get("email", "").strip()[:254]
     work_details = request.POST.get("work_details", "").strip()[:5000]
     proposed_rate = request.POST.get("proposed_rate", "0").strip()
-    rate_type = request.POST.get("rate_type", "hourly")[:20]
+    rate_type = request.POST.get("rate_type", "hourly").strip()[:20]
+    currency = request.POST.get("currency", "USD").strip().upper()[:10]
     duration = request.POST.get("duration", "").strip()[:120]
     message = request.POST.get("message", "").strip()[:5000]
 
+    valid_rate_types = {choice[0] for choice in HireRequest.RATE_TYPE_CHOICES}
+    valid_currencies = {choice[0] for choice in HireRequest.CURRENCY_CHOICES}
+
+    if rate_type not in valid_rate_types:
+        messages.error(request, "Please select a valid rate type.")
+        return redirect(target)
+
+    if currency not in valid_currencies:
+        messages.error(request, "Please select a valid currency (USD or BDT).")
+        return redirect(target)
+
     try:
         rate_decimal = float(proposed_rate)
+        if rate_decimal < 0:
+            rate_decimal = 0.0
     except ValueError:
         rate_decimal = 0.0
 
     if not name or not email or not work_details:
         messages.error(request, "Please fill in all required engagement details.")
-        return redirect("home")
+        return redirect(target)
 
     if not is_valid_email(email):
         messages.error(request, "Please provide a valid email address.")
-        return redirect("home")
+        return redirect(target)
 
     HireRequest.objects.create(
         name=name,
         email=email,
         work_details=work_details,
         proposed_rate=rate_decimal,
+        currency=currency,
         rate_type=rate_type,
         duration=duration or "TBD",
         message=message
     )
 
     # Dispatch engagement confirmation to client and alert to admin
-    send_hire_acknowledgment(name=name, email=email, work_details=work_details, proposed_rate=rate_decimal, rate_type=rate_type, duration=duration, message=message)
+    send_hire_acknowledgment(
+        name=name,
+        email=email,
+        work_details=work_details,
+        proposed_rate=rate_decimal,
+        rate_type=rate_type,
+        duration=duration,
+        message=message,
+        currency=currency,
+    )
 
     messages.success(request, "Your proposal has been securely logged. I will review and follow up promptly.")
-    return redirect("home")
+    return redirect(target)
 
 
 @require_POST

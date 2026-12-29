@@ -797,4 +797,89 @@ class P120SiteSettingSoundFieldsRemovedRegressionTests(TestCase):
         self.assertEqual(setting.site_title, "Test Site")
 
 
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+class P18AndP19HireRedirectRateTypeCurrencyRegressionTests(TestCase):
+    """P1-8 & P1-9: Hire form redirects safely to next/referer, validates rate_type, and supports USD/BDT currency."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_hire_submit_redirects_to_safe_next_and_referer_but_blocks_external(self):
+        payload = {
+            "name": "Client One",
+            "email": "c1@example.com",
+            "work_details": "Build portfolio API",
+            "proposed_rate": "5000",
+            "currency": "BDT",
+            "rate_type": "task",
+            "duration": "2 weeks",
+            "next": "/contact/",
+        }
+        res = self.http.post(reverse("submit_hire_request"), payload)
+        self.assertRedirects(res, "/contact/")
+
+        # Fallback to referer when next is omitted
+        payload.pop("next")
+        payload["email"] = "c2@example.com"
+        res_ref = self.http.post(
+            reverse("submit_hire_request"),
+            payload,
+            HTTP_REFERER="http://testserver/contact/",
+        )
+        self.assertEqual(res_ref.status_code, 302)
+        self.assertTrue(res_ref.url.endswith("/contact/"))
+
+        # Block external next URL
+        payload["next"] = "https://evil.example/steal"
+        payload["email"] = "c3@example.com"
+        res_evil = self.http.post(reverse("submit_hire_request"), payload)
+        self.assertRedirects(res_evil, reverse("home"))
+
+    def test_hire_validates_rate_type_and_currency_and_formats_bdt_in_email(self):
+        mail.outbox.clear()
+        bad_res = self.http.post(
+            reverse("submit_hire_request"),
+            {
+                "name": "Bad Rate",
+                "email": "bad@example.com",
+                "work_details": "Test",
+                "proposed_rate": "100",
+                "currency": "USD",
+                "rate_type": "invalid_choice",
+                "duration": "1 week",
+                "next": "/contact/",
+            },
+            follow=True,
+        )
+        self.assertEqual(HireRequest.objects.count(), 0)
+        self.assertContains(bad_res, "valid rate type")
+
+        mail.outbox.clear()
+        ok_res = self.http.post(
+            reverse("submit_hire_request"),
+            {
+                "name": "Local Client",
+                "email": "local@example.com",
+                "work_details": "University web portal",
+                "proposed_rate": "25000",
+                "currency": "BDT",
+                "rate_type": "task",
+                "duration": "3 weeks",
+                "next": "/contact/",
+            },
+        )
+        self.assertRedirects(ok_res, "/contact/")
+        hire = HireRequest.objects.get(email="local@example.com")
+        self.assertEqual(hire.currency, "BDT")
+        self.assertIn("৳25,000.00 BDT", hire.formatted_rate)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn("৳25,000.00 BDT", mail.outbox[1].body)
+        self.assertNotIn("$25,000.00", mail.outbox[1].body)
+
+
+
 

@@ -803,7 +803,7 @@ def dashboard_reply_hire_view(request, hire_id):
         messages.error(request, "Reply message body cannot be empty.")
         return redirect("dashboard")
 
-    rate_info = f"${hire.proposed_rate:,.2f} / {hire.rate_type}" if hire.proposed_rate > 0 else "Negotiable / Project-based"
+    rate_info = hire.formatted_rate
     sent = send_proposal_custom_reply(
         name=hire.name,
         to_email=hire.email,
