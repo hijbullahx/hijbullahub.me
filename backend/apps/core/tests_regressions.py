@@ -739,3 +739,62 @@ class P12DashboardHireReplySubjectRegressionTests(TestCase):
         self.assertNotIn("\r", subj)
 
 
+class P17EducationDescriptionRegressionTests(TestCase):
+    """P1-7: Education.description field exists and renders in home education modal."""
+
+    def test_education_description_renders_on_home(self):
+        from apps.education.models import Education
+
+        Education.objects.create(
+            degree_name="BSc in CSE",
+            institution_name="IUBAT",
+            description="Thesis on attention-guided computer vision.",
+            is_active=True,
+        )
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Thesis on attention-guided computer vision.")
+
+
+class P113ProjectFilterActiveClassRegressionTests(TestCase):
+    """P1-13: Project filters toggle a single is-active class instead of mismatched dark-only Tailwind classes."""
+
+    def test_project_filter_template_js_and_css_use_is_active(self):
+        res = Client().get(reverse("projects"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'data-category="All" class="project-filter-btn is-active')
+        self.assertNotContains(res, "active bg-teal-600")
+
+        js = (Path(settings.BASE_DIR) / "static" / "js" / "main.js").read_text(encoding="utf-8")
+        self.assertIn('btn.classList.add("is-active")', js)
+        self.assertNotIn('b.classList.remove("active", "bg-teal-500"', js)
+
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "main.css").read_text(encoding="utf-8")
+        self.assertIn(".project-filter-btn.is-active", css)
+
+
+class P114HeroPhotoSizeClassRegressionTests(SimpleTestCase):
+    """P1-14: Hero profile frame uses valid Tailwind lg:w-96 lg:h-96 instead of invalid lg:w-88."""
+
+    def test_home_template_uses_valid_lg_photo_size(self):
+        html = (Path(settings.BASE_DIR) / "templates" / "home.html").read_text(encoding="utf-8")
+        self.assertNotIn("lg:w-88", html)
+        self.assertNotIn("lg:h-88", html)
+        self.assertIn("lg:w-96 lg:h-96", html)
+
+
+class P120SiteSettingSoundFieldsRemovedRegressionTests(TestCase):
+    """P1-20: Unused sound fields and RawMediaCloudinaryStorage removed from SiteSetting."""
+
+    def test_site_setting_has_no_sound_fields_and_saves_cleanly(self):
+        from apps.site_settings.models import SiteSetting
+
+        field_names = {f.name for f in SiteSetting._meta.get_fields()}
+        for removed in ("sounds_enabled", "click_sound", "click_sound_volume", "empty_click_sound", "empty_click_sound_volume"):
+            self.assertNotIn(removed, field_names)
+
+        setting = SiteSetting.objects.create(site_title="Test Site", email="info@hijbullah.me")
+        self.assertEqual(setting.site_title, "Test Site")
+
+
+
