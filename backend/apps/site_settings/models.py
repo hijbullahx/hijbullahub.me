@@ -26,6 +26,12 @@ class SiteSetting(TimeStampedModel):
         default="Md. Taher Bin Omar Hijbullah",
         help_text="Header brand name (shown when no logo image is uploaded)",
     )
+    short_brand_text = models.CharField(
+        max_length=60,
+        blank=True,
+        default="Taher Hijbullah",
+        help_text="Compact header brand name shown on narrow mobile screens (< 640px)",
+    )
     job_title = models.CharField(
         max_length=120,
         blank=True,

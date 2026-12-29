@@ -55,7 +55,7 @@
         {% endif %}
       </div>
 
-      <h1 class="text-[32px] sm:text-[40px] font-bold tracking-tight text-text leading-tight">
+      <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
         {{ project.title }}
       </h1>
 
@@ -104,7 +104,7 @@
     <div class="max-w-reading space-y-10 my-10">
       {% if project.problem_statement %}
         <section class="space-y-3">
-          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.problem_heading" %}</h2>
+          <h2 class="font-serif text-section font-semibold text-text">{% site_text "projects.detail.problem_heading" %}</h2>
           <div class="text-base text-muted leading-relaxed space-y-4">
             {{ project.problem_statement|linebreaks }}
           </div>
@@ -113,7 +113,7 @@
 
       {% if project.full_description %}
         <section class="space-y-3">
-          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.built_heading" %}</h2>
+          <h2 class="font-serif text-section font-semibold text-text">{% site_text "projects.detail.built_heading" %}</h2>
           <div class="text-base text-muted leading-relaxed space-y-4">
             {{ project.full_description|linebreaks }}
           </div>
@@ -122,7 +122,7 @@
 
       {% if architecture_lines %}
         <section class="space-y-3">
-          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.architecture_heading" %}</h2>
+          <h2 class="font-serif text-section font-semibold text-text">{% site_text "projects.detail.architecture_heading" %}</h2>
           <div class="surface-card p-5 sm:p-6">
             <ul class="space-y-2 text-sm text-muted list-disc pl-4">
               {% for line in architecture_lines %}
@@ -135,7 +135,7 @@
 
       {% if project.outcome %}
         <section class="space-y-3">
-          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.outcome_heading" %}</h2>
+          <h2 class="font-serif text-section font-semibold text-text">{% site_text "projects.detail.outcome_heading" %}</h2>
           <div class="surface-card p-5 sm:p-6 text-base text-text leading-relaxed">
             {{ project.outcome|linebreaks }}
           </div>
@@ -146,7 +146,7 @@
     <!-- Screenshot Gallery -->
     {% if gallery_images %}
       <section class="my-12 pt-10 border-t border-border space-y-6">
-        <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.gallery_heading" %}</h2>
+        <h2 class="font-serif text-section font-semibold text-text">{% site_text "projects.detail.gallery_heading" %}</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
           {% for img in gallery_images %}
             <figure class="surface-card overflow-hidden">

@@ -18,6 +18,13 @@ module.exports = {
           "Roboto",
           "sans-serif",
         ],
+        serif: [
+          '"Source Serif 4"',
+          "Georgia",
+          "Cambria",
+          '"Times New Roman"',
+          "serif",
+        ],
         mono: [
           '"JetBrains Mono"',
           "ui-monospace",
@@ -27,6 +34,12 @@ module.exports = {
           "Consolas",
           "monospace",
         ],
+      },
+      fontSize: {
+        display: ["2rem", { lineHeight: "1.18", letterSpacing: "-0.02em" }],
+        "display-lg": ["2.5rem", { lineHeight: "1.15", letterSpacing: "-0.025em" }],
+        section: ["1.625rem", { lineHeight: "1.25", letterSpacing: "-0.015em" }],
+        "card-title": ["1.0625rem", { lineHeight: "1.35", letterSpacing: "-0.01em" }],
       },
       colors: {
         bg: "rgb(var(--bg-rgb) / <alpha-value>)",

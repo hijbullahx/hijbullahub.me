@@ -21,8 +21,9 @@
     {% csrf_token %}
     <input type="hidden" name="next" value="{% url 'dashboard_appearance' %}">
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      {% include "components/form_field.html" with id="ap_brand" name="brand_text" label="Header brand text" value=site_setting.brand_text maxlength="120" %}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% include "components/form_field.html" with id="ap_brand" name="brand_text" label="Header brand text (desktop)" value=site_setting.brand_text maxlength="120" %}
+      {% include "components/form_field.html" with id="ap_short_brand" name="short_brand_text" label="Compact brand text (mobile)" value=site_setting.short_brand_text maxlength="60" placeholder="Taher Hijbullah" %}
       <div class="space-y-1.5">
         <label for="ap_theme" class="block text-sm font-medium text-text">Default theme</label>
         <select id="ap_theme" name="default_theme" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">

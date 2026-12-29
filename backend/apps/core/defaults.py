@@ -10,6 +10,7 @@ OWNER_NAME_DEFAULT = "Md. Taher Bin Omar Hijbullah"
 SITE_SETTING_DEFAULTS = {
     "site_title": OWNER_NAME_DEFAULT,
     "brand_text": OWNER_NAME_DEFAULT,
+    "short_brand_text": "Taher Hijbullah",
     "job_title": "Software Developer · Python & Django",
     "subtitle": "Applied AI & Computer Vision research",
     "summary": (
@@ -151,7 +152,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "highlights",
-        "eyebrow": "Highlights",
+        "eyebrow": "",
         "heading": "At a glance",
         "intro": "",
         "cta_label": "",
@@ -162,8 +163,8 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "about",
-        "eyebrow": "About",
-        "heading": "Background",
+        "eyebrow": "",
+        "heading": "About",
         "intro": "",
         "cta_label": "",
         "cta_url": "",
@@ -173,7 +174,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "projects",
-        "eyebrow": "Work",
+        "eyebrow": "",
         "heading": "Selected projects",
         "intro": "Systems designed, built, and deployed to production.",
         "cta_label": "All projects",
@@ -184,7 +185,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "research",
-        "eyebrow": "Publications",
+        "eyebrow": "",
         "heading": "Research",
         "intro": "Peer-reviewed papers and ongoing applied AI work.",
         "cta_label": "All research",
@@ -195,7 +196,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "skills",
-        "eyebrow": "Stack",
+        "eyebrow": "",
         "heading": "Technical skills",
         "intro": "",
         "cta_label": "",
@@ -206,7 +207,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "timeline",
-        "eyebrow": "Background",
+        "eyebrow": "",
         "heading": "Experience & education",
         "intro": "",
         "cta_label": "",
@@ -217,7 +218,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "testimonials",
-        "eyebrow": "Endorsements",
+        "eyebrow": "",
         "heading": "Testimonials",
         "intro": "",
         "cta_label": "",
@@ -228,7 +229,7 @@ HOME_SECTION_DEFAULTS = [
     },
     {
         "key": "contact_cta",
-        "eyebrow": "Contact",
+        "eyebrow": "",
         "heading": "Interested in working together?",
         "intro": "Open to software engineering roles, research collaborations, and select freelance systems.",
         "cta_label": "Get in touch",

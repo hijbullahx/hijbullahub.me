@@ -29,7 +29,7 @@
             <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
               <div class="lg:col-span-7 space-y-5">
                 <div class="space-y-2">
-                  <h1 class="text-[32px] sm:text-[40px] font-bold tracking-tight leading-tight text-text">
+                  <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
                     {% if hero and hero.name %}{{ hero.name }}{% elif global_site_setting and global_site_setting.brand_text %}{{ global_site_setting.brand_text }}{% else %}{{ section.heading }}{% endif %}
                   </h1>
                   {% if global_site_setting and global_site_setting.job_title %}
@@ -62,13 +62,13 @@
                   {% site_text "home.hero.primary_cta" as primary_cta_label %}
                   {% include "components/button.html" with label=section.cta_label|default:primary_cta_label href=section.cta_url|default:"/projects/" variant="primary" icon="arrow-right" %}
 
-                  {% site_text "home.hero.cv_cta" as cv_cta_label %}
-                  {% url "cv" as cv_url %}
-                  {% include "components/button.html" with label=cv_cta_label href=cv_url variant="primary" icon_left="download" %}
-
                   {% site_text "home.hero.secondary_cta" as secondary_cta_label %}
                   {% url "contact" as contact_url %}
                   {% include "components/button.html" with label=secondary_cta_label href=contact_url variant="secondary" %}
+
+                  {% site_text "home.hero.cv_cta" as cv_cta_label %}
+                  {% url "cv" as cv_url %}
+                  {% include "components/button.html" with label=cv_cta_label href=cv_url variant="ghost" icon_left="download" %}
                 </div>
 
                 {% if hero_socials %}
@@ -239,7 +239,7 @@
                 {% if section.eyebrow %}
                   <p class="text-xs font-mono uppercase tracking-wider text-accent mb-1.5">{{ section.eyebrow }}</p>
                 {% endif %}
-                <h2 class="text-2xl font-semibold tracking-tight text-text">{{ section.heading }}</h2>
+                <h2 class="font-serif text-section font-semibold text-text">{{ section.heading }}</h2>
                 {% if section.intro %}
                   <p class="text-sm text-muted mt-2">{{ section.intro }}</p>
                 {% endif %}

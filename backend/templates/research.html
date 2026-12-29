@@ -18,7 +18,7 @@
   <section class="section-block border-b border-border">
     <div class="site-container">
       <div class="max-w-reading">
-        <h1 class="text-[32px] sm:text-[40px] font-bold tracking-tight text-text leading-tight">
+        <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
           {{ page_content.heading|default:"Research & Experiments" }}
         </h1>
         {% if page_content and page_content.intro %}
@@ -35,7 +35,7 @@
     <section class="section-block border-b border-border" aria-labelledby="heading-publications">
       <div class="site-container">
         <div class="flex items-baseline gap-2.5 mb-6">
-          <h2 id="heading-publications" class="text-2xl font-semibold tracking-tight text-text">
+          <h2 id="heading-publications" class="font-serif text-section font-semibold text-text">
             {% site_text "research.publications.heading" %}
           </h2>
           <span class="text-sm font-mono text-muted">({{ published_research|length }})</span>
@@ -55,7 +55,7 @@
     <section class="section-block border-b border-border" aria-labelledby="heading-ongoing">
       <div class="site-container">
         <div class="flex items-baseline gap-2.5 mb-6">
-          <h2 id="heading-ongoing" class="text-2xl font-semibold tracking-tight text-text">
+          <h2 id="heading-ongoing" class="font-serif text-section font-semibold text-text">
             {% site_text "research.ongoing.heading" %}
           </h2>
           <span class="text-sm font-mono text-muted">({{ other_research|length }})</span>
@@ -84,7 +84,7 @@
     <div class="site-container">
       <div class="max-w-reading mb-6">
         <div class="flex items-baseline gap-2.5">
-          <h2 id="heading-experiments" class="text-2xl font-semibold tracking-tight text-text">
+          <h2 id="heading-experiments" class="font-serif text-section font-semibold text-text">
             {% site_text "research.experiments.heading" %}
           </h2>
           {% if experiments %}

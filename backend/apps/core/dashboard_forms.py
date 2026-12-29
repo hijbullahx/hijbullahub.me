@@ -366,6 +366,7 @@ class AppearanceForm(forms.ModelForm):
         model = SiteSetting
         fields = [
             "brand_text",
+            "short_brand_text",
             "logo_image",
             "favicon_image",
             "og_image",

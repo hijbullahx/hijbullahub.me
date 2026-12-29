@@ -2511,6 +2511,43 @@ class R2_1CriticalFixesAndCleanWordingTests(TestCase):
             self.assertNotIn(banned, email_src, f"Found legacy phrase '{banned}' in email_utils.py")
 
 
+class R2_2EditorialTypographyAndVisualRefinementTests(TestCase):
+    """Round 2 Step R2-2 (§10.1): Source Serif 4 self-hosted, short_brand_text, clean CTA hierarchy, no blank card placeholders."""
+
+    def test_source_serif_4_self_hosted_and_editorial_tokens_compiled(self):
+        font_path = Path(settings.BASE_DIR) / "static" / "fonts" / "source-serif-4-var-latin.woff2"
+        self.assertTrue(font_path.exists())
+        self.assertEqual(font_path.read_bytes()[:4], b"wOF2")
+
+        css_text = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_text(encoding="utf-8")
+        self.assertIn("Source Serif 4", css_text)
+        self.assertIn(".font-serif", css_text)
+        self.assertIn(".text-display", css_text)
+        self.assertIn(".text-section", css_text)
+
+    def test_short_brand_text_single_hero_primary_cta_and_no_blank_project_placeholder(self):
+        Project.objects.create(
+            title="Typographic Card Project",
+            short_description="Project with no cover image.",
+            status="completed",
+            featured=True,
+        )
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+
+        # Responsive compact mobile brand + full desktop brand
+        self.assertIn('class="sm:hidden">Taher Hijbullah</span>', html)
+        self.assertIn("source-serif-4-var-latin.woff2", html)
+        self.assertIn("font-serif text-display", html)
+
+        # Project card without image does NOT render an empty aspect-video grey placeholder
+        proj_res = Client().get(reverse("projects"))
+        self.assertEqual(proj_res.status_code, 200)
+        self.assertNotContains(proj_res, "img-placeholder")
+
+
+
 
 
 

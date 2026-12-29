@@ -39,8 +39,9 @@
     <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
   {% endif %}
 
-  <!-- Self-hosted Inter Variable Font Preload -->
+  <!-- Self-hosted Inter & Source Serif 4 Variable Font Preload -->
   <link rel="preload" href="{% static 'fonts/inter-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/source-serif-4-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 
   <!-- Theme Init (Honors Dashboard Default + System Preference, Zero FOUC) -->
   <script>
@@ -80,11 +81,12 @@
   <header class="sticky top-0 z-50 h-16 bg-bg border-b border-border">
     <nav class="site-container h-full flex items-center justify-between gap-4" aria-label="Main navigation">
       <!-- Brand Identity -->
-      <a href="{% url 'home' %}" class="inline-flex items-center gap-2 font-semibold text-sm sm:text-base tracking-tight text-text hover:text-accent transition-colors truncate">
+      <a href="{% url 'home' %}" class="inline-flex items-center gap-2 font-serif font-semibold text-base sm:text-card-title tracking-tight text-text hover:text-accent transition-colors truncate">
         {% if global_site_setting.logo_image %}
           <img src="{{ global_site_setting.logo_image.url }}" alt="{{ global_site_setting.brand_text|default:'Md. Taher Bin Omar Hijbullah' }}" class="h-7 w-auto">
         {% else %}
-          <span>{{ global_site_setting.brand_text|default:"Md. Taher Bin Omar Hijbullah" }}</span>
+          <span class="sm:hidden">{{ global_site_setting.short_brand_text|default:"Taher Hijbullah" }}</span>
+          <span class="hidden sm:inline">{{ global_site_setting.brand_text|default:"Md. Taher Bin Omar Hijbullah" }}</span>
         {% endif %}
       </a>
 
@@ -112,7 +114,7 @@
         </button>
 
         {% block header_cta %}
-        <a href="{{ global_site_setting.header_cta_url|default:'/cv/' }}" class="hidden sm:inline-flex btn-primary text-xs py-2 px-3">
+        <a href="{{ global_site_setting.header_cta_url|default:'/cv/' }}" class="hidden sm:inline-flex btn-secondary text-xs py-1.5 px-3">
           {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
           <span>{{ global_site_setting.header_cta_label|default:"Download CV" }}</span>
         </a>

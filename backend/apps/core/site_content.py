@@ -142,7 +142,9 @@ def seed_all_site_content(apps_registry=None) -> dict:
     }
 
     if not SiteSetting.objects.exists():
-        SiteSetting.objects.create(**SITE_SETTING_DEFAULTS)
+        valid_fields = {f.name for f in SiteSetting._meta.get_fields() if getattr(f, "concrete", False)}
+        filtered_defaults = {k: v for k, v in SITE_SETTING_DEFAULTS.items() if k in valid_fields}
+        SiteSetting.objects.create(**filtered_defaults)
         created_counts["site_setting"] = 1
 
     for key, value in SITE_TEXT_DEFAULTS.items():
@@ -204,6 +206,7 @@ def reset_group_to_defaults(group_name: str) -> None:
         setting = SiteSetting.objects.first() or SiteSetting()
         for field in (
             "brand_text",
+            "short_brand_text",
             "default_theme",
             "accent_preset",
             "accent_custom_hex",

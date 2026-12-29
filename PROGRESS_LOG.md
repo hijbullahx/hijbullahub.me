@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 131 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 133 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -66,6 +66,7 @@ Test status: 131 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Phase 5 — CI Workflow & Final Smoke Tests` | 2026-12-29 | ✅ Done | Added `.github/workflows/test.yml` running `manage.py check`, `check --deploy --fail-level WARNING`, `makemigrations --check --dry-run`, `collectstatic --noinput`, and `manage.py test` on pushes and PRs to `main`; added empty-DB and fully seeded-DB smoke tests across `/`, `/projects/`, `/projects/<slug>/`, `/research/`, `/contact/`, `/robots.txt`, `/sitemap.xml`, and `/health/`. |
 | `P2-3 — Non-Blocking Form Emails` | 2026-12-29 | ✅ Done | Added `dispatch_email_async` (`transaction.on_commit` + daemon thread with `close_old_connections()`) in `email_utils.py`, wired all 6 public form submission views (`page_views.py`) through it so slow SMTP never blocks visitor responses, while keeping `EMAIL_ASYNC_SEND=False` during tests for deterministic `mail.outbox` checks. |
 | `R2-1 — Critical Fixes & Clean Wording` | 2026-12-29 | ✅ Done | Converted Tailwind color tokens to RGB triplets (`--*-rgb` + `resolve_accent_tokens`) so `bg-accent/80` (14-day chart bars) and `hover:bg-bg/60` compile cleanly; switched non-test cache to shared `FileBasedCache` for multi-worker cPanel Passenger sync; added `SERVE_MEDIA_VIA_DJANGO` production media fallback; removed unused `config/api_router.py`; eliminated remaining robotic/sci-fi wording in `dashboard_views.py` and `email_utils.py`. |
+| `R2-2 — Editorial Typography & Visual Polish` | 2026-12-29 | ✅ Done | Self-hosted `Source Serif 4` variable WOFF2 (`50 KB`) paired with `Inter` & `JetBrains Mono` for `<h1>`/`<h2>` and publication titles; replaced arbitrary heading sizes with semantic `text-display`/`text-section`/`text-card-title` tokens; removed default repetitive section eyebrows; refined Hero & header CTA hierarchy (single primary button); omitted blank grey 16:9 placeholders on projects without images; added editable `SiteSetting.short_brand_text` (`site_settings/0010`) for crisp `360px` mobile headers. |
 
 ---
 
@@ -86,6 +87,7 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 12. `apps/contact/migrations/0011_contact_budget_contact_inquiry_type_contact_timeline.py` + `0012_migrate_legacy_inquiries_to_contact.py` — Adds `inquiry_type`, `budget`, `timeline` and copies legacy `HireRequest`/`ProjectAcquisition`/`ResearchContribution` into `Contact` (keeping legacy tables intact until Step 6).
 13. `apps/site_settings/migrations/0009_sitesetting_accent_custom_hex_and_more.py` — Adds brand, theme, WCAG-validated accent colour, header CTA, footer, and email toggle fields.
 14. `apps/core/migrations/0003_emailtemplate_highlight_homesection_inquirytype_and_more.py` + `0004_seed_site_content_defaults.py` — Creates §6A customization tables and idempotently seeds defaults without overwriting admin edits.
+15. `apps/site_settings/migrations/0010_sitesetting_short_brand_text.py` — Adds optional compact `short_brand_text` for narrow mobile screens.
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 
