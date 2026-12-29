@@ -1,11 +1,11 @@
 import io
 import os
+from collections import Counter
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import redirect
 from django.utils import timezone
 from django.db.models import Count
-from django.db.models.functions import TruncDate, TruncHour
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAdminUser, AllowAny
 from rest_framework.response import Response
@@ -215,31 +215,36 @@ def record_visit(request):
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def analytics_summary(request):
-    """Admin-only — aggregated visit statistics."""
-    now = timezone.now()
+    """Admin-only — aggregated visit statistics (MySQL timezone-table safe)."""
+    now = timezone.localtime(timezone.now())
     today = now.date()
+    start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    start_of_tomorrow = start_of_today + datetime.timedelta(days=1)
 
-    # Last 30 days date range
     days_30_ago = today - datetime.timedelta(days=29)
-    days_7_ago  = today - datetime.timedelta(days=6)
+    days_7_ago = today - datetime.timedelta(days=6)
+    start_30 = start_of_today - datetime.timedelta(days=29)
+    start_7 = start_of_today - datetime.timedelta(days=6)
 
-    qs_30 = PageVisit.objects.filter(timestamp__date__gte=days_30_ago)
-    qs_7  = PageVisit.objects.filter(timestamp__date__gte=days_7_ago)
+    qs_30 = PageVisit.objects.filter(timestamp__gte=start_30)
+    qs_7 = PageVisit.objects.filter(timestamp__gte=start_7)
 
-    # Daily breakdown for last 30 days
-    daily = (
-        qs_30
-        .annotate(date=TruncDate("timestamp"))
-        .values("date")
-        .annotate(count=Count("id"))
-        .order_by("date")
-    )
-    # Fill gaps so every day in the range appears
-    daily_map = {row["date"]: row["count"] for row in daily}
+    # Aggregate daily and hourly counts in Python using localtime()
+    daily_counts = Counter()
+    hourly_counts = Counter()
+    for ts in qs_30.values_list("timestamp", flat=True):
+        if ts is None:
+            continue
+        local_dt = timezone.localtime(ts)
+        local_d = local_dt.date()
+        daily_counts[local_d] += 1
+        if local_d == today:
+            hourly_counts[local_dt.hour] += 1
+
     daily_full = []
     for i in range(30):
         d = days_30_ago + datetime.timedelta(days=i)
-        daily_full.append({"date": str(d), "visits": daily_map.get(d, 0)})
+        daily_full.append({"date": str(d), "visits": daily_counts.get(d, 0)})
 
     # Top pages (all time)
     top_pages = (
@@ -249,19 +254,11 @@ def analytics_summary(request):
         .order_by("-count")[:8]
     )
 
-    # Hourly breakdown for today using TruncHour (works on all DBs)
-    hourly_qs = (
-        PageVisit.objects.filter(timestamp__date=today)
-        .annotate(hour=TruncHour("timestamp"))
-        .values("hour")
-        .annotate(count=Count("id"))
-    )
-    hourly_map = {row["hour"].hour: row["count"] for row in hourly_qs if row["hour"]}
-    hourly_full = [{"hour": f"{h:02d}:00", "visits": hourly_map.get(h, 0)} for h in range(24)]
+    hourly_full = [{"hour": f"{h:02d}:00", "visits": hourly_counts.get(h, 0)} for h in range(24)]
 
     return Response({
         "total":          PageVisit.objects.count(),
-        "today":          PageVisit.objects.filter(timestamp__date=today).count(),
+        "today":          PageVisit.objects.filter(timestamp__gte=start_of_today, timestamp__lt=start_of_tomorrow).count(),
         "last_7_days":    qs_7.count(),
         "last_30_days":   qs_30.count(),
         "daily_30":       daily_full,

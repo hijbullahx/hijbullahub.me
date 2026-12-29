@@ -1,8 +1,8 @@
 # Progress Log — hijbullah.me
 
-Last updated: 2026-12-28
-Branch: `main` (local commits, not pushed yet)
-Test status: 75 tests passing (`manage.py check` clean, `makemigrations --check --dry-run` clean)
+Last updated: 2026-12-29
+Branch: `main` (synced with `dev` and pushed to `origin`)
+Test status: 93 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -21,7 +21,7 @@ Test status: 75 tests passing (`manage.py check` clean, `makemigrations --check 
 | `P0-7` ✅ | 2026-12-27 | `93f12b7` | Set `X_FRAME_OPTIONS="DENY"`, `SECURE_REFERRER_POLICY="strict-origin-when-cross-origin"`, and production `SECURE_SSL_REDIRECT`, `SECURE_HSTS_SECONDS=3600`, `SECURE_HSTS_INCLUDE_SUBDOMAINS=True`, `SECURE_HSTS_PRELOAD=True`. `manage.py check --deploy` passes with 0 warnings. |
 | `P0-8` ✅ | 2026-12-27 | `6d25d88` | Made `dashboard_logout_view` `POST`-only (converted both logout links in `dashboard.html` to CSRF POST forms), stopped stripping login passwords, and validated `next` redirects with `url_has_allowed_host_and_scheme`. |
 
-### Phase 1 — Correctness Bugs (6 of 22 Done)
+### Phase 1 — Correctness Bugs (All 22 Done ✅)
 
 | Task | Date | Commit | Summary |
 |------|------|--------|---------|
@@ -30,7 +30,23 @@ Test status: 75 tests passing (`manage.py check` clean, `makemigrations --check 
 | `P1-3` ✅ | 2026-12-27 | `b26936d` | Added `venue`, `year`, `doi`, `publication_type` to `Research` (migration `research/0005`), plus `badge_label` and `doi_url`; removed hardcoded `"IEEE"` badges from `home.html` and `research.html`. |
 | `P1-4` ✅ | 2026-12-28 | `dc006e7` | Validated `AILab` metrics (`0–100`) on `clean()`/`save()` + field validators (migration `ai_lab/0003`); updated `home.html` and `ai_lab.html` to use `is not None` and `floatformat:1`. |
 | `P1-5` ✅ | 2026-12-28 | `3c86358` | Removed `"+"` suffixes and `"Core Technologies"` skill-row counter from the homepage stats strip (`home.html`). |
-| `P1-6` ✅ | 2026-12-28 | *(pending commit)* | Fixed `"1 items"` pluralization in `home.html` skills section using `item{{ group.list|length|pluralize }}`. |
+| `P1-6` ✅ | 2026-12-28 | `4b2d542` | Fixed `"1 items"` pluralization in `home.html` skills section using `item{{ group.list|length|pluralize }}`. |
+| `P1-7` ✅ | 2026-12-29 | `e17a53b` | Added `Education.description` field (migration `education/0006`) so the education modal description block renders cleanly. |
+| `P1-8` ✅ | 2026-12-29 | `a518524` | Added safe `next` / `HTTP_REFERER` redirect validation (`url_has_allowed_host_and_scheme`) on `submit_hire_request_view` and hidden `next` inputs in hire drawers. |
+| `P1-9` ✅ | 2026-12-29 | `a518524` | Validated `rate_type` against `HireRequest.RATE_TYPE_CHOICES`; added `currency` (`USD`/`BDT`, migration `hire/0003`) and `formatted_rate` across hire forms, emails, and dashboard. |
+| `P1-10` ✅ | 2026-12-29 | `f646bf1` | Added `apps/core/dashboard_forms.py` with Django `ModelForm`s for all dashboard create/edit views (choice checks, duplicate skill handling, 0–100 level validation, date validation, no 500s). |
+| `P1-11` ✅ | 2026-12-29 | `f646bf1` | Enabled `tech_stack` tags on project creation and clearing tags when an empty string is submitted on edit. |
+| `P1-12` ✅ | 2026-12-29 | `0a25ed5` | Unified image upload limit to `2 MB` across backend and dashboard JS; added server-side Pillow auto-resize (≤1600px wide) and WebP conversion (`optimize_uploaded_image`); removed 100 KB / TinyPNG prompts. |
+| `P1-13` ✅ | 2026-12-29 | `52121de` | Replaced mismatched Tailwind class toggling in `initProjectFilters` with a single `.is-active` class styled in CSS for both light and dark themes. |
+| `P1-14` ✅ | 2026-12-29 | `9a91c13` | Replaced invalid `lg:w-88 lg:h-88` classes with `lg:w-96 lg:h-96` on hero photo frame in `home.html`. |
+| `P1-15` ✅ | 2026-12-29 | `3cbb0ab` | Upgraded `fetch_inbox_messages` to use server-side IMAP `UID SEARCH OR FROM/SUBJECT` and a single batch `UID FETCH` round-trip. |
+| `P1-16` ✅ | 2026-12-29 | `3cbb0ab` | Replaced global `client.expunge()` with `UID EXPUNGE <uid>` (when `UIDPLUS` is advertised) or moving to Trash, preventing accidental purge of unrelated `\Deleted` messages. |
+| `P1-17` ✅ | 2026-12-29 | `3cbb0ab` | Fixed `\D` `SyntaxWarning` in `imap_utils.py` docstring with a raw string. |
+| `P1-18` ✅ | 2026-12-29 | `3cbb0ab` | Safely parsed `limit` query param in `dashboard_inbox_list_view` with default `25` and `1..50` clamp. |
+| `P1-19` ✅ | 2026-12-29 | `3cbb0ab` | Replaced raw `Content-Disposition` string formatting in `dashboard_inbox_attachment_view` with `FileResponse(..., as_attachment=True, filename=...)`. |
+| `P1-20` ✅ | 2026-12-29 | `a19ff09` | Removed unused sound fields and `RawMediaCloudinaryStorage` from `SiteSetting` (migration `site_settings/0007`) and serializer. |
+| `P1-21` ✅ | 2026-12-29 | `5ea1b7f` | Added Edit support for AI Lab experiments and Research publications (including `venue`, `year`, `doi`, `publication_type`), plus full Achievements CRUD in the dashboard. |
+| `P1-22` ✅ | 2026-12-29 | `5ea1b7f` | Set `TIME_ZONE="Asia/Dhaka"` (env-configurable) and switched daily/hourly analytics aggregation in `dashboard_view`, `analytics_summary`, and monthly email reports to Python `timezone.localtime()` so cPanel MySQL without loaded timezone tables never returns `NULL`. |
 
 ---
 
@@ -40,6 +56,9 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 1. `apps/contact/migrations/0010_alter_feedback_is_visible.py` — `AlterField` default only (no data modified).
 2. `apps/research/migrations/0005_research_doi_research_publication_type_and_more.py` — 4 optional `AddField` columns (`doi`, `publication_type`, `venue`, `year`).
 3. `apps/ai_lab/migrations/0003_alter_ailab_accuracy_alter_ailab_f1_score_and_more.py` — Metadata-only validator update.
+4. `apps/education/migrations/0006_education_description.py` — Optional `TextField` (`description`).
+5. `apps/site_settings/migrations/0007_remove_sitesetting_click_sound_and_more.py` — Removes unused sound columns.
+6. `apps/hire/migrations/0003_hirerequest_currency.py` — Adds `currency` (`USD`/`BDT`, default `USD`).
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 
@@ -47,6 +66,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Next task:** `P1-7` — Fix missing `Education.description` field (add field with migration or remove unused template block in `home.html`).
-- **Remaining in Phase 1:** `P1-7` through `P1-22`.
-- **After Phase 1:** Start `REDESIGN_PLAN.md` (`R-1` → `R-9`), then remaining Phase 2, Phase 3, Phase 4, and Phase 5.
+- **Phase 0 and Phase 1 are 100% complete!**
+- **Next stage:** Start `REDESIGN_PLAN.md` (§9 build order: Step 1 Foundation → Step 2 Models & migrations → Step 2b Customization layer §6A → Steps 3–9), followed by Phases 3–5 (`FIX_AND_UPDATE_PLAN.md`).
