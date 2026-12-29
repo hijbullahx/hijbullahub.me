@@ -71,6 +71,17 @@ def round_favicon_view(request):
 
             img.putalpha(mask)
 
+            # Remove stale cached favicons for this hero before writing the new one
+            prefix = f"favicon_{hero.id}_"
+            for existing_name in os.listdir(cache_dir):
+                if existing_name.startswith(prefix) and existing_name.endswith(".png"):
+                    stale_path = os.path.join(cache_dir, existing_name)
+                    if stale_path != cache_file:
+                        try:
+                            os.remove(stale_path)
+                        except OSError:
+                            pass
+
             # Save to disk cache
             img.save(cache_file, format="PNG", optimize=True)
 

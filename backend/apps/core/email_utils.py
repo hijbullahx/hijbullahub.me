@@ -1,24 +1,30 @@
 import html as html_lib
 import logging
 import email.utils
+import threading
 from email.utils import make_msgid, formataddr
 from django.conf import settings
-from django.core.mail import EmailMultiAlternatives
+from django.core.mail import EmailMultiAlternatives, get_connection
+from django.core.mail.utils import DNS_NAME
 
 logger = logging.getLogger(__name__)
+
+# Configure SMTP HELO hostname once at import/startup (never mutated per-send)
+_configured_local_host = getattr(settings, "EMAIL_LOCAL_HOSTNAME", "").strip()
+if _configured_local_host:
+    DNS_NAME._fqdn = _configured_local_host
 
 ADMIN_EMAIL = getattr(settings, "ADMIN_EMAIL", "info@hijbullah.me")
 DEFAULT_FROM = getattr(settings, "DEFAULT_FROM_EMAIL", "info@hijbullah.me")
 # Format sender name cleanly with RFC 5322 quoted display name
 FROM_EMAIL = formataddr(("Md. Taher Bin Omar Hijbullah", DEFAULT_FROM))
 
-
-LAST_EMAIL_ERROR = ""
+# Thread-local last error so concurrent sends never overwrite each other's error state
+_email_state = threading.local()
 
 
 def get_last_email_error() -> str:
-    global LAST_EMAIL_ERROR
-    return LAST_EMAIL_ERROR
+    return getattr(_email_state, "last_error", "")
 
 
 def _clean_subject_part(value: str, max_len: int = 80) -> str:
@@ -39,33 +45,14 @@ def _send_clean_email(
     """
     Sends email using EmailMultiAlternatives with anti-spam compliance:
     - Quotes sender display name using formataddr for strict RFC 5322 compliance
-    - Generates domain-aligned Message-ID for SPF/DKIM verification in Gmail
-    - Adds RFC 2822 localized Date header to avoid spam delivery penalties
+    - Generates domain-aligned Message-ID for SPF/DKIM verification
+    - Adds RFC 2822 localized Date header
     - Omits bot suppression headers on direct human correspondence
     - Includes crisp plaintext fallback
-    - Dynamically pulls fresh SMTP credentials from .env to avoid stale worker memory
-    - FQDN HELO identification to comply with strict SMTP servers
+    - Reads Django settings loaded once at startup (no per-send dotenv or DNS_NAME mutation)
     """
-    global LAST_EMAIL_ERROR
-    LAST_EMAIL_ERROR = ""
+    _email_state.last_error = ""
     try:
-        import os
-        from dotenv import load_dotenv
-        from django.core.mail import get_connection
-
-        # Ensure environment credentials are fresh from .env (even if server was started earlier)
-        base_dir = getattr(settings, "BASE_DIR", None)
-        if base_dir:
-            env_file = os.path.join(base_dir, ".env")
-            if os.path.exists(env_file):
-                load_dotenv(env_file, override=True)
-        else:
-            load_dotenv(override=True)
-
-        from django.core.mail.utils import DNS_NAME
-        local_host = getattr(settings, "EMAIL_LOCAL_HOSTNAME", "hijbullah.me")
-        DNS_NAME._fqdn = local_host
-
         active_email = get_contact_email()
         sender_raw = from_email or active_email or DEFAULT_FROM
         if "<" not in sender_raw:
@@ -89,14 +76,13 @@ def _send_clean_email(
         if not is_direct_mail:
             headers["X-Auto-Response-Suppress"] = "All"
 
-        # Explicitly configure live SMTP connection with fresh credentials
         backend_name = getattr(settings, "EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
         host = getattr(settings, "EMAIL_HOST", "mail.hijbullah.me")
         port = int(getattr(settings, "EMAIL_PORT", 465))
         use_ssl = getattr(settings, "EMAIL_USE_SSL", True)
         use_tls = getattr(settings, "EMAIL_USE_TLS", False)
-        user = os.getenv("EMAIL_HOST_USER") or getattr(settings, "EMAIL_HOST_USER", "info@hijbullah.me")
-        password = os.getenv("EMAIL_HOST_PASSWORD") or getattr(settings, "EMAIL_HOST_PASSWORD", "")
+        user = getattr(settings, "EMAIL_HOST_USER", "info@hijbullah.me")
+        password = getattr(settings, "EMAIL_HOST_PASSWORD", "")
 
         conn = get_connection(
             backend=backend_name,
@@ -143,7 +129,7 @@ def _send_clean_email(
         msg.send(fail_silently=False)
         return True
     except Exception as e:
-        LAST_EMAIL_ERROR = str(e)
+        _email_state.last_error = str(e)
         logger.exception("Failed sending email '%s' to %s: %s", subject, to_email, e)
         return False
 

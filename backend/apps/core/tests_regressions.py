@@ -2241,6 +2241,89 @@ class P3AnalyticsPrivacyAndAccuracyRegressionTests(TestCase):
         self.assertNotIn("total_clicks", dash_src)
 
 
+class P4CleanupAndRepoHygieneRegressionTests(TestCase):
+    """Phase 4: Dead code/stale deploy cleanup, sanitized .env.example, thread-safe email_utils, favicon prune, 404/500."""
+
+    def test_dead_files_removed_and_env_example_sanitized(self):
+        repo_root = Path(settings.BASE_DIR).parent
+        removed_paths = [
+            Path(settings.BASE_DIR) / "apps" / "blog",
+            Path(settings.BASE_DIR) / "static" / "style.css",
+            Path(settings.BASE_DIR) / "static" / "images" / "grid.svg",
+            Path(settings.BASE_DIR) / "deploy.sh",
+            Path(settings.BASE_DIR) / "passenger_wsgi.py",
+            Path(settings.BASE_DIR) / "Procfile",
+            Path(settings.BASE_DIR) / "railway.json",
+            repo_root / "CNAME",
+            repo_root / "DASHBOARD_IMPLEMENTATION.md",
+            repo_root / "DEPLOYMENT_HIJBULLAH.ME.md",
+            repo_root / "docs" / "architecture.md",
+        ]
+        for p in removed_paths:
+            self.assertFalse(p.exists(), f"Expected dead path {p} to be removed")
+
+        # Root cPanel files and single accurate README remain
+        self.assertTrue((repo_root / "deploy.sh").exists())
+        self.assertTrue((repo_root / "passenger_wsgi.py").exists())
+        self.assertTrue((repo_root / "README.md").exists())
+
+        env_ex = (Path(settings.BASE_DIR) / ".env.example").read_text(encoding="utf-8")
+        self.assertNotIn("helpline", env_ex.lower())
+        self.assertIn("DEBUG=False", env_ex)
+        self.assertIn("EMAIL_IMAP_PORT=", env_ex)
+        self.assertIn("EMAIL_LOCAL_HOSTNAME=", env_ex)
+        self.assertIn("DB_ENGINE=", env_ex)
+        self.assertIn("CSRF_TRUSTED_ORIGINS=", env_ex)
+
+    def test_email_utils_no_per_send_dotenv_and_thread_local_errors(self):
+        email_src = (Path(settings.BASE_DIR) / "apps" / "core" / "email_utils.py").read_text(encoding="utf-8")
+        self.assertNotIn("load_dotenv", email_src)
+        self.assertNotIn("global LAST_EMAIL_ERROR", email_src)
+        self.assertIn("threading.local()", email_src)
+
+    def test_custom_404_and_500_templates_exist_and_render(self):
+        from django.template.loader import render_to_string
+
+        self.assertTrue((Path(settings.BASE_DIR) / "templates" / "404.html").exists())
+        self.assertTrue((Path(settings.BASE_DIR) / "templates" / "500.html").exists())
+
+        res_404 = Client().get("/this-route-definitely-does-not-exist-404/")
+        self.assertEqual(res_404.status_code, 404)
+        self.assertContains(res_404, "Page not found", status_code=404)
+
+        # Standalone 500.html renders without any DB/context variables
+        html_500 = render_to_string("500.html")
+        self.assertIn("Something went wrong", html_500)
+        self.assertNotIn("{%", html_500)
+
+    def test_round_favicon_view_deletes_stale_cached_pngs(self):
+        import io as _io
+        import tempfile
+        from PIL import Image
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.hero.models import Hero
+
+        buf = _io.BytesIO()
+        Image.new("RGB", (64, 64), (15, 118, 110)).save(buf, format="PNG")
+        img_file = SimpleUploadedFile("avatar.png", buf.getvalue(), content_type="image/png")
+
+        with tempfile.TemporaryDirectory() as tmp_media:
+            with override_settings(MEDIA_ROOT=tmp_media):
+                hero = Hero.objects.create(name="Test Owner", is_active=True, profile_image=img_file)
+                fav_dir = Path(tmp_media) / "favicons"
+                fav_dir.mkdir(parents=True, exist_ok=True)
+                stale = fav_dir / f"favicon_{hero.id}_1.png"
+                stale.write_bytes(b"stale")
+
+                res = Client().get(reverse("round_favicon"))
+                self.assertEqual(res.status_code, 200)
+                self.assertEqual(res["Content-Type"], "image/png")
+                self.assertFalse(stale.exists(), "Stale favicon PNG should be removed when regenerating")
+                generated = list(fav_dir.glob(f"favicon_{hero.id}_*.png"))
+                self.assertEqual(len(generated), 1)
+
+
+
 
 
 

@@ -322,9 +322,9 @@ else:
 
 JAZZMIN_SETTINGS = {
     # Site branding
-    "site_title": "HijbullahHub CMS",
-    "site_header": "AI Engineer Control Panel",
-    "site_brand": "HijbullahHub",
+    "site_title": "Md. Taher Bin Omar Hijbullah — Admin",
+    "site_header": "Portfolio Admin",
+    "site_brand": "Md. Taher Bin Omar Hijbullah",
     "site_logo": None,
     "site_icon": None,
     
@@ -446,7 +446,7 @@ JAZZMIN_SETTINGS = {
     "related_modal_active": False,
     "custom_css": None,
     "custom_js": None,
-    "use_google_fonts_cdn": True,
+    "use_google_fonts_cdn": False,
     "show_ui_builder": False,
     
     # Change view button
