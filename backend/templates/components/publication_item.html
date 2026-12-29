@@ -1,4 +1,4 @@
-{% comment %}
+{% load site_content %}{% comment %}
 Usage: {% include "components/publication_item.html" with paper=paper %}
 Citation format; badge comes strictly from model data (never hardcoded).
 {% endcomment %}
@@ -7,8 +7,8 @@ Citation format; badge comes strictly from model data (never hardcoded).
     {{ paper.title }}
   </h3>
 
-  {% if paper.contributors %}
-    <p class="text-sm text-muted mt-1.5">{{ paper.contributors }}</p>
+  {% if paper.authors_list %}
+    <p class="text-sm text-muted mt-1.5">{{ paper.authors_list|format_authors }}</p>
   {% endif %}
 
   <p class="text-xs font-mono text-accent mt-1.5">

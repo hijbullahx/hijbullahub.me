@@ -1,9 +1,14 @@
+import datetime
+from collections import OrderedDict
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.views.decorators.http import require_POST
 from django.db.models import Prefetch
 from django.conf import settings
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from apps.core.site_content import get_site_content_bundle
 
 from apps.core.email_utils import (
     send_transmission_acknowledgment,
@@ -28,48 +33,197 @@ from apps.hire.models import HireRequest
 from apps.site_settings.models import SiteSetting
 
 
+def _compute_highlights(highlight_rows):
+    """Computes exact, truthful facts from DB rows without '+' or rounding up (§5.1)."""
+    published_papers_count = Research.objects.filter(
+        status="published",
+        publication_type__in=["conference", "journal"],
+    ).count()
+    live_projects_count = Project.objects.filter(is_live=True).exclude(live_link="").count()
+    total_projects_count = Project.objects.count()
+
+    earliest_exp = (
+        Experience.objects.exclude(start_date__isnull=True)
+        .order_by("start_date")
+        .values_list("start_date", flat=True)
+        .first()
+    )
+    years_exp = 0
+    if earliest_exp:
+        delta_days = max(0, (timezone.localdate() - earliest_exp).days)
+        years_exp = delta_days // 365
+
+    computed = []
+    for row in highlight_rows:
+        if row.source == "published_papers":
+            if published_papers_count > 0:
+                computed.append({"value": str(published_papers_count), "label": row.label})
+        elif row.source == "live_projects":
+            if live_projects_count > 0:
+                computed.append({"value": str(live_projects_count), "label": row.label})
+        elif row.source == "total_projects":
+            if total_projects_count > 0:
+                computed.append({"value": str(total_projects_count), "label": row.label})
+        elif row.source == "years_experience":
+            if years_exp > 0:
+                computed.append({"value": str(years_exp), "label": row.label})
+        elif row.source == "manual":
+            val = (row.manual_value or "").strip()
+            if val:
+                computed.append({"value": val, "label": row.label})
+    return computed
+
+
+def _build_unified_timeline(experience_list, education_list, limit=10):
+    """Combines Experience and Education into a single newest-first timeline (§5.1 #7)."""
+    entries = []
+    min_date = datetime.date(1900, 1, 1)
+
+    for exp in experience_list:
+        sort_date = exp.end_date or exp.start_date or (exp.created_at.date() if exp.created_at else min_date)
+        if exp.start_date and not exp.end_date:
+            sort_date = timezone.localdate()
+        entries.append({
+            "sort_date": sort_date,
+            "title": exp.role,
+            "organization": exp.organization,
+            "period": exp.display_period,
+            "location": exp.location,
+            "description": exp.description,
+        })
+
+    for edu in education_list:
+        sort_date = edu.end_date or edu.start_date or min_date
+        if edu.is_current:
+            sort_date = timezone.localdate()
+        desc_parts = []
+        if edu.result:
+            desc_parts.append(edu.result)
+        if edu.description:
+            desc_parts.append(edu.description)
+        entries.append({
+            "sort_date": sort_date,
+            "title": edu.degree_name,
+            "organization": edu.institution_name,
+            "period": edu.passing_year,
+            "location": edu.location or "",
+            "description": " · ".join(desc_parts),
+        })
+
+    entries.sort(key=lambda item: item["sort_date"], reverse=True)
+    return entries[:limit]
+
+
+def _build_hero_socials(site_setting, active_channels, primary_email):
+    """Builds small accessible social icon links for Hero from SiteSetting / ContactProfile."""
+    links = []
+    seen = set()
+
+    def add_link(icon, label, href):
+        if href and icon not in seen:
+            seen.add(icon)
+            links.append({"icon": icon, "label": label, "href": href})
+
+    if site_setting:
+        if site_setting.github_url:
+            add_link("github", "GitHub", site_setting.github_url)
+        elif site_setting.github_username:
+            add_link("github", "GitHub", f"https://github.com/{site_setting.github_username.strip('/')}")
+        if site_setting.linkedin_url:
+            add_link("linkedin", "LinkedIn", site_setting.linkedin_url)
+        if site_setting.scholar_url:
+            add_link("scholar", "Google Scholar", site_setting.scholar_url)
+        if site_setting.orcid_url:
+            add_link("orcid", "ORCID", site_setting.orcid_url)
+
+    for ch in active_channels:
+        if ch.icon_type == "github":
+            add_link("github", ch.title or "GitHub", ch.formatted_link)
+        elif ch.icon_type == "linkedin":
+            add_link("linkedin", ch.title or "LinkedIn", ch.formatted_link)
+
+    if primary_email:
+        add_link("mail", f"Email {primary_email}", f"mailto:{primary_email}")
+
+    return links
+
+
 def home_view(request):
-    if request.method == "HEAD":
-        from django.http import HttpResponse
-        return HttpResponse(status=200)
+    bundle = get_site_content_bundle()
+    hero = bundle.get("global_hero")
+    site_setting = bundle.get("global_site_setting")
+    active_channels = bundle.get("global_active_channels") or []
+    primary_email = bundle.get("global_primary_email") or ""
+    page_content = (bundle.get("site_pages") or {}).get("home")
+    home_sections = bundle.get("site_home_sections") or []
+    section_limits = {s.key: max(1, s.item_limit or 3) for s in home_sections}
 
-    hero = Hero.objects.filter(is_active=True).first()
     about = About.objects.first()
-    skills = Skill.objects.all().order_by("display_order", "name")
-    education_list = Education.objects.filter(is_active=True).order_by("display_order", "-end_date")
-    experience_list = Experience.objects.all().order_by("display_order", "-highlight", "-created_at")
-    achievements = Achievement.objects.all().order_by("-date")
-    feedbacks = Feedback.objects.filter(is_visible=True).order_by("display_order", "-created_at")
-    
-    # Calculate key metrics
-    projects_count = Project.objects.count()
-    ai_count = AILab.objects.count()
-    research_count = Research.objects.count()
+    currently_items = []
+    if about and about.mission_statement:
+        currently_items = [
+            line.strip().lstrip("-•* ").strip()
+            for line in about.mission_statement.splitlines()
+            if line.strip()
+        ][: section_limits.get("about", 3)]
 
-    # Curated items for homepage storytelling preview
-    featured_projects = Project.objects.filter(featured=True).prefetch_related("tech_stack", "images")[:3]
-    if not featured_projects.exists():
-        featured_projects = Project.objects.all().prefetch_related("tech_stack", "images")[:3]
-    
-    featured_research = Research.objects.filter(status="published").first() or Research.objects.first()
-    featured_ai = AILab.objects.first()
+    skills = list(Skill.objects.all().order_by("display_order", "category", "name"))
+    grouped_skills = OrderedDict()
+    for skill in skills:
+        cat = (skill.category or "General").strip()
+        grouped_skills.setdefault(cat, []).append(skill.name)
+    skill_groups = [
+        {"category": cat, "items": names}
+        for cat, names in grouped_skills.items()
+    ]
+
+    projects_limit = section_limits.get("projects", 3)
+    featured_projects = list(
+        Project.objects.filter(featured=True)
+        .prefetch_related("tech_stack", "images")
+        .order_by("display_order", "-created_at")[:projects_limit]
+    )
+    if not featured_projects:
+        featured_projects = list(
+            Project.objects.all()
+            .prefetch_related("tech_stack", "images")
+            .order_by("display_order", "-created_at")[:projects_limit]
+        )
+
+    research_limit = section_limits.get("research", 3)
+    home_research = list(Research.objects.all().order_by("-year", "-created_at")[:research_limit])
+
+    experience_list = list(Experience.objects.all().order_by("-start_date", "display_order", "-created_at"))
+    education_list = list(Education.objects.filter(is_active=True).order_by("display_order", "-end_date"))
+    timeline_items = _build_unified_timeline(
+        experience_list,
+        education_list,
+        limit=section_limits.get("timeline", 10),
+    )
+
+    feedbacks = list(
+        Feedback.objects.filter(is_visible=True)
+        .order_by("display_order", "-created_at")[: section_limits.get("testimonials", 6)]
+    )
+
+    computed_highlights = _compute_highlights(
+        (bundle.get("site_highlights") or [])[: section_limits.get("highlights", 4)]
+    )
+    hero_socials = _build_hero_socials(site_setting, active_channels, primary_email)
 
     context = {
+        "page_content": page_content,
+        "home_sections": home_sections,
         "hero": hero,
         "about": about,
-        "skills": skills,
-        "education": education_list,
-        "education_list": education_list,
-        "experience": experience_list,
-        "experience_list": experience_list,
-        "achievements": achievements,
-        "feedbacks": feedbacks,
-        "projects_count": projects_count,
-        "ai_count": ai_count,
-        "research_count": research_count,
+        "currently_items": currently_items,
+        "computed_highlights": computed_highlights,
+        "hero_socials": hero_socials,
         "featured_projects": featured_projects,
-        "featured_research": featured_research,
-        "featured_ai": featured_ai,
+        "home_research": home_research,
+        "skill_groups": skill_groups,
+        "timeline_items": timeline_items,
+        "feedbacks": feedbacks,
     }
     return render(request, "home.html", context)
 

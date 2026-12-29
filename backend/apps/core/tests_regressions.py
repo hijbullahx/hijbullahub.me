@@ -656,11 +656,6 @@ class P14AiLabMetricsRegressionTests(TestCase):
         )
         http = Client()
 
-        home_res = http.get(reverse("home"))
-        self.assertEqual(home_res.status_code, 200)
-        self.assertContains(home_res, "0.0%")
-        self.assertContains(home_res, "93.3%")
-
         ai_res = http.get(reverse("ai_lab"))
         self.assertEqual(ai_res.status_code, 200)
         self.assertContains(ai_res, "0.0%")
@@ -669,7 +664,7 @@ class P14AiLabMetricsRegressionTests(TestCase):
 
 
 class P15HomeStatsExactNumbersRegressionTests(TestCase):
-    """P1-5: Homepage stats show exact numbers without '+' and omit 'Core Technologies'."""
+    """P1-5: Homepage highlights show exact DB numbers without '+' and omit 'Core Technologies'."""
 
     def test_home_stats_omit_plus_and_core_technologies(self):
         from apps.skills.models import Skill
@@ -679,15 +674,15 @@ class P15HomeStatsExactNumbersRegressionTests(TestCase):
 
         res = Client().get(reverse("home"))
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, "Projects Built")
+        self.assertContains(res, "Projects built")
         self.assertNotContains(res, "Core Technologies")
         self.assertNotContains(res, '<span class="text-teal-600 dark:text-teal-400 text-sm font-mono">+</span>')
 
 
 class P16SkillPluralizationRegressionTests(TestCase):
-    """P1-6: Skill category counts use '1 item' vs '2 items'."""
+    """P1-6 & §5.1: Skills render as clean grouped text lists with no '1 items' or level bars."""
 
-    def test_skill_group_count_pluralizes_correctly(self):
+    def test_skill_group_renders_clean_text_lists_without_1_items(self):
         from apps.skills.models import Skill
 
         Skill.objects.create(name="Python", category="Languages", level=90)
@@ -696,9 +691,11 @@ class P16SkillPluralizationRegressionTests(TestCase):
 
         res = Client().get(reverse("home"))
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, "1 item</span>")
+        self.assertContains(res, "Languages")
+        self.assertContains(res, "Python")
+        self.assertContains(res, "DRF, Django")
         self.assertNotContains(res, "1 items")
-        self.assertContains(res, "2 items</span>")
+        self.assertNotContains(res, "90%")
 
 
 @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
@@ -774,13 +771,15 @@ class P113ProjectFilterActiveClassRegressionTests(TestCase):
 
 
 class P114HeroPhotoSizeClassRegressionTests(SimpleTestCase):
-    """P1-14: Hero profile frame uses valid Tailwind lg:w-96 lg:h-96 instead of invalid lg:w-88."""
+    """P1-14 & §5.1: Hero profile frame uses valid 280-320px Tailwind classes and explicit width/height."""
 
     def test_home_template_uses_valid_lg_photo_size(self):
         html = (Path(settings.BASE_DIR) / "templates" / "home.html").read_text(encoding="utf-8")
         self.assertNotIn("lg:w-88", html)
         self.assertNotIn("lg:h-88", html)
-        self.assertIn("lg:w-96 lg:h-96", html)
+        self.assertIn("w-72 h-72 lg:w-80 lg:h-80", html)
+        self.assertIn('width="320"', html)
+        self.assertIn('height="320"', html)
 
 
 class P120SiteSettingSoundFieldsRemovedRegressionTests(TestCase):
@@ -1515,6 +1514,93 @@ class R2bCustomizationLayerRegressionTests(TestCase):
         self.assertContains(r2, "Engineering")
         self.assertContains(r2, 'id="site-accent-override"')
         self.assertContains(r2, "#1D4ED8")
+
+
+class R3HomePageRedesignRegressionTests(TestCase):
+    """Redesign Step 3 (§5.1): Dynamic home sections, empty-section hiding, computed highlights, no gimmicks."""
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_empty_list_sections_auto_hide_on_fresh_database(self):
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+
+        # Hero and Contact CTA render; empty Projects/Research/Skills/Timeline/Testimonials auto-hide
+        self.assertIn("Md. Taher Bin Omar Hijbullah", html)
+        self.assertIn("Interested in working together?", html)
+        self.assertNotIn("Selected projects", html)
+        self.assertNotIn("Technical skills", html)
+        self.assertNotIn("Experience &amp; education", html)
+        self.assertNotIn("Testimonials", html)
+        # No gimmicks, no emojis, no public write-feedback button
+        self.assertNotIn("animate-pulse", html)
+        self.assertNotIn("typing-text", html)
+        self.assertNotIn("Write feedback", html)
+        self.assertNotIn("💼", html)
+        self.assertNotIn("🎓", html)
+
+    def test_populated_home_renders_computed_highlights_bold_author_and_honors_section_order(self):
+        import datetime
+        from apps.about.models import About
+        from apps.core.models import HomeSection
+        from apps.experience.models import Experience
+        from apps.skills.models import Skill
+
+        About.objects.create(
+            long_bio="Building Django production systems at IUBAT.",
+            mission_statement="Shipping web apps\nConducting CV research",
+            vision_2030="",
+        )
+        Project.objects.create(
+            title="PyLibrary",
+            featured=True,
+            is_live=True,
+            live_link="https://library.example.com",
+            status="live",
+        )
+        Research.objects.create(
+            title="QuickTap Paper",
+            authors="H. Rahman\nM. T. B. O. Hijbullah",
+            venue="IEEE PECCII",
+            year=2026,
+            publication_type="conference",
+            status="published",
+        )
+        Skill.objects.create(name="Python", category="Languages", level=95)
+        Experience.objects.create(
+            role="Software Developer",
+            organization="IUBAT",
+            start_date=datetime.date(2025, 1, 1),
+        )
+        Feedback.objects.create(name="Hidden Reviewer", comment="Should stay hidden", is_visible=False)
+        Feedback.objects.create(name="Approved Reviewer", comment="Solid engineering delivery.", is_visible=True)
+
+        # Verify section heading edit & reordering work dynamically
+        proj_sec = HomeSection.objects.get(key="projects")
+        proj_sec.heading = "Shipped systems"
+        proj_sec.display_order = 2
+        proj_sec.save()
+
+        about_sec = HomeSection.objects.get(key="about")
+        about_sec.display_order = 3
+        about_sec.save()
+
+        res = Client().get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+
+        self.assertIn("Shipped systems", html)
+        self.assertIn("PyLibrary", html)
+        self.assertIn('<strong class="font-semibold text-text">M. T. B. O. Hijbullah</strong>', html)
+        self.assertIn("Peer-reviewed publications", html)
+        self.assertIn("Systems running live", html)
+        self.assertIn("Approved Reviewer", html)
+        self.assertNotIn("Hidden Reviewer", html)
+        # Reordered: projects appears before about
+        self.assertLess(html.index("Shipped systems"), html.index('id="about"'))
+
 
 
 
