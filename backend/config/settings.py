@@ -336,7 +336,7 @@ JAZZMIN_SETTINGS = {
     
     # User menu on the right side
     "usermenu_links": [
-        {"name": "Admin Profile", "url": "admin:auth_user_change", "icon": "fas fa-user"},
+        {"name": "Admin Users", "url": "admin:auth_user_changelist", "icon": "fas fa-user"},
         {"name": "Site Settings", "url": "admin:site_settings_sitesetting_changelist", "icon": "fas fa-cog"},
     ],
     
@@ -345,7 +345,7 @@ JAZZMIN_SETTINGS = {
         "📄 PAGE MANAGEMENT": [
             {
                 "name": "🏠 Home Page Content",
-                "url": "#",
+                "url": "admin:index",
                 "children": [
                     {"name": "Hero Section", "url": "admin:hero_hero_changelist", "icon": "fas fa-star"},
                     {"name": "About Section", "url": "admin:about_about_changelist", "icon": "fas fa-user-circle"},
@@ -453,14 +453,11 @@ JAZZMIN_UI_TWEAKS = {
     "footer_small_text": False,
     "body_small_text": False,
     "brand_small_text": False,
-    "brand_colour": "navbar-dark",
     "accent": "accent-primary",
-    "navbar": "navbar-dark",
     "no_navbar_border": False,
     "navbar_fixed": False,
     "layout_boxed": False,
     "footer_fixed": False,
-    "sidebar_fixed": False,
     "sidebar": "sidebar-dark-primary",
     "sidebar_nav_small_text": False,
     "sidebar_disable_expand": False,
