@@ -12,6 +12,12 @@
   {% endif %}
 {% endblock %}
 
+{% block structured_data %}
+  {% if person_json_ld %}
+    <script type="application/ld+json">{{ person_json_ld|safe }}</script>
+  {% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="w-full">
   {% for section in home_sections %}

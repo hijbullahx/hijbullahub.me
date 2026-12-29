@@ -4,22 +4,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}{{ global_site_setting.site_title|default:"Md. Taher Bin Omar Hijbullah" }} — {{ global_site_setting.job_title|default:"Software Developer · Python & Django" }}{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}{{ global_site_setting.meta_description|default:'Md. Taher Bin Omar Hijbullah — Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endblock %}">
+  <title>{% block title %}{% if page_content and page_content.title %}{{ page_content.title }}{% else %}{{ global_site_setting.site_title|default:"Md. Taher Bin Omar Hijbullah" }} — {{ global_site_setting.job_title|default:"Software Developer · Python & Django" }}{% endif %}{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% if page_content and page_content.meta_description %}{{ page_content.meta_description }}{% else %}{{ global_site_setting.meta_description|default:'Md. Taher Bin Omar Hijbullah — Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endif %}{% endblock %}">
   <link rel="canonical" href="{% block canonical_url %}{{ request.build_absolute_uri }}{% endblock %}">
 
   <!-- Open Graph & Twitter Sharing Metadata -->
   {% block og_tags %}
   <meta property="og:type" content="website">
-  <meta property="og:title" content="{% block og_title %}{{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }} — {{ global_site_setting.job_title|default:'Software Developer · Python & Django' }}{% endblock %}">
-  <meta property="og:description" content="{% block og_description %}{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{% if page_content and page_content.title %}{{ page_content.title }}{% else %}{{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }} — {{ global_site_setting.job_title|default:'Software Developer · Python & Django' }}{% endif %}{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{% if page_content and page_content.meta_description %}{{ page_content.meta_description }}{% else %}{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endif %}{% endblock %}">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
-  {% if global_site_setting.og_image %}
+  {% if page_content and page_content.og_image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ page_content.og_image.url }}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ page_content.og_image.url }}">
+  {% elif global_site_setting.og_image %}
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ global_site_setting.og_image.url }}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ global_site_setting.og_image.url }}">
+  {% else %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-default.png' %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-default.png' %}">
   {% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }} — {{ global_site_setting.job_title|default:'Software Developer · Python & Django' }}">
-  <meta name="twitter:description" content="{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}">
+  <meta name="twitter:title" content="{% if page_content and page_content.title %}{{ page_content.title }}{% else %}{{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }} — {{ global_site_setting.job_title|default:'Software Developer · Python & Django' }}{% endif %}">
+  <meta name="twitter:description" content="{% if page_content and page_content.meta_description %}{{ page_content.meta_description }}{% else %}{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endif %}">
   {% endblock %}
 
   <!-- Favicon -->
@@ -83,13 +92,13 @@
       <div class="hidden md:flex items-center gap-1">
         {% if global_nav_items %}
           {% for item in global_nav_items %}
-            <a href="{{ item.resolved_url }}" class="nav-link {% if item.url_name and request.resolver_match.url_name == item.url_name %}active{% endif %}">{{ item.label }}</a>
+            <a href="{{ item.resolved_url }}" class="nav-link {% if item.url_name and request.resolver_match.url_name == item.url_name %}active{% endif %}"{% if item.url_name and request.resolver_match.url_name == item.url_name %} aria-current="page"{% endif %}>{{ item.label }}</a>
           {% endfor %}
         {% else %}
-          <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">Projects</a>
-          <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}">Research</a>
+          <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}"{% if request.resolver_match.url_name == 'projects' %} aria-current="page"{% endif %}>Projects</a>
+          <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}"{% if request.resolver_match.url_name == 'research' %} aria-current="page"{% endif %}>Research</a>
           <a href="{% url 'home' %}#about" class="nav-link">About</a>
-          <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a>
+          <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}"{% if request.resolver_match.url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
         {% endif %}
       </div>
 
@@ -124,7 +133,7 @@
     <div id="mobile-menu" class="hidden md:hidden border-b border-border bg-bg px-4 py-3 space-y-1">
       {% if global_nav_items %}
         {% for item in global_nav_items %}
-          <a href="{{ item.resolved_url }}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if item.url_name and request.resolver_match.url_name == item.url_name %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">{{ item.label }}</a>
+          <a href="{{ item.resolved_url }}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if item.url_name and request.resolver_match.url_name == item.url_name %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}"{% if item.url_name and request.resolver_match.url_name == item.url_name %} aria-current="page"{% endif %}>{{ item.label }}</a>
         {% endfor %}
       {% else %}
         <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Projects</a>

@@ -58,7 +58,7 @@
                data-desc="{{ project.short_description }} {{ project.full_description|truncatewords:30 }}"
                data-tags="{% for t in project.tech_stack.all %}{{ t.name }} {% endfor %}"
                data-featured="{% if project.featured %}true{% else %}false{% endif %}">
-            {% include "components/card_project.html" with project=project %}
+            {% include "components/card_project.html" with project=project heading_level="h2" %}
           </div>
         {% endfor %}
       </div>

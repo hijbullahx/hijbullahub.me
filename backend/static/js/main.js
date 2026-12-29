@@ -5,7 +5,6 @@
 
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
-  initTyping();
   initModalsAndDrawers();
   initProjectFilters();
   initInquiryBudgetToggle();
@@ -69,19 +68,14 @@ function applyTheme(theme) {
   }
 }
 
-/* ── Static Headline Text (Typing Animation Removed per Redesign §2) ────── */
-function initTyping() {
-  const el = document.getElementById("typing-text");
-  if (!el) return;
-  const text = el.getAttribute("data-text") || el.textContent;
-  el.textContent = text;
-}
+/* ── Modals, Drawers & Mobile Menu (Accessible with Focus Return) ────────── */
+let lastFocusedElement = null;
 
-/* ── Modals & Drawers Engine (100% Functionality Preserved) ───────────────── */
 function initModalsAndDrawers() {
   // Generic modal openers
   document.querySelectorAll("[data-modal-target]").forEach((trigger) => {
     trigger.addEventListener("click", () => {
+      lastFocusedElement = trigger;
       const targetId = trigger.getAttribute("data-modal-target");
       openModal(targetId);
     });
@@ -104,23 +98,48 @@ function initModalsAndDrawers() {
     });
   });
 
-  // Escape key listener
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      document.querySelectorAll(".modal-backdrop.open, .drawer.open").forEach(closeModal);
-    }
-  });
-
-  // Mobile menu dropdown toggle
+  // Mobile menu dropdown toggle with keyboard focus management
   const mobileToggle = document.getElementById("mobile-menu-toggle");
   const mobileMenu = document.getElementById("mobile-menu");
+
+  function closeMobileMenu(restoreFocus) {
+    if (!mobileToggle || !mobileMenu) return;
+    if (!mobileMenu.classList.contains("hidden")) {
+      mobileMenu.classList.add("hidden");
+      mobileToggle.setAttribute("aria-expanded", "false");
+      if (restoreFocus) {
+        mobileToggle.focus();
+      }
+    }
+  }
+
   if (mobileToggle && mobileMenu) {
     mobileToggle.addEventListener("click", () => {
       const isExpanded = mobileToggle.getAttribute("aria-expanded") === "true";
-      mobileToggle.setAttribute("aria-expanded", !isExpanded);
+      mobileToggle.setAttribute("aria-expanded", String(!isExpanded));
       mobileMenu.classList.toggle("hidden");
     });
+
+    // Close menu when a link inside it is activated
+    mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => closeMobileMenu(false));
+    });
+
+    // Close menu when clicking outside the header nav
+    document.addEventListener("click", (e) => {
+      if (!mobileMenu.classList.contains("hidden") && !mobileMenu.contains(e.target) && !mobileToggle.contains(e.target)) {
+        closeMobileMenu(false);
+      }
+    });
   }
+
+  // Escape key closes open modals/drawers and mobile menu, restoring focus
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal-backdrop.open, .drawer.open").forEach(closeModal);
+      closeMobileMenu(true);
+    }
+  });
 }
 
 function openModal(modalTarget) {
@@ -146,6 +165,10 @@ function closeModal(modalTarget) {
     }
   }, 220);
   document.body.style.overflow = "";
+  if (lastFocusedElement && typeof lastFocusedElement.focus === "function") {
+    lastFocusedElement.focus();
+    lastFocusedElement = null;
+  }
 }
 
 /* ── Project Page Live Search & Category Filter ──────────────────────────── */
@@ -234,14 +257,14 @@ function initCopyToClipboard() {
   document.querySelectorAll("[data-copy-text]").forEach((btn) => {
     btn.addEventListener("click", () => {
       const text = btn.getAttribute("data-copy-text");
-      if (!text) return;
+      if (!text || !navigator.clipboard) return;
       navigator.clipboard.writeText(text).then(() => {
-        const original = btn.innerHTML;
-        btn.innerHTML = "✓ Copied";
-        btn.classList.add("bg-teal-500", "text-slate-950");
+        const label = btn.querySelector("span:last-child") || btn;
+        const originalText = label.textContent;
+        label.textContent = "Copied";
+        btn.setAttribute("aria-live", "polite");
         setTimeout(() => {
-          btn.innerHTML = original;
-          btn.classList.remove("bg-teal-500", "text-slate-950");
+          label.textContent = originalText;
         }, 2000);
       });
     });

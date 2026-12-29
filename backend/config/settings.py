@@ -1,4 +1,5 @@
 import os
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -54,6 +55,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.sitemaps",
     "cloudinary_storage",
     "cloudinary",
     "corsheaders",
@@ -202,6 +204,13 @@ CLOUDINARY_STORAGE = {
     'API_SECRET': os.getenv('CLOUDINARY_API_SECRET', 'dummy_secret'),
 }
 
+RUNNING_TESTS = "test" in sys.argv or "pytest" in sys.modules
+STATICFILES_STORAGE_BACKEND = (
+    "django.contrib.staticfiles.storage.StaticFilesStorage"
+    if RUNNING_TESTS
+    else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+)
+
 if USE_CLOUDINARY:
     CLOUDINARY_STORAGE['CLOUDINARY_URL'] = CLOUDINARY_URL
     cloudinary.config(cloudinary_url=CLOUDINARY_URL)
@@ -210,7 +219,7 @@ if USE_CLOUDINARY:
             "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
         },
         "staticfiles": {
-            "BACKEND": "whitenoise.storage.StaticFilesStorage",
+            "BACKEND": STATICFILES_STORAGE_BACKEND,
         },
     }
 else:
@@ -220,7 +229,7 @@ else:
             "BACKEND": "django.core.files.storage.FileSystemStorage",
         },
         "staticfiles": {
-            "BACKEND": "whitenoise.storage.StaticFilesStorage",
+            "BACKEND": STATICFILES_STORAGE_BACKEND,
         },
     }
 
@@ -229,6 +238,7 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
 ]
 WHITENOISE_USE_FINDERS = True
+WHITENOISE_MANIFEST_STRICT = False
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

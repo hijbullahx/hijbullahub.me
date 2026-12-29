@@ -11,11 +11,18 @@
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
   {% if cover_image_url %}
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ cover_image_url }}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ cover_image_url }}">
   {% elif global_site_setting.og_image %}
     <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ global_site_setting.og_image.url }}">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{{ global_site_setting.og_image.url }}">
+  {% else %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-default.png' %}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'images/og-default.png' %}">
   {% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="{{ project.title }}">
+  <meta name="twitter:title" content="{{ project.title }} — {{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }}">
   <meta name="twitter:description" content="{{ meta_desc }}">
 {% endblock %}
 

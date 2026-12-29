@@ -212,6 +212,53 @@ def home_view(request):
     )
     hero_socials = _build_hero_socials(site_setting, active_channels, primary_email)
 
+    # Structured JSON-LD Person graph for the home page (§8)
+    person_name = (
+        (hero.name if hero and hero.name else "")
+        or (getattr(site_setting, "site_title", "") or "")
+        or "Md. Taher Bin Omar Hijbullah"
+    ).strip()
+    person_schema = {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": person_name,
+        "url": request.build_absolute_uri("/"),
+    }
+    job_title = (getattr(site_setting, "job_title", "") or "").strip()
+    if job_title:
+        person_schema["jobTitle"] = job_title
+    summary_text = (getattr(site_setting, "summary", "") or getattr(site_setting, "meta_description", "") or "").strip()
+    if summary_text:
+        person_schema["description"] = summary_text
+    if hero and hero.profile_image:
+        person_schema["image"] = request.build_absolute_uri(hero.profile_image.url)
+
+    alumni_institutions = []
+    seen_inst = set()
+    for edu in education_list:
+        inst = (edu.institution_name or "").strip()
+        if inst and inst.lower() not in seen_inst:
+            seen_inst.add(inst.lower())
+            alumni_institutions.append({"@type": "CollegeOrUniversity", "name": inst})
+    if not alumni_institutions:
+        alumni_institutions.append(
+            {
+                "@type": "CollegeOrUniversity",
+                "name": "IUBAT — International University of Business Agriculture and Technology",
+            }
+        )
+    person_schema["alumniOf"] = alumni_institutions[0] if len(alumni_institutions) == 1 else alumni_institutions
+
+    same_as = []
+    for item in hero_socials:
+        href = (item.get("href") or "").strip()
+        if href.startswith(("http://", "https://")) and href not in same_as:
+            same_as.append(href)
+    if same_as:
+        person_schema["sameAs"] = same_as
+
+    person_json_ld = json.dumps(person_schema, ensure_ascii=False).replace("</", "<\\/")
+
     context = {
         "page_content": page_content,
         "home_sections": home_sections,
@@ -225,6 +272,7 @@ def home_view(request):
         "skill_groups": skill_groups,
         "timeline_items": timeline_items,
         "feedbacks": feedbacks,
+        "person_json_ld": person_json_ld,
     }
     return render(request, "home.html", context)
 

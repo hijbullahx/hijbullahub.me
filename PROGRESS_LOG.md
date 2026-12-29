@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 115 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 118 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -60,6 +60,7 @@ Test status: 115 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Step 5 — Research & Experiments (§5.3)` | 2026-12-29 | ✅ Done | Rewrote `/research/` with academic citation publications (bold owner name in true author order, data-driven badges, DOI/PDF links, native `<details>` abstracts, `ScholarlyArticle` JSON-LD), Presented/Ongoing section, and merged compact `#experiments` table with `floatformat:1` metrics; added 301 permanent redirect `/ai-ml/` → `/research/#experiments`, removed `ai_lab.html` and all contribution/collaboration modals. |
 | `Step 6 — Contact Page (§5.4)` | 2026-12-29 | ✅ Done | Rewrote `/contact/` with direct channels (copyable email, social links, active-only phone) and one unified form backed by editable `InquiryType` (with conditional plain-text `budget` & `timeline` fields), honeypot, rate limiting, and inline success state (`?sent=1`); wired `send_transmission_acknowledgment` to HTML-escaped `EmailTemplate` + unified `SiteSetting.job_title` email header/signature + notification toggles; removed Hire drawer. |
 | `Step 7 — Dashboard Split (§5.5 & §6A)` | 2026-12-29 | ✅ Done | Replaced monolithic `dashboard.html` with standalone `dashboard/base_dashboard.html` (left sidebar, self-hosted `Sortable.min.js`, 2 MB upload validator, POST-only logout, "View on site ↗") and 14 focused per-section pages (Overview, Messages & IMAP Inbox with sandboxed `srcdoc` iframe, Profile, Projects + Gallery, Research, Experiments, Experience & Education, Skills, Achievements, Testimonials, Channels, Pages & Home Sections, Appearance with WCAG AA accent validation, and Emails); all forms return to their own section via validated `next` redirects and support "Reset to default". |
+| `Step 8 — SEO, Sharing & A11y (§8 + P2-10)` | 2026-12-29 | ✅ Done | Added `/sitemap.xml` (`django.contrib.sitemaps`: static pages + all `/projects/<slug>/`), `/robots.txt` (disallowing `/dashboard/`, `/django-admin/`, `/admin/`), `Person` JSON-LD on home page (`name`, `jobTitle`, `alumniOf`, `sameAs`), default 1200×630 `static/images/og-default.png` with per-page `og:image`/`twitter:image` fallback, non-skipping heading hierarchy (`h1`→`h2` on `/projects/`), `aria-current="page"`, Escape + focus return on mobile menu & modals, zero `innerHTML` in `main.js`, verified §6A.4 zero hardcoded public copy, and enabled `CompressedManifestStaticFilesStorage` (`P2-10`). |
 
 ---
 
@@ -87,5 +88,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), Step 5 (Research & Experiments §5.3), Step 6 (Contact Page §5.4), and Step 7 (Dashboard Split §5.5 & §6A).
-- **Next step (awaiting owner confirmation):** Redesign **Step 8 — SEO, Sharing & Accessibility Pass (`REDESIGN_PLAN.md` §8 + `FIX_AND_UPDATE_PLAN.md` P2-10)** — `/sitemap.xml` (`django.contrib.sitemaps`), `/robots.txt` (disallow `/dashboard/` & `/django-admin/`), `Person` JSON-LD on home page, default `og_image`, one `<h1>` per page + `<label for>` / `aria-label` + focus-return audit, §6A.4 check for hardcoded public copy, and `CompressedManifestStaticFilesStorage` (`P2-10`).
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), Step 5 (Research & Experiments §5.3), Step 6 (Contact Page §5.4), Step 7 (Dashboard Split §5.5 & §6A), and Step 8 (SEO, Sharing, A11y & `P2-10`).
+- **Next step (awaiting owner confirmation):** **Phase 3 — Analytics Privacy & Accuracy (`FIX_AND_UPDATE_PLAN.md` Phase 3 & `P2-4`)** — harden `get_client_ip` (`CF-Connecting-IP` / right-most proxy), use `ipaddress.ip_address(ip).is_private`, store daily-salted `sha256` hash (`[:16]`) instead of raw IPs, filter bots (`bot|crawl|spider|preview`), deduplicate visits per visitor+page within 30 minutes, and remove the blocking `ip-api.com` HTTP call (`P2-4`).

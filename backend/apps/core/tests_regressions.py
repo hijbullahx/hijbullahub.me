@@ -1995,6 +1995,139 @@ class R7DashboardSplitAndCustomizationRegressionTests(TestCase):
         self.assertEqual(HomeSection.objects.get(id=reversed_ids[0]).display_order, 0)
 
 
+class R8SeoSharingAccessibilityAndStaticManifestRegressionTests(TestCase):
+    """Redesign Step 8 (§8, §6A.4) & P2-10: sitemap, robots, Person JSON-LD, OG defaults, a11y, manifest storage."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_sitemap_xml_and_robots_txt(self):
+        proj = Project.objects.create(
+            title="IntelliGrade",
+            short_description="Automated grading platform.",
+            status="live",
+        )
+
+        robots_res = self.http.get("/robots.txt")
+        self.assertEqual(robots_res.status_code, 200)
+        self.assertIn("text/plain", robots_res["Content-Type"])
+        robots_txt = robots_res.content.decode("utf-8")
+        self.assertIn("Disallow: /dashboard/", robots_txt)
+        self.assertIn("Disallow: /django-admin/", robots_txt)
+        self.assertIn("Sitemap:", robots_txt)
+        self.assertIn("/sitemap.xml", robots_txt)
+
+        sm_res = self.http.get("/sitemap.xml")
+        self.assertEqual(sm_res.status_code, 200)
+        sm_xml = sm_res.content.decode("utf-8")
+        self.assertIn("<urlset", sm_xml)
+        for path in ("/", "/projects/", "/research/", "/contact/", reverse("project_detail", args=[proj.slug])):
+            self.assertIn(f"{path}</loc>", sm_xml)
+
+    def test_home_renders_person_json_ld_with_alumni_and_same_as(self):
+        import json as _json
+        import re
+        from apps.education.models import Education
+        from apps.site_settings.models import SiteSetting
+
+        setting = SiteSetting.objects.first()
+        setting.github_url = "https://github.com/hijbullahx"
+        setting.linkedin_url = "https://linkedin.com/in/hijbullah"
+        setting.scholar_url = "https://scholar.google.com/citations?user=demo"
+        setting.save()
+
+        Education.objects.create(
+            degree_name="B.Sc. in CSE",
+            institution_name="IUBAT — International University of Business Agriculture and Technology",
+            is_current=True,
+            is_active=True,
+        )
+
+        res = self.http.get(reverse("home"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+
+        ld_match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(ld_match)
+        data = _json.loads(ld_match.group(1))
+        self.assertEqual(data["@type"], "Person")
+        self.assertIn("Hijbullah", data["name"])
+        self.assertIn("Software Developer", data["jobTitle"])
+        self.assertIn("IUBAT", data["alumniOf"]["name"])
+        self.assertIn("https://github.com/hijbullahx", data["sameAs"])
+        self.assertIn("https://linkedin.com/in/hijbullah", data["sameAs"])
+        self.assertIn("https://scholar.google.com/citations?user=demo", data["sameAs"])
+
+    def test_public_pages_seo_og_default_heading_hierarchy_and_section_6a4(self):
+        import gzip
+        import re
+        from PIL import Image
+        from apps.core.models import PageContent
+
+        proj = Project.objects.create(
+            title="PyLibrary",
+            short_description="University library portal.",
+            status="live",
+        )
+
+        # Verify default OG image exists at 1200x630
+        og_path = Path(settings.BASE_DIR) / "static" / "images" / "og-default.png"
+        self.assertTrue(og_path.exists())
+        with Image.open(og_path) as im:
+            self.assertEqual(im.size, (1200, 630))
+
+        # Check all public pages for SEO, OG fallback, skip link, 1 <h1>, and non-skipping headings
+        pages = [
+            (reverse("home"), None),
+            (reverse("projects"), PageContent.objects.get(key="projects").heading),
+            (reverse("project_detail", args=[proj.slug]), "PyLibrary"),
+            (reverse("research"), PageContent.objects.get(key="research").heading),
+            (reverse("contact"), PageContent.objects.get(key="contact").heading),
+        ]
+        for url, expected_heading in pages:
+            res = self.http.get(url)
+            self.assertEqual(res.status_code, 200, f"Failed GET {url}")
+            html = res.content.decode("utf-8")
+
+            self.assertIn('rel="canonical"', html)
+            self.assertIn('property="og:title"', html)
+            self.assertIn('property="og:description"', html)
+            self.assertIn('property="og:image"', html)
+            self.assertIn('name="twitter:image"', html)
+            self.assertIn("og-default", html)
+            self.assertIn('href="#main-content"', html)
+            self.assertNotIn("cdn.tailwindcss.com", html)
+            self.assertNotIn("fonts.googleapis.com", html)
+
+            if expected_heading:
+                from django.utils.html import escape as _escape
+                self.assertIn(_escape(expected_heading), html)
+
+            # Exactly one <h1> per page and never skipping heading levels (e.g. h1 -> h3)
+            headings = [int(h) for h in re.findall(r"<h([1-6])\b", html, re.I)]
+            self.assertEqual(headings.count(1), 1, f"Expected exactly 1 <h1> on {url}, got {headings}")
+            for prev, curr in zip(headings, headings[1:]):
+                self.assertLessEqual(curr - prev, 1, f"Skipped heading level h{prev}->h{curr} on {url}")
+
+        # P2-10: CompressedManifestStaticFilesStorage configured for production (non-test runs)
+        settings_src = (Path(settings.BASE_DIR) / "config" / "settings.py").read_text(encoding="utf-8")
+        self.assertIn("whitenoise.storage.CompressedManifestStaticFilesStorage", settings_src)
+
+        # Performance budgets & clean JS (no innerHTML in main.js)
+        css_bytes = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_bytes()
+        js_path = Path(settings.BASE_DIR) / "static" / "js" / "main.js"
+        js_text = js_path.read_text(encoding="utf-8")
+        self.assertLess(len(gzip.compress(css_bytes)), 30 * 1024)
+        self.assertLess(len(js_text.encode("utf-8")), 15 * 1024)
+        self.assertNotIn("innerHTML", js_text)
+        self.assertIn("closeMobileMenu(true)", js_text)
+
+
+
 
 
 

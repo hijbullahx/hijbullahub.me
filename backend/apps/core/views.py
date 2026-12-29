@@ -91,6 +91,21 @@ def health_check(request):
     return JsonResponse({"status": "ok"}, status=200)
 
 
+def robots_txt_view(request):
+    """Returns robots.txt disallowing admin/dashboard routes and advertising sitemap.xml (§8)."""
+    sitemap_url = request.build_absolute_uri("/sitemap.xml")
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Disallow: /dashboard/",
+        "Disallow: /django-admin/",
+        "Disallow: /admin/",
+        "",
+        f"Sitemap: {sitemap_url}",
+    ]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
+
+
 import urllib.request
 import json
 from django.core.cache import cache

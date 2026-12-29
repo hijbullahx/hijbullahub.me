@@ -27,13 +27,23 @@
       {% if project.year %}<span>{{ project.year }}</span>{% endif %}
     </div>
 
-    <h3 class="text-[17px] font-semibold text-text leading-snug mb-2">
-      {% if card_detail_url %}
-        <a href="{{ card_detail_url }}" class="hover:text-accent transition-colors">{{ project.title }}</a>
-      {% else %}
-        {{ project.title }}
-      {% endif %}
-    </h3>
+    {% if heading_level == "h2" %}
+      <h2 class="text-[17px] font-semibold text-text leading-snug mb-2">
+        {% if card_detail_url %}
+          <a href="{{ card_detail_url }}" class="hover:text-accent transition-colors">{{ project.title }}</a>
+        {% else %}
+          {{ project.title }}
+        {% endif %}
+      </h2>
+    {% else %}
+      <h3 class="text-[17px] font-semibold text-text leading-snug mb-2">
+        {% if card_detail_url %}
+          <a href="{{ card_detail_url }}" class="hover:text-accent transition-colors">{{ project.title }}</a>
+        {% else %}
+          {{ project.title }}
+        {% endif %}
+      </h3>
+    {% endif %}
 
     {% if project.short_description %}
       <p class="text-sm text-muted line-clamp-2 mb-4">{{ project.short_description }}</p>

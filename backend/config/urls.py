@@ -1,9 +1,11 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.urls import path
 from django.views.generic import RedirectView
-from apps.core.views import health_check, record_visit, analytics_summary, round_favicon_view
+from apps.core.sitemaps import ProjectSitemap, StaticViewSitemap
+from apps.core.views import health_check, record_visit, analytics_summary, round_favicon_view, robots_txt_view
 from apps.core.page_views import (
     home_view,
     projects_view,
@@ -91,7 +93,16 @@ from apps.core.dashboard_views import (
     dashboard_inbox_delete_view,
 )
 
+sitemaps = {
+    "static": StaticViewSitemap,
+    "projects": ProjectSitemap,
+}
+
 urlpatterns = [
+    # SEO: Sitemap & Robots (§8)
+    path("sitemap.xml", sitemap, {"sitemaps": sitemaps}, name="django.contrib.sitemaps.views.sitemap"),
+    path("robots.txt", robots_txt_view, name="robots_txt"),
+
     # Public Executive Portfolio Pages
     path("", home_view, name="home"),
     path("projects/", projects_view, name="projects"),
