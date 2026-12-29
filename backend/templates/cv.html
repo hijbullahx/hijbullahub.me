@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% load static site_content %}
+
+{% block content %}
+<article class="section-block">
+  <div class="site-container max-w-4xl">
+    <!-- CV Header & Print/PDF Actions -->
+    <header class="pb-8 border-b border-border flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+      <div class="space-y-2">
+        <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
+          {% if hero and hero.name %}{{ hero.name }}{% else %}{{ global_site_setting.site_title|default:"Md. Taher Bin Omar Hijbullah" }}{% endif %}
+        </h1>
+        {% if global_site_setting and global_site_setting.job_title %}
+          <p class="text-base font-medium text-accent">{{ global_site_setting.job_title }}</p>
+        {% endif %}
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-muted pt-1">
+          {% if global_site_setting and global_site_setting.location %}
+            <span>{{ global_site_setting.location }}</span>
+          {% endif %}
+          {% if primary_email %}
+            <a href="mailto:{{ primary_email }}" class="hover:text-accent transition-colors">{{ primary_email }}</a>
+          {% endif %}
+          {% if global_site_setting and global_site_setting.github_url %}
+            <a href="{{ global_site_setting.github_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">GitHub</a>
+          {% endif %}
+          {% if global_site_setting and global_site_setting.linkedin_url %}
+            <a href="{{ global_site_setting.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">LinkedIn</a>
+          {% endif %}
+          {% if global_site_setting and global_site_setting.scholar_url %}
+            <a href="{{ global_site_setting.scholar_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">Google Scholar</a>
+          {% endif %}
+          {% if global_site_setting and global_site_setting.orcid_url %}
+            <a href="{{ global_site_setting.orcid_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">ORCID</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0 print-hidden">
+        {% if global_site_setting and global_site_setting.cv_file %}
+          <a href="{% url 'cv_download' %}" class="btn-primary text-xs">
+            {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
+            <span>{% site_text "cv.download_pdf" %}</span>
+          </a>
+        {% endif %}
+        <button type="button" data-print-page class="btn-secondary text-xs">
+          <span>{% site_text "cv.print_label" %}</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="space-y-10 pt-8">
+      <!-- Research Interests -->
+      {% if research_interests %}
+        <section class="space-y-3">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">
+            {% site_text "home.research_interests.heading" %}
+          </h2>
+          <ul class="flex flex-wrap gap-2 text-sm text-text">
+            {% for topic in research_interests %}
+              <li class="px-3 py-1 rounded-md border border-border bg-surface text-xs font-medium">{{ topic }}</li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <!-- Education -->
+      {% if education_list %}
+        <section class="space-y-4">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">Education</h2>
+          <div class="space-y-4">
+            {% for edu in education_list %}
+              <div class="space-y-1">
+                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                  <h3 class="text-base font-semibold text-text">{{ edu.degree_name }}</h3>
+                  <span class="text-xs font-mono text-muted shrink-0">{{ edu.passing_year }}</span>
+                </div>
+                <p class="text-sm text-muted">
+                  {{ edu.institution_name }}{% if edu.location %} &middot; {{ edu.location }}{% endif %}{% if edu.result %} &middot; <span class="text-text font-medium">{{ edu.result }}</span>{% endif %}
+                </p>
+                {% if edu.thesis_title %}
+                  <p class="text-sm text-muted">
+                    <span class="font-medium text-text">Thesis:</span> {{ edu.thesis_title }}{% if edu.advisor %} &middot; Advisor: {{ edu.advisor }}{% endif %}
+                  </p>
+                {% elif edu.advisor %}
+                  <p class="text-sm text-muted">Advisor: {{ edu.advisor }}</p>
+                {% endif %}
+                {% if edu.description %}
+                  <p class="text-sm text-muted max-w-reading">{{ edu.description }}</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      <!-- Publications -->
+      {% if research_list %}
+        <section class="space-y-4">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">Publications</h2>
+          <ol class="space-y-4 list-decimal pl-5 text-sm">
+            {% for paper in research_list %}
+              <li class="space-y-1">
+                <p class="font-medium text-text">{{ paper.title }}</p>
+                {% if paper.authors_list %}
+                  <p class="text-muted">{{ paper.authors_list|format_authors }}</p>
+                {% endif %}
+                <p class="text-xs font-mono text-muted">
+                  <span class="text-accent">{{ paper.badge_label }}</span>
+                  {% if paper.doi %}
+                    &middot; <a href="{{ paper.doi_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:underline">DOI {{ paper.doi }}</a>
+                  {% endif %}
+                </p>
+              </li>
+            {% endfor %}
+          </ol>
+        </section>
+      {% endif %}
+
+      <!-- Experience -->
+      {% if experience_list %}
+        <section class="space-y-4">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">Experience</h2>
+          <div class="space-y-4">
+            {% for exp in experience_list %}
+              <div class="space-y-1">
+                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                  <h3 class="text-base font-semibold text-text">{{ exp.role }}</h3>
+                  {% if exp.display_period %}
+                    <span class="text-xs font-mono text-muted shrink-0">{{ exp.display_period }}</span>
+                  {% endif %}
+                </div>
+                <p class="text-sm text-muted">
+                  {{ exp.organization }}{% if exp.location %} &middot; {{ exp.location }}{% endif %}
+                </p>
+                {% if exp.description %}
+                  <p class="text-sm text-muted max-w-reading">{{ exp.description }}</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      <!-- Selected Projects -->
+      {% if projects_list %}
+        <section class="space-y-4">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">Selected Projects</h2>
+          <div class="space-y-3">
+            {% for project in projects_list %}
+              <div class="space-y-0.5">
+                <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                  <h3 class="text-sm font-semibold text-text">
+                    <a href="{% url 'project_detail' project.slug %}" class="hover:text-accent transition-colors">{{ project.title }}</a>
+                    {% if project.role %}<span class="font-normal text-muted"> &mdash; {{ project.role }}</span>{% endif %}
+                  </h3>
+                  {% if project.year %}<span class="text-xs font-mono text-muted">{{ project.year }}</span>{% endif %}
+                </div>
+                {% if project.short_description %}
+                  <p class="text-sm text-muted">{{ project.short_description }}</p>
+                {% endif %}
+                {% if project.outcome %}
+                  <p class="text-xs text-text">{{ project.outcome }}</p>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      <!-- Honors, Awards & Certifications -->
+      {% if achievements %}
+        <section class="space-y-4">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">
+            {% site_text "home.achievements.heading" %}
+          </h2>
+          <ul class="space-y-2 text-sm">
+            {% for ach in achievements %}
+              <li class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+                <div>
+                  <span class="font-medium text-text">{{ ach.title }}</span>
+                  {% if ach.issuer %}<span class="text-muted"> &middot; {{ ach.issuer }}</span>{% endif %}
+                  {% if ach.certificate_link %}
+                    <a href="{{ ach.certificate_link }}" target="_blank" rel="noopener noreferrer" class="ml-1.5 text-xs font-mono text-accent hover:underline print-hidden">Verify</a>
+                  {% endif %}
+                </div>
+                {% if ach.date %}
+                  <span class="text-xs font-mono text-muted shrink-0">{{ ach.date|date:"M Y" }}</span>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        </section>
+      {% endif %}
+
+      <!-- Technical Skills -->
+      {% if skill_groups %}
+        <section class="space-y-3">
+          <h2 class="font-serif text-xl font-semibold text-text border-b border-border pb-2">Technical Skills</h2>
+          <dl class="space-y-2 text-sm">
+            {% for group in skill_groups %}
+              <div class="grid sm:grid-cols-12 gap-1 sm:gap-4">
+                <dt class="sm:col-span-3 font-medium text-text">{{ group.category }}</dt>
+                <dd class="sm:col-span-9 text-muted">{{ group.items|join:", " }}</dd>
+              </div>
+            {% endfor %}
+          </dl>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endblock %}

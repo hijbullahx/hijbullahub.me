@@ -26,6 +26,14 @@
             {{ page_content.intro }}
           </p>
         {% endif %}
+        {% if research_interests %}
+          <div class="mt-5 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-mono text-muted">{% site_text "home.research_interests.heading" %}:</span>
+            {% for topic in research_interests %}
+              <span class="px-2.5 py-0.5 rounded-md border border-border bg-surface text-xs text-text">{{ topic }}</span>
+            {% endfor %}
+          </div>
+        {% endif %}
       </div>
     </div>
   </section>

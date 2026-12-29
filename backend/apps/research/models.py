@@ -71,6 +71,44 @@ class Research(TimeStampedModel):
             return raw
         return f"https://doi.org/{raw}"
 
+    @property
+    def bibtex(self) -> str:
+        """Generates a clean deterministic BibTeX entry for academic citation copy (§10.2)."""
+        import re as _re
+
+        entry_type_map = {
+            "conference": "inproceedings",
+            "journal": "article",
+            "thesis": "mastersthesis",
+        }
+        entry_type = entry_type_map.get(self.publication_type, "misc")
+
+        first_author = (self.authors_list[0] if self.authors_list else "hijbullah").split()[-1]
+        first_author_slug = _re.sub(r"[^a-z0-9]", "", first_author.lower()) or "author"
+        title_word = next(
+            (w for w in _re.findall(r"[a-z0-9]+", (self.title or "").lower()) if len(w) > 3),
+            "paper",
+        )
+        year_str = str(self.year) if self.year else "nd"
+        cite_key = f"{first_author_slug}{year_str}{title_word}"
+
+        lines = [f"@{entry_type}{{{cite_key},"]
+        lines.append(f"  title     = {{{self.title}}},")
+        if self.authors_list:
+            lines.append(f"  author    = {{{' and '.join(self.authors_list)}}},")
+        if self.venue:
+            venue_field = "journal" if entry_type == "article" else ("booktitle" if entry_type == "inproceedings" else "howpublished")
+            lines.append(f"  {venue_field:<9} = {{{self.venue}}},")
+        if self.year:
+            lines.append(f"  year      = {{{self.year}}},")
+        if self.doi:
+            clean_doi = self.doi.replace("https://doi.org/", "").replace("http://doi.org/", "").strip()
+            lines.append(f"  doi       = {{{clean_doi}}},")
+        elif self.paper_link:
+            lines.append(f"  url       = {{{self.paper_link}}},")
+        lines.append("}")
+        return "\n".join(lines)
+
     def save(self, *args, **kwargs):
         if self.paper_link and not self.paper_link.startswith(("http://", "https://")):
             self.paper_link = f"https://{self.paper_link.strip()}"

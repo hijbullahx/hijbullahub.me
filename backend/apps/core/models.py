@@ -52,6 +52,7 @@ class PageContent(TimeStampedModel):
         ("projects", "Projects"),
         ("research", "Research"),
         ("contact", "Contact"),
+        ("cv", "Curriculum Vitae"),
     ]
 
     key = models.CharField(max_length=40, unique=True, choices=PAGE_KEYS)
@@ -75,11 +76,13 @@ class HomeSection(TimeStampedModel):
     SECTION_KEYS = [
         ("hero", "Hero"),
         ("highlights", "Highlights strip"),
+        ("news", "News & updates"),
         ("about", "About"),
         ("projects", "Selected projects"),
         ("research", "Research"),
         ("skills", "Skills"),
         ("timeline", "Experience & education"),
+        ("achievements", "Honors & awards"),
         ("testimonials", "Testimonials"),
         ("contact_cta", "Contact CTA"),
     ]
@@ -213,3 +216,20 @@ class EmailTemplate(TimeStampedModel):
 
     def __str__(self):
         return self.key
+
+
+class NewsItem(TimeStampedModel):
+    """Short dated academic/engineering update shown on the home page when present (§10.2)."""
+    date = models.DateField(help_text="Date of the update (e.g. paper acceptance or award)")
+    text = models.CharField(max_length=240, help_text="Short factual announcement (one sentence)")
+    link_url = models.URLField(blank=True, default="")
+    link_label = models.CharField(max_length=40, blank=True, default="")
+    is_visible = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+        verbose_name = "News Update"
+        verbose_name_plural = "News Updates"
+
+    def __str__(self):
+        return f"{self.date}: {self.text[:60]}"

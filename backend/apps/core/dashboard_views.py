@@ -17,6 +17,7 @@ from apps.core.models import (
     HomeSection,
     InquiryType,
     NavItem,
+    NewsItem,
     PageContent,
     PageVisit,
     SiteText,
@@ -51,6 +52,7 @@ from apps.core.dashboard_forms import (
     HomeSectionForm,
     InquiryTypeForm,
     NavItemForm,
+    NewsItemForm,
     PageContentForm,
     ProjectForm,
     ProjectImageForm,
@@ -232,8 +234,32 @@ def dashboard_profile_view(request):
         "hero": Hero.objects.filter(is_active=True).first(),
         "about": About.objects.first(),
         "site_setting": SiteSetting.objects.first(),
+        "news_items": NewsItem.objects.all().order_by("-date", "-id"),
     }
     return render(request, "dashboard/profile.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_add_news_view(request):
+    form = NewsItemForm(request.POST)
+    if form.is_valid():
+        item = form.save()
+        messages.success(request, f"Update '{item.text[:40]}' added.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_profile")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_delete_news_view(request, news_id):
+    item = get_object_or_404(NewsItem, id=news_id)
+    item.delete()
+    messages.success(request, "Update deleted.")
+    return _dash_redirect(request, fallback="dashboard_profile")
 
 
 @login_required(login_url="dashboard_login")

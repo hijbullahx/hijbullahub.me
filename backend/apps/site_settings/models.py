@@ -46,6 +46,11 @@ class SiteSetting(TimeStampedModel):
     summary = models.CharField(max_length=300, blank=True, default="")
     availability = models.CharField(max_length=200, blank=True, default="")
     location = models.CharField(max_length=120, blank=True, default="Dhaka, Bangladesh")
+    research_interests = models.TextField(
+        blank=True,
+        default="",
+        help_text="One research interest per line (shown on Home, Research, and CV)",
+    )
     meta_description = models.CharField(max_length=180, blank=True, default="")
 
     logo_image = models.ImageField(
@@ -107,6 +112,14 @@ class SiteSetting(TimeStampedModel):
     class Meta:
         verbose_name = "Site Setting"
         verbose_name_plural = "Site Settings"
+
+    @property
+    def research_interests_list(self) -> list:
+        return [
+            line.strip().lstrip("-•* ").strip()
+            for line in (self.research_interests or "").splitlines()
+            if line.strip()
+        ]
 
     def __str__(self):
         return self.site_title or self.brand_text or self.job_title or "Site Settings"

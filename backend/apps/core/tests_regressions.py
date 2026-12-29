@@ -1289,10 +1289,11 @@ class R2ModelsAndDataMigrationsRegressionTests(TestCase):
             self.assertIn(expected, field_names)
         self.assertNotIn("social_links", field_names)
 
-        # /cv/ redirects to /contact/ cleanly when no CV is uploaded
+        # /cv/ renders the printable HTML CV page; /cv/download/ redirects to /cv/ when no PDF is uploaded
         http = Client()
-        res_empty = http.get(reverse("cv"))
-        self.assertRedirects(res_empty, reverse("contact"))
+        self.assertEqual(http.get(reverse("cv")).status_code, 200)
+        res_empty = http.get(reverse("cv_download"))
+        self.assertRedirects(res_empty, reverse("cv"))
 
         # Reject fake PDF on full_clean()
         bad_setting = SiteSetting(
@@ -1302,7 +1303,7 @@ class R2ModelsAndDataMigrationsRegressionTests(TestCase):
         with self.assertRaises(ValidationError):
             bad_setting.full_clean()
 
-        # Accept genuine PDF on singleton SiteSetting and /cv/ redirects to its URL
+        # Accept genuine PDF on singleton SiteSetting and /cv/download/ redirects to its URL
         valid_pdf = SimpleUploadedFile(
             "hijbullah_cv.pdf",
             b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
@@ -1312,7 +1313,7 @@ class R2ModelsAndDataMigrationsRegressionTests(TestCase):
         setting.cv_file = valid_pdf
         setting.full_clean()
         setting.save()
-        res_cv = http.get(reverse("cv"))
+        res_cv = http.get(reverse("cv_download"))
         self.assertEqual(res_cv.status_code, 302)
         self.assertEqual(res_cv.url, setting.cv_file.url)
 
@@ -1410,10 +1411,11 @@ class R2bCustomizationLayerRegressionTests(TestCase):
 
     def test_seeded_defaults_exist_and_seed_command_never_overwrites_admin_edits(self):
         from django.core.management import call_command
+        from apps.core.defaults import HOME_SECTION_DEFAULTS, PAGE_CONTENT_DEFAULTS
         from apps.core.models import EmailTemplate, Highlight, HomeSection, InquiryType, NavItem, PageContent, SiteText
 
-        self.assertEqual(PageContent.objects.count(), 4)
-        self.assertEqual(HomeSection.objects.count(), 9)
+        self.assertEqual(PageContent.objects.count(), len(PAGE_CONTENT_DEFAULTS))
+        self.assertEqual(HomeSection.objects.count(), len(HOME_SECTION_DEFAULTS))
         self.assertEqual(NavItem.objects.count(), 4)
         self.assertEqual(InquiryType.objects.count(), 4)
         self.assertEqual(EmailTemplate.objects.count(), 4)
@@ -2545,6 +2547,109 @@ class R2_2EditorialTypographyAndVisualRefinementTests(TestCase):
         proj_res = Client().get(reverse("projects"))
         self.assertEqual(proj_res.status_code, 200)
         self.assertNotContains(proj_res, "img-placeholder")
+
+
+class R2_3AcademicAndScholarshipFeaturesTests(TestCase):
+    """Round 2 Step R2-3 (§10.2): Printable /cv/, BibTeX copy, Research Interests, Achievements & NewsItem on Home."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_printable_cv_page_bibtex_research_interests_achievements_and_news(self):
+        import datetime as _dt
+        from apps.achievements.models import Achievement
+        from apps.core.models import NewsItem
+        from apps.education.models import Education
+        from apps.site_settings.models import SiteSetting
+
+        setting = SiteSetting.objects.first()
+        setting.research_interests = "Computer Vision\nEdge AI & IoT"
+        setting.save()
+
+        Education.objects.create(
+            degree_name="B.Sc. in Computer Science & Engineering",
+            institution_name="IUBAT",
+            result="CGPA 3.90/4.00",
+            thesis_title="Attention-Guided YOLOv11 for Bangladeshi Traffic",
+            advisor="Dr. Supervisor",
+            is_current=True,
+            is_active=True,
+        )
+        paper = Research.objects.create(
+            title="QuickTap: Anti-Proxy Attendance",
+            authors="H. Rahman\nM. T. B. O. Hijbullah",
+            venue="IEEE PECCII",
+            year=2026,
+            doi="10.1109/PECCII70991.2026.11662010",
+            publication_type="conference",
+            status="published",
+        )
+        Achievement.objects.create(
+            title="Dean's Honor List",
+            issuer="IUBAT",
+            date=_dt.date(2025, 12, 1),
+        )
+        NewsItem.objects.create(
+            date=_dt.date(2026, 2, 10),
+            text="QuickTap paper published at IEEE PECCII 2026.",
+            is_visible=True,
+        )
+
+        # BibTeX generator produces valid @inproceedings citation
+        bib = paper.bibtex
+        self.assertTrue(bib.startswith("@inproceedings{"))
+        self.assertIn("QuickTap: Anti-Proxy Attendance", bib)
+        self.assertIn("H. Rahman and M. T. B. O. Hijbullah", bib)
+        self.assertIn("10.1109/PECCII70991.2026.11662010", bib)
+
+        # /cv/ renders full structured academic CV with print button
+        cv_res = self.http.get(reverse("cv"))
+        self.assertEqual(cv_res.status_code, 200)
+        cv_html = cv_res.content.decode("utf-8")
+        self.assertIn("data-print-page", cv_html)
+        self.assertIn("Computer Vision", cv_html)
+        self.assertIn("Attention-Guided YOLOv11 for Bangladeshi Traffic", cv_html)
+        self.assertIn("Dr. Supervisor", cv_html)
+        self.assertIn("Dean&#x27;s Honor List", cv_html)
+        self.assertIn("QuickTap: Anti-Proxy Attendance", cv_html)
+
+        # /research/ includes BibTeX copy button and research interests
+        res_research = self.http.get(reverse("research"))
+        self.assertEqual(res_research.status_code, 200)
+        self.assertContains(res_research, "BibTeX")
+        self.assertContains(res_research, "Computer Vision")
+
+        # Home page renders NewsItem, Research Interests, and Achievements
+        res_home = self.http.get(reverse("home"))
+        self.assertEqual(res_home.status_code, 200)
+        self.assertContains(res_home, "QuickTap paper published at IEEE PECCII 2026.")
+        self.assertContains(res_home, "Dean&#x27;s Honor List")
+        self.assertContains(res_home, "Edge AI &amp; IoT")
+
+    def test_dashboard_can_manage_news_items(self):
+        from apps.core.models import NewsItem
+
+        admin = User.objects.create_user(username="admin_r23", password="StrongPassword!123", is_staff=True)
+        self.http.force_login(admin)
+
+        add_res = self.http.post(
+            reverse("dashboard_add_news"),
+            {"date": "2026-03-01", "text": "Presented traffic paper at ICEFronT.", "is_visible": "on", "next": reverse("dashboard_profile")},
+        )
+        self.assertRedirects(add_res, reverse("dashboard_profile"))
+        item = NewsItem.objects.get(text="Presented traffic paper at ICEFronT.")
+
+        del_res = self.http.post(
+            reverse("dashboard_delete_news", args=[item.id]),
+            {"next": reverse("dashboard_profile")},
+        )
+        self.assertRedirects(del_res, reverse("dashboard_profile"))
+        self.assertFalse(NewsItem.objects.filter(id=item.id).exists())
+
 
 
 

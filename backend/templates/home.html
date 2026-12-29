@@ -127,19 +127,53 @@
           </div>
         </section>
 
-      {% elif section.key == "about" and about %}
-        {% if about.long_bio or currently_items %}
+      {% elif section.key == "news" and news_items %}
+        <section class="py-12 border-b border-border">
+          <div class="site-container">
+            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
+            <ul class="divide-y divide-border border-t border-b border-border max-w-reading">
+              {% for item in news_items %}
+                <li class="py-3 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5 text-sm">
+                  <time datetime="{{ item.date|date:'Y-m-d' }}" class="text-xs font-mono text-muted shrink-0 w-24">{{ item.date|date:"M Y" }}</time>
+                  <div class="text-text">
+                    <span>{{ item.text }}</span>
+                    {% if item.link_url %}
+                      <a href="{{ item.link_url }}" target="_blank" rel="noopener noreferrer" class="ml-1.5 text-xs font-mono text-accent hover:underline">{{ item.link_label|default:"Link" }}</a>
+                    {% endif %}
+                  </div>
+                </li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+
+      {% elif section.key == "about" %}
+        {% if about.long_bio or currently_items or research_interests %}
         <section id="about" class="section-block border-b border-border">
           <div class="site-container">
             {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
             <div class="grid lg:grid-cols-12 gap-8 lg:gap-12">
-              {% if about.long_bio %}
-                <div class="lg:col-span-7 text-base text-muted max-w-reading leading-relaxed space-y-4">
-                  {{ about.long_bio|linebreaks }}
+              {% if about.long_bio or research_interests %}
+                <div class="lg:col-span-7 space-y-6">
+                  {% if about.long_bio %}
+                    <div class="text-base text-muted max-w-reading leading-relaxed space-y-4">
+                      {{ about.long_bio|linebreaks }}
+                    </div>
+                  {% endif %}
+                  {% if research_interests %}
+                    <div class="space-y-2.5 pt-1">
+                      <h3 class="text-sm font-semibold text-text">{% site_text "home.research_interests.heading" %}</h3>
+                      <ul class="flex flex-wrap gap-2">
+                        {% for topic in research_interests %}
+                          <li class="px-3 py-1 rounded-md border border-border bg-surface text-xs font-medium text-text">{{ topic }}</li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  {% endif %}
                 </div>
               {% endif %}
               {% if currently_items %}
-                <div class="{% if about.long_bio %}lg:col-span-5{% else %}lg:col-span-12{% endif %}">
+                <div class="{% if about.long_bio or research_interests %}lg:col-span-5{% else %}lg:col-span-12{% endif %}">
                   <div class="surface-card p-5 sm:p-6">
                     <h3 class="text-sm font-semibold text-text mb-3">{% site_text "home.about.currently_heading" %}</h3>
                     <ul class="space-y-2 text-sm text-muted list-disc pl-4">
@@ -203,6 +237,31 @@
                 {% include "components/timeline_item.html" with title=entry.title organization=entry.organization period=entry.period location=entry.location description=entry.description %}
               {% endfor %}
             </div>
+          </div>
+        </section>
+
+      {% elif section.key == "achievements" and achievements %}
+        <section class="section-block border-b border-border">
+          <div class="site-container">
+            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
+            <ul class="divide-y divide-border border-t border-b border-border max-w-reading">
+              {% for ach in achievements %}
+                <li class="py-3.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-sm">
+                  <div>
+                    <span class="font-medium text-text">{{ ach.title }}</span>
+                    {% if ach.issuer %}
+                      <span class="text-muted"> &middot; {{ ach.issuer }}</span>
+                    {% endif %}
+                    {% if ach.certificate_link %}
+                      <a href="{{ ach.certificate_link }}" target="_blank" rel="noopener noreferrer" class="ml-2 text-xs font-mono text-accent hover:underline">Certificate</a>
+                    {% endif %}
+                  </div>
+                  {% if ach.date %}
+                    <span class="text-xs font-mono text-muted shrink-0">{{ ach.date|date:"M Y" }}</span>
+                  {% endif %}
+                </li>
+              {% endfor %}
+            </ul>
           </div>
         </section>
 

@@ -239,3 +239,28 @@
     background: linear-gradient(135deg, var(--surface) 0%, var(--border) 100%);
   }
 }
+
+@media print {
+  header,
+  footer,
+  .print-hidden {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  .section-block {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  a {
+    color: #000000 !important;
+    text-decoration: none !important;
+  }
+}

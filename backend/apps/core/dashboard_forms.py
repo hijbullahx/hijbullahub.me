@@ -11,6 +11,7 @@ from apps.core.models import (
     HomeSection,
     InquiryType,
     NavItem,
+    NewsItem,
     PageContent,
     SiteText,
 )
@@ -203,6 +204,8 @@ class EducationForm(forms.ModelForm):
             "start_date",
             "end_date",
             "result",
+            "thesis_title",
+            "advisor",
             "description",
             "is_current",
             "institution_logo",
@@ -345,6 +348,7 @@ class SiteSettingForm(forms.ModelForm):
             "summary",
             "availability",
             "location",
+            "research_interests",
             "email",
             "meta_description",
             "cv_file",
@@ -432,6 +436,14 @@ class SiteTextForm(forms.ModelForm):
     class Meta:
         model = SiteText
         fields = ["value"]
+
+
+class NewsItemForm(forms.ModelForm):
+    date = forms.DateField(required=True, input_formats=["%Y-%m-%d"])
+
+    class Meta:
+        model = NewsItem
+        fields = ["date", "text", "link_url", "link_label", "is_visible"]
 
 
 class ProjectImageForm(forms.ModelForm):

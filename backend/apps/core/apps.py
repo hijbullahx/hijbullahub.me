@@ -14,6 +14,7 @@ class CoreConfig(AppConfig):
             HomeSection,
             InquiryType,
             NavItem,
+            NewsItem,
             PageContent,
             SiteText,
         )
@@ -29,6 +30,7 @@ class CoreConfig(AppConfig):
             PageContent,
             HomeSection,
             NavItem,
+            NewsItem,
             Highlight,
             InquiryType,
             EmailTemplate,

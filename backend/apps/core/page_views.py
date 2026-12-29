@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from apps.core.models import NewsItem
 from apps.core.site_content import get_site_content_bundle
 
 from apps.core.email_utils import (
@@ -101,6 +102,13 @@ def _build_unified_timeline(experience_list, education_list, limit=10):
         desc_parts = []
         if edu.result:
             desc_parts.append(edu.result)
+        if edu.thesis_title:
+            thesis_line = f"Thesis: {edu.thesis_title}"
+            if edu.advisor:
+                thesis_line += f" (Advisor: {edu.advisor})"
+            desc_parts.append(thesis_line)
+        elif edu.advisor:
+            desc_parts.append(f"Advisor: {edu.advisor}")
         if edu.description:
             desc_parts.append(edu.description)
         entries.append({
@@ -207,6 +215,13 @@ def home_view(request):
         Feedback.objects.filter(is_visible=True)
         .order_by("display_order", "-created_at")[: section_limits.get("testimonials", 6)]
     )
+    achievements = list(
+        Achievement.objects.all().order_by("-date", "-created_at")[: section_limits.get("achievements", 8)]
+    )
+    news_items = list(
+        NewsItem.objects.filter(is_visible=True).order_by("-date", "-id")[: section_limits.get("news", 5)]
+    )
+    research_interests = site_setting.research_interests_list if site_setting else []
 
     computed_highlights = _compute_highlights(
         (bundle.get("site_highlights") or [])[: section_limits.get("highlights", 4)]
@@ -272,6 +287,9 @@ def home_view(request):
         "home_research": home_research,
         "skill_groups": skill_groups,
         "timeline_items": timeline_items,
+        "achievements": achievements,
+        "news_items": news_items,
+        "research_interests": research_interests,
         "feedbacks": feedbacks,
         "person_json_ld": person_json_ld,
     }
@@ -363,6 +381,8 @@ def project_detail_view(request, slug):
 def research_view(request):
     bundle = get_site_content_bundle()
     page_content = (bundle.get("site_pages") or {}).get("research")
+    site_setting = bundle.get("global_site_setting")
+    research_interests = site_setting.research_interests_list if site_setting else []
 
     research_list = list(Research.objects.all().order_by("-year", "-created_at"))
     published_research = [r for r in research_list if r.status == "published"]
@@ -402,6 +422,7 @@ def research_view(request):
         "published_research": published_research,
         "other_research": other_research,
         "experiments": experiments,
+        "research_interests": research_interests,
         "research_json_ld": research_json_ld,
     }
     return render(request, "research.html", context)
@@ -436,13 +457,55 @@ def contact_view(request):
     return render(request, "contact.html", context)
 
 
+def cv_view(request):
+    """Dedicated, print-ready Curriculum Vitae page with optional PDF download (§10.2)."""
+    bundle = get_site_content_bundle()
+    hero = bundle.get("global_hero")
+    site_setting = bundle.get("global_site_setting")
+    active_channels = bundle.get("global_active_channels") or []
+    primary_email = bundle.get("global_primary_email") or get_active_primary_email()
+    page_content = (bundle.get("site_pages") or {}).get("cv")
+
+    education_list = list(Education.objects.filter(is_active=True).order_by("display_order", "-end_date"))
+    experience_list = list(Experience.objects.all().order_by("-start_date", "display_order", "-created_at"))
+    research_list = list(Research.objects.all().order_by("-year", "-created_at"))
+    projects_list = list(Project.objects.all().prefetch_related("tech_stack").order_by("display_order", "-created_at")[:8])
+    achievements = list(Achievement.objects.all().order_by("-date", "-created_at"))
+    research_interests = site_setting.research_interests_list if site_setting else []
+
+    skills = list(Skill.objects.all().order_by("display_order", "category", "name"))
+    grouped_skills = OrderedDict()
+    for skill in skills:
+        cat = (skill.category or "General").strip()
+        grouped_skills.setdefault(cat, []).append(skill.name)
+    skill_groups = [{"category": cat, "items": names} for cat, names in grouped_skills.items()]
+
+    cv_socials = _build_hero_socials(site_setting, active_channels, primary_email)
+
+    context = {
+        "page_content": page_content,
+        "hero": hero,
+        "site_setting": site_setting,
+        "primary_email": primary_email,
+        "cv_socials": cv_socials,
+        "research_interests": research_interests,
+        "education_list": education_list,
+        "experience_list": experience_list,
+        "research_list": research_list,
+        "projects_list": projects_list,
+        "achievements": achievements,
+        "skill_groups": skill_groups,
+    }
+    return render(request, "cv.html", context)
+
+
 def cv_redirect_view(request):
-    """Redirects /cv/ to the uploaded CV PDF if configured, otherwise to /contact/."""
+    """Redirects /cv/download/ to the uploaded CV PDF if configured, otherwise to /cv/."""
     site_setting = SiteSetting.objects.first()
     if site_setting and site_setting.cv_file:
         return redirect(site_setting.cv_file.url)
-    messages.info(request, "CV PDF has not been uploaded yet. Feel free to request a copy via email.")
-    return redirect("contact")
+    messages.info(request, "CV PDF has not been uploaded yet. You can print or save this page as PDF.")
+    return redirect("cv")
 
 
 @require_POST

@@ -269,6 +269,10 @@ function initCopyToClipboard() {
       });
     });
   });
+
+  document.querySelectorAll("[data-print-page]").forEach((btn) => {
+    btn.addEventListener("click", () => window.print());
+  });
 }
 
 // Global window helper for existing inline onclick handlers (e.g. in contact.html)

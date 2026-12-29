@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 133 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 135 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -67,6 +67,7 @@ Test status: 133 tests passing (`manage.py check` clean, `manage.py check --depl
 | `P2-3 — Non-Blocking Form Emails` | 2026-12-29 | ✅ Done | Added `dispatch_email_async` (`transaction.on_commit` + daemon thread with `close_old_connections()`) in `email_utils.py`, wired all 6 public form submission views (`page_views.py`) through it so slow SMTP never blocks visitor responses, while keeping `EMAIL_ASYNC_SEND=False` during tests for deterministic `mail.outbox` checks. |
 | `R2-1 — Critical Fixes & Clean Wording` | 2026-12-29 | ✅ Done | Converted Tailwind color tokens to RGB triplets (`--*-rgb` + `resolve_accent_tokens`) so `bg-accent/80` (14-day chart bars) and `hover:bg-bg/60` compile cleanly; switched non-test cache to shared `FileBasedCache` for multi-worker cPanel Passenger sync; added `SERVE_MEDIA_VIA_DJANGO` production media fallback; removed unused `config/api_router.py`; eliminated remaining robotic/sci-fi wording in `dashboard_views.py` and `email_utils.py`. |
 | `R2-2 — Editorial Typography & Visual Polish` | 2026-12-29 | ✅ Done | Self-hosted `Source Serif 4` variable WOFF2 (`50 KB`) paired with `Inter` & `JetBrains Mono` for `<h1>`/`<h2>` and publication titles; replaced arbitrary heading sizes with semantic `text-display`/`text-section`/`text-card-title` tokens; removed default repetitive section eyebrows; refined Hero & header CTA hierarchy (single primary button); omitted blank grey 16:9 placeholders on projects without images; added editable `SiteSetting.short_brand_text` (`site_settings/0010`) for crisp `360px` mobile headers. |
+| `R2-3 — Academic & Scholarship Features` | 2026-12-29 | ✅ Done | Added dedicated printable `/cv/` page (`cv.html` + `@media print` CSS + `/cv/download/` PDF redirect + sitemap entry), editable `SiteSetting.research_interests` (`site_settings/0011`), `Education.thesis_title` & `advisor` (`education/0007`), deterministic `Research.bibtex` with one-click `Copy BibTeX` button, wired `Achievement` publicly to Home & `/cv/`, and added optional dated `NewsItem` strip (`core/0005`) with dashboard management. |
 
 ---
 
@@ -88,6 +89,9 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 13. `apps/site_settings/migrations/0009_sitesetting_accent_custom_hex_and_more.py` — Adds brand, theme, WCAG-validated accent colour, header CTA, footer, and email toggle fields.
 14. `apps/core/migrations/0003_emailtemplate_highlight_homesection_inquirytype_and_more.py` + `0004_seed_site_content_defaults.py` — Creates §6A customization tables and idempotently seeds defaults without overwriting admin edits.
 15. `apps/site_settings/migrations/0010_sitesetting_short_brand_text.py` — Adds optional compact `short_brand_text` for narrow mobile screens.
+16. `apps/site_settings/migrations/0011_sitesetting_research_interests.py` — Adds optional `research_interests` text field.
+17. `apps/education/migrations/0007_education_advisor_education_thesis_title.py` — Adds optional `thesis_title` and `advisor` academic fields.
+18. `apps/core/migrations/0005_newsitem_alter_homesection_key_alter_pagecontent_key.py` — Adds optional `NewsItem` model and `cv`/`news`/`achievements` choices.
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 

@@ -82,8 +82,13 @@ SITE_TEXT_DEFAULTS = {
     "home.hero.primary_cta": "View projects",
     "home.hero.cv_cta": "Download CV",
     "home.hero.secondary_cta": "Contact",
-    # About
+    # About & Academic sections
     "home.about.currently_heading": "Currently",
+    "home.research_interests.heading": "Research interests",
+    "home.achievements.heading": "Honors & awards",
+    "home.news.heading": "Recent updates",
+    "cv.download_pdf": "Download PDF",
+    "cv.print_label": "Print / Save PDF",
     # Contact CTA & page
     "contact.reply_note": "Best way to reach me is email; I usually reply within two working days.",
     "contact.form.heading": "Send a message",
@@ -136,6 +141,12 @@ PAGE_CONTENT_DEFAULTS = {
         "heading": "Contact",
         "intro": "Best way to reach me is email; I reply within 2 working days.",
     },
+    "cv": {
+        "title": f"Curriculum Vitae — {OWNER_NAME_DEFAULT}",
+        "meta_description": f"Curriculum Vitae of {OWNER_NAME_DEFAULT} — education, research publications, experience, and technical skills.",
+        "heading": "Curriculum Vitae",
+        "intro": "",
+    },
 }
 
 HOME_SECTION_DEFAULTS = [
@@ -162,6 +173,17 @@ HOME_SECTION_DEFAULTS = [
         "item_limit": 4,
     },
     {
+        "key": "news",
+        "eyebrow": "",
+        "heading": "Recent updates",
+        "intro": "",
+        "cta_label": "",
+        "cta_url": "",
+        "is_visible": True,
+        "display_order": 2,
+        "item_limit": 5,
+    },
+    {
         "key": "about",
         "eyebrow": "",
         "heading": "About",
@@ -169,7 +191,7 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "",
         "cta_url": "",
         "is_visible": True,
-        "display_order": 2,
+        "display_order": 3,
         "item_limit": 3,
     },
     {
@@ -180,7 +202,7 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "All projects",
         "cta_url": "/projects/",
         "is_visible": True,
-        "display_order": 3,
+        "display_order": 4,
         "item_limit": 3,
     },
     {
@@ -191,7 +213,7 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "All research",
         "cta_url": "/research/",
         "is_visible": True,
-        "display_order": 4,
+        "display_order": 5,
         "item_limit": 3,
     },
     {
@@ -202,7 +224,7 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "",
         "cta_url": "",
         "is_visible": True,
-        "display_order": 5,
+        "display_order": 6,
         "item_limit": 20,
     },
     {
@@ -213,8 +235,19 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "",
         "cta_url": "",
         "is_visible": True,
-        "display_order": 6,
+        "display_order": 7,
         "item_limit": 10,
+    },
+    {
+        "key": "achievements",
+        "eyebrow": "",
+        "heading": "Honors & awards",
+        "intro": "",
+        "cta_label": "",
+        "cta_url": "",
+        "is_visible": True,
+        "display_order": 8,
+        "item_limit": 8,
     },
     {
         "key": "testimonials",
@@ -224,7 +257,7 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "",
         "cta_url": "",
         "is_visible": True,
-        "display_order": 7,
+        "display_order": 9,
         "item_limit": 6,
     },
     {
@@ -235,7 +268,7 @@ HOME_SECTION_DEFAULTS = [
         "cta_label": "Get in touch",
         "cta_url": "/contact/",
         "is_visible": True,
-        "display_order": 8,
+        "display_order": 10,
         "item_limit": 1,
     },
 ]

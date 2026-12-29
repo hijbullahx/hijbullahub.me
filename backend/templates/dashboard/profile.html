@@ -53,6 +53,7 @@
     </div>
     {% include "components/form_field.html" with id="id_summary" name="summary" label="One-sentence summary (≤ 300 chars)" type="textarea" rows="2" value=site_setting.summary maxlength="300" %}
     {% include "components/form_field.html" with id="id_availability" name="availability" label="Availability line (plain text)" value=site_setting.availability maxlength="200" %}
+    {% include "components/form_field.html" with id="id_research_interests" name="research_interests" label="Research interests (one per line — shown on Home, Research & CV)" type="textarea" rows="3" value=site_setting.research_interests placeholder="Computer Vision & Object Detection&#10;Edge AI & Embedded IoT Systems" %}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {% include "components/form_field.html" with id="id_email" name="email" label="Public email" type="email" value=site_setting.email %}
       {% include "components/form_field.html" with id="id_meta_desc" name="meta_description" label="Default meta description" value=site_setting.meta_description maxlength="155" %}
@@ -83,5 +84,47 @@
     {% include "components/form_field.html" with id="about_currently" name="mission_statement" label="Currently (one bullet per line)" type="textarea" rows="3" value=about.mission_statement %}
     <button type="submit" class="btn-primary text-xs">Save about</button>
   </form>
+</section>
+
+<!-- News & Updates -->
+<section class="surface-card p-6 space-y-4">
+  <div>
+    <h2 class="text-base font-semibold text-text">Recent updates (optional)</h2>
+    <p class="text-xs text-muted">Short dated academic or engineering milestones (auto-hides on the home page when empty).</p>
+  </div>
+  <form action="{% url 'dashboard_add_news' %}" method="POST" class="space-y-3">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_profile' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      {% include "components/form_field.html" with id="news_date" name="date" label="Date" type="date" required=True %}
+      <div class="sm:col-span-2">
+        {% include "components/form_field.html" with id="news_text" name="text" label="Announcement (one sentence)" required=True maxlength="240" placeholder="Paper accepted at IEEE PECCII 2026." %}
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {% include "components/form_field.html" with id="news_url" name="link_url" label="Optional link URL" type="url" %}
+      {% include "components/form_field.html" with id="news_label" name="link_label" label="Optional link label" maxlength="40" placeholder="Read paper" %}
+    </div>
+    <input type="hidden" name="is_visible" value="on">
+    <button type="submit" class="btn-primary text-xs">Add update</button>
+  </form>
+
+  {% if news_items %}
+    <ul class="divide-y divide-border pt-3 border-t border-border text-sm">
+      {% for item in news_items %}
+        <li class="py-2.5 flex items-center justify-between gap-3">
+          <div>
+            <span class="font-mono text-xs text-muted mr-2">{{ item.date|date:"M Y" }}</span>
+            <span class="text-text">{{ item.text }}</span>
+          </div>
+          <form action="{% url 'dashboard_delete_news' item.id %}" method="POST" onsubmit="return confirm('Delete this update?')">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'dashboard_profile' %}">
+            <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 </section>
 {% endblock %}

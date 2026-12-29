@@ -93,7 +93,11 @@
       {% include "components/form_field.html" with id="ed_start" name="start_date" label="Start date" type="date" %}
       {% include "components/form_field.html" with id="ed_end" name="end_date" label="End date" type="date" %}
     </div>
-    {% include "components/form_field.html" with id="ed_desc" name="description" label="Description / thesis highlights" type="textarea" rows="2" %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="ed_thesis" name="thesis_title" label="Thesis / capstone title (optional)" maxlength="255" %}
+      {% include "components/form_field.html" with id="ed_advisor" name="advisor" label="Advisor / supervisor (optional)" maxlength="160" %}
+    </div>
+    {% include "components/form_field.html" with id="ed_desc" name="description" label="Description / coursework highlights" type="textarea" rows="2" %}
     <label class="inline-flex items-center gap-2 text-sm text-text"><input type="checkbox" name="is_current"> Currently studying here</label>
     <div><button type="submit" class="btn-primary text-xs">Add education</button></div>
   </form>
@@ -128,6 +132,8 @@
                 <input type="text" name="result" value="{{ edu.result|default:'' }}" placeholder="Result" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
                 <input type="date" name="start_date" value="{{ edu.start_date|date:'Y-m-d' }}" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
                 <input type="date" name="end_date" value="{{ edu.end_date|date:'Y-m-d' }}" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="text" name="thesis_title" value="{{ edu.thesis_title|default:'' }}" placeholder="Thesis title (optional)" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="text" name="advisor" value="{{ edu.advisor|default:'' }}" placeholder="Advisor (optional)" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
               </div>
               <textarea name="description" rows="2" placeholder="Description" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ edu.description }}</textarea>
               <button type="submit" class="btn-primary text-xs">Save changes</button>
