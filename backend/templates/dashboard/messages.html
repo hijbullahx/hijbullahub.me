@@ -5,11 +5,38 @@
 {% block view_on_site_url %}{% url 'contact' %}{% endblock %}
 
 {% block content %}
-<!-- Site Contact Messages -->
+<!-- Folder / View Tabs -->
+<nav class="flex flex-wrap items-center gap-2 border-b border-border pb-3" aria-label="Mailbox folders">
+  <a href="{% url 'dashboard_messages' %}?tab=inbox"
+     class="px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-2 {% if active_tab == 'inbox' %}bg-accent text-accent-fg font-semibold{% else %}bg-surface border border-border text-text hover:border-accent{% endif %}">
+    <span>Site Inbox</span>
+    <span class="font-mono text-[11px] opacity-80">({{ inbox_count }})</span>
+  </a>
+
+  <a href="{% url 'dashboard_messages' %}?tab=mailbox"
+     class="px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-2 {% if active_tab == 'mailbox' %}bg-accent text-accent-fg font-semibold{% else %}bg-surface border border-border text-text hover:border-accent{% endif %}">
+    <span>Webmail Inbox (IMAP)</span>
+  </a>
+
+  <a href="{% url 'dashboard_messages' %}?tab=sent"
+     class="px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-2 {% if active_tab == 'sent' %}bg-accent text-accent-fg font-semibold{% else %}bg-surface border border-border text-text hover:border-accent{% endif %}">
+    <span>Sent</span>
+    <span class="font-mono text-[11px] opacity-80">({{ sent_count }})</span>
+  </a>
+
+  <a href="{% url 'dashboard_messages' %}?tab=compose"
+     class="px-3.5 py-2 rounded-lg text-xs font-medium transition-colors inline-flex items-center gap-2 {% if active_tab == 'compose' %}bg-accent text-accent-fg font-semibold{% else %}bg-surface border border-border text-text hover:border-accent{% endif %}">
+    <span>Compose Email</span>
+  </a>
+</nav>
+
+<!-- 1. Site Inbox (Incoming visitor contact messages) -->
+{% if active_tab == 'inbox' %}
 <section class="surface-card p-6 space-y-4">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-base font-semibold text-text">Site messages ({{ contacts|length }})</h2>
+    <h2 class="text-base font-semibold text-text">Site Inbox ({{ contacts|length }})</h2>
     <form method="GET" action="{% url 'dashboard_messages' %}" class="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="tab" value="inbox">
       <label for="msg-search" class="sr-only">Search messages</label>
       <input id="msg-search" type="search" name="q" value="{{ search_query }}" placeholder="Search name, email, subject..." class="px-3 py-1.5 text-xs rounded-lg bg-bg border border-border text-text placeholder:text-muted">
       <label class="inline-flex items-center gap-1.5 text-xs text-muted px-2">
@@ -17,7 +44,7 @@
       </label>
       <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Filter</button>
       {% if search_query or unread_only %}
-        <a href="{% url 'dashboard_messages' %}" class="btn-ghost text-xs py-1.5 px-2">Clear</a>
+        <a href="{% url 'dashboard_messages' %}?tab=inbox" class="btn-ghost text-xs py-1.5 px-2">Clear</a>
       {% endif %}
     </form>
   </div>
@@ -45,12 +72,12 @@
               <span class="text-xs font-mono text-muted">{{ c.timestamp|date:"M d, Y H:i" }}</span>
               <form action="{% url 'dashboard_toggle_contact_read' c.id %}" method="POST">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}?tab=inbox">
                 <button type="submit" class="btn-ghost text-xs py-1 px-2">{% if c.is_read %}Mark unread{% else %}Mark read{% endif %}</button>
               </form>
               <form action="{% url 'dashboard_delete_contact' c.id %}" method="POST" onsubmit="return confirm('Delete message from {{ c.name|escapejs }}?')">
                 {% csrf_token %}
-                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}?tab=inbox">
                 <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
               </form>
             </div>
@@ -66,7 +93,7 @@
             <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Reply via email</summary>
             <form action="{% url 'dashboard_reply_contact' c.id %}" method="POST" class="mt-3 space-y-3">
               {% csrf_token %}
-              <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+              <input type="hidden" name="next" value="{% url 'dashboard_messages' %}?tab=inbox">
               <input type="text" name="subject" value="Re: {{ c.subject }}" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
               <textarea name="message" rows="3" required placeholder="Write your reply..." class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text"></textarea>
               <button type="submit" class="btn-primary text-xs">Send reply</button>
@@ -76,22 +103,75 @@
       {% endfor %}
     </div>
   {% else %}
-    <p class="text-sm text-muted">No contact messages yet.</p>
+    <p class="text-sm text-muted">No incoming site messages match this filter. Check <a href="{% url 'dashboard_messages' %}?tab=mailbox" class="text-accent underline">Webmail Inbox (IMAP)</a> for direct emails sent to your address.</p>
   {% endif %}
 </section>
+{% endif %}
 
-<!-- Send Direct Email -->
+<!-- 2. Sent Messages (Direct Outbound + Replies) -->
+{% if active_tab == 'sent' %}
 <section class="surface-card p-6 space-y-4">
-  <h2 class="text-base font-semibold text-text">Send email</h2>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-text">Sent ({{ sent_messages|length }})</h2>
+    <form method="GET" action="{% url 'dashboard_messages' %}" class="flex items-center gap-2">
+      <input type="hidden" name="tab" value="sent">
+      <label for="sent-search" class="sr-only">Search sent messages</label>
+      <input id="sent-search" type="search" name="q" value="{{ search_query }}" placeholder="Search recipient or subject..." class="px-3 py-1.5 text-xs rounded-lg bg-bg border border-border text-text placeholder:text-muted">
+      <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Search</button>
+      {% if search_query %}
+        <a href="{% url 'dashboard_messages' %}?tab=sent" class="btn-ghost text-xs py-1.5 px-2">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if sent_messages %}
+    <div class="divide-y divide-border">
+      {% for s in sent_messages %}
+        <div class="py-4 space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-text">
+                To: {{ s.name }}
+                <span class="font-mono text-xs font-normal text-muted">&lt;{{ s.email }}&gt;</span>
+              </p>
+              <p class="text-xs font-mono text-accent mt-0.5">{{ s.subject }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono text-muted">{{ s.replied_at|default:s.timestamp|date:"M d, Y H:i" }}</span>
+              <form action="{% url 'dashboard_delete_contact' s.id %}" method="POST" onsubmit="return confirm('Delete sent record to {{ s.name|escapejs }}?')">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}?tab=sent">
+                <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+              </form>
+            </div>
+          </div>
+
+          <p class="text-sm text-muted whitespace-pre-line">{{ s.message }}</p>
+          {% if s.admin_reply %}
+            <p class="text-xs text-muted border-l-2 border-accent pl-3">{{ s.admin_reply }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No sent messages yet. Use <a href="{% url 'dashboard_messages' %}?tab=compose" class="text-accent underline">Compose Email</a> to send an email.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<!-- 3. Compose / Send Direct Email -->
+{% if active_tab == 'compose' %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Compose email</h2>
   <form action="{% url 'dashboard_send_direct_mail' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
     {% csrf_token %}
-    <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+    <input type="hidden" name="next" value="{% url 'dashboard_messages' %}?tab=sent">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       {% include "components/form_field.html" with id="dm_to" name="to_email" label="Recipient email" type="email" required=True placeholder="recipient@example.com" %}
       {% include "components/form_field.html" with id="dm_name" name="recipient_name" label="Recipient name (optional)" type="text" placeholder="Name" %}
     </div>
     {% include "components/form_field.html" with id="dm_subject" name="subject" label="Subject" type="text" required=True placeholder="Email subject" %}
-    {% include "components/form_field.html" with id="dm_message" name="message" label="Message" type="textarea" rows="4" required=True placeholder="Write your message..." %}
+    {% include "components/form_field.html" with id="dm_message" name="message" label="Message" type="textarea" rows="5" required=True placeholder="Write your message..." %}
     <div>
       <label for="dm_attachments" class="block text-sm font-medium text-text mb-1">Attachments (optional, max 25 MB total)</label>
       <input id="dm_attachments" type="file" name="attachments" multiple class="text-xs text-muted">
@@ -99,18 +179,19 @@
     <button type="submit" class="btn-primary text-xs">Send email</button>
   </form>
 </section>
+{% endif %}
 
-<!-- IMAP Mailbox (Sandboxed HTML Iframe per P0-2) -->
-<section class="surface-card p-6 space-y-4">
+<!-- 4. Webmail Inbox (IMAP — Sandboxed HTML Iframe per P0-2) -->
+<section id="imap-mailbox-section" data-autoload="{% if active_tab == 'mailbox' %}true{% else %}false{% endif %}" class="surface-card p-6 space-y-4 {% if active_tab != 'mailbox' %}hidden{% endif %}">
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-base font-semibold text-text">Mailbox (IMAP)</h2>
+    <h2 class="text-base font-semibold text-text">Webmail Inbox (IMAP)</h2>
     <div class="flex items-center gap-2">
       <input type="search" id="inbox-search-input" placeholder="Search sender or subject..." class="px-3 py-1.5 text-xs rounded-lg bg-bg border border-border text-text">
-      <button type="button" id="inbox-refresh-btn" class="btn-secondary text-xs py-1.5 px-3">Load mailbox</button>
+      <button type="button" id="inbox-refresh-btn" class="btn-secondary text-xs py-1.5 px-3">Refresh inbox</button>
     </div>
   </div>
 
-  <p id="inbox-status" class="text-xs text-muted">Click "Load mailbox" to fetch recent emails via IMAP.</p>
+  <p id="inbox-status" class="text-xs text-muted">Click "Refresh inbox" to fetch recent emails via IMAP.</p>
   <div id="inbox-list" class="divide-y divide-border"></div>
 
   <div id="inbox-detail-panel" class="hidden pt-4 border-t border-border space-y-3">
@@ -131,6 +212,7 @@
 {% block extra_js %}
 <script>
   (function() {
+    var section = document.getElementById('imap-mailbox-section');
     var refreshBtn = document.getElementById('inbox-refresh-btn');
     var searchInput = document.getElementById('inbox-search-input');
     var statusEl = document.getElementById('inbox-status');
@@ -146,7 +228,7 @@
 
     function loadInbox() {
       var q = searchInput ? searchInput.value.trim() : '';
-      statusEl.textContent = 'Loading messages...';
+      statusEl.textContent = 'Loading messages from IMAP server...';
       fetch('/dashboard/inbox/?limit=25&q=' + encodeURIComponent(q))
         .then(function(r) { return r.json(); })
         .then(function(data) {
@@ -156,6 +238,13 @@
           }
           statusEl.textContent = 'Showing ' + data.messages.length + ' of ' + data.total + ' messages in ' + data.mailbox;
           listEl.innerHTML = '';
+          if (!data.messages.length) {
+            var empty = document.createElement('p');
+            empty.className = 'py-4 text-sm text-muted';
+            empty.textContent = 'No messages found in INBOX.';
+            listEl.appendChild(empty);
+            return;
+          }
           data.messages.forEach(function(m) {
             var btn = document.createElement('button');
             btn.type = 'button';
@@ -230,6 +319,14 @@
     }
 
     if (refreshBtn) refreshBtn.addEventListener('click', loadInbox);
+    if (searchInput) {
+      searchInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); loadInbox(); }
+      });
+    }
+    if (section && section.getAttribute('data-autoload') === 'true') {
+      loadInbox();
+    }
   })();
 </script>
 {% endblock %}

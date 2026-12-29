@@ -222,21 +222,43 @@ def dashboard_messages_view(request):
 
     q = (request.GET.get("q") or "").strip()
     unread_only = request.GET.get("unread") == "1"
+    active_tab = (request.GET.get("tab") or "inbox").strip().lower()
+    if active_tab not in ("inbox", "sent", "mailbox", "compose"):
+        active_tab = "inbox"
 
-    contacts_qs = Contact.objects.all().order_by("-timestamp")
+    base_inbox = Contact.objects.exclude(subject__startswith="[Outbound]").order_by("-timestamp")
+    base_sent = Contact.objects.filter(
+        Q(subject__startswith="[Outbound]") | ~Q(admin_reply="")
+    ).order_by("-replied_at", "-timestamp")
+
+    inbox_qs = base_inbox
     if unread_only:
-        contacts_qs = contacts_qs.filter(is_read=False)
+        inbox_qs = inbox_qs.filter(is_read=False)
     if q:
-        contacts_qs = contacts_qs.filter(
+        inbox_qs = inbox_qs.filter(
             Q(name__icontains=q)
             | Q(email__icontains=q)
             | Q(subject__icontains=q)
             | Q(message__icontains=q)
         )
 
+    sent_qs = base_sent
+    if q:
+        sent_qs = sent_qs.filter(
+            Q(name__icontains=q)
+            | Q(email__icontains=q)
+            | Q(subject__icontains=q)
+            | Q(message__icontains=q)
+            | Q(admin_reply__icontains=q)
+        )
+
     context = {
         **_dash_base_context("messages"),
-        "contacts": contacts_qs,
+        "active_tab": active_tab,
+        "contacts": inbox_qs,
+        "sent_messages": sent_qs,
+        "inbox_count": base_inbox.count(),
+        "sent_count": base_sent.count(),
         "hire_requests": HireRequest.objects.all().order_by("-created_at"),
         "search_query": q,
         "unread_only": unread_only,

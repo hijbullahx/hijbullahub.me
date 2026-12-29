@@ -2694,6 +2694,16 @@ class R2_4SecurityHeadersAndDashboardUxTests(TestCase):
         c1.refresh_from_db()
         self.assertTrue(c1.is_read)
 
+        # Outbound messages are separated into the Sent tab, not mixed into Site Inbox
+        Contact.objects.create(name="Out Recip", email="out@example.com", subject="[Outbound] Hello", message="Sent body", is_read=True)
+        res_inbox = http.get(reverse("dashboard_messages") + "?tab=inbox")
+        self.assertContains(res_inbox, "Prof. Alice")
+        self.assertNotContains(res_inbox, "[Outbound] Hello")
+        res_sent = http.get(reverse("dashboard_messages") + "?tab=sent")
+        self.assertContains(res_sent, "[Outbound] Hello")
+        res_imap = http.get(reverse("dashboard_messages") + "?tab=mailbox")
+        self.assertContains(res_imap, 'data-autoload="true"')
+
 
 
 
