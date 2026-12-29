@@ -383,3 +383,41 @@ Professors and scholarship reviewers decide whether to read further in the first
 4. **R2-4 — Security Headers, Dead-Route Cleanup & Dashboard UX (`P7-2`–`P7-4`):** Add `Permissions-Policy` & `Content-Security-Policy` headers, remove inline `onclick` in `base.html`, retire obsolete legacy POST endpoints, add message search/mark-read in `/dashboard/messages/`, and drag-reorder for Research & Experiments.
 5. **R2-5 — Final Content Entry (§7) & Cross-Viewport Review:** Populate real production content in `/dashboard/` and verify light/dark + print layout at `360px`, `768px`, and `1280px`.
 
+---
+
+## 11. Round 3 — Visual Craft Elevation & Live-Site Polish
+
+Reviewing the live deployed site (`https://hijbullah.me/`) showed that while it is fast and clean, it currently reads slightly **too flat / wireframe-like** — uniform white bands with identical borders, missing footer social links, a 3-of-4 highlights gap, sparse 4-row skills list, and raw truncated DB descriptions. Round 3 aims for **quiet, modern, high-craft professionalism** (classy, warm, updated, zero cinematic effects, zero AI gimmicks).
+
+### 11.1 Elevated Visual Design System (Warm, Refined, High-Craft)
+
+1. **Warmer, richer neutral palette (zero clinical/wireframe feel):**
+   - **Light mode:** Warm editorial off-white canvas (`--bg: #FAFAF9`), crisp pure-white elevated cards (`--surface: #FFFFFF`), refined stone borders (`--border: #E7E5E4`), deep ink (`--text: #111827`), warm slate muted (`--muted: #52525B`), signature deep teal (`--accent: #0F766E`).
+   - **Dark mode:** Deep obsidian-slate canvas (`--bg: #0B0D10`), elevated graphite cards (`--surface: #12161C`), crisp hairline borders (`--border: #222831`), soft off-white ink (`--text: #F1F5F9`), muted steel (`--muted: #94A3B8`), refined teal (`--accent: #2DD4BF`).
+2. **Subtle frosted sticky header (`bg-bg/85 backdrop-blur-md`):**
+   - Clean, purposeful navigation: **`Projects · Research · CV · Contact`** (no redundant `About` anchor; right-side button is `"Download PDF"` pointing to `/cv/download/` only when a CV PDF is uploaded).
+3. **Hero with poise & balance:**
+   - Quiet availability/location hairline row at the top (no pulsing dot), Title Case `Source Serif 4` display name (never ALL CAPS), unified role title + research focus, refined portrait (`rounded-2xl`, `ring-1 ring-border shadow-md`, `object-cover object-top`), single primary CTA (`View projects`) + secondary (`Curriculum Vitae` / `Contact`), and consistent social links.
+4. **High-craft cards & sections:**
+   - **Highlights strip:** Dynamic columns matching item count (`md:grid-cols-2` / `3` / `4`) with subtle `md:divide-x` hairline dividers and `tabular-nums`.
+   - **Project cards:** Subtle hover elevation (`hover:-translate-y-0.5 hover:shadow-md`), gentle image scale on hover (`group-hover:scale-[1.02]`), clean status badge, complete-sentence `clean_summary`, tech tags, and crisp action row (`Live ↗` · `GitHub` · `Read more →`).
+   - **Publication items:** Classic academic styling with quiet `border-l-2 border-accent pl-5`, serif title, bold owner name, venue/year pill, and action bar (`DOI` · `Paper` · `PDF` · `BibTeX` · `Abstract`).
+   - **Skills section:** Balanced **2-column card grid** of categories with clean neutral pills (looks substantial whether 4 skills or 30 skills exist).
+   - **Timeline:** Smart heading (`Education` when no experience exists yet) with prominent CGPA, thesis title, and advisor.
+   - **Experiments table:** Auto-hide empty `Dataset` column and show 1-line `details` fallback when numeric metrics are absent.
+   - **Footer:** Unified `global_social_links` (GitHub, LinkedIn, Scholar, ORCID, Email), clean site nav links, copyright, and privacy note.
+
+### 11.2 Live Production Data Checklist (Owner Action in `/dashboard/` After Deploying R3)
+
+1. `/dashboard/profile/`: Fix `Hero.name` from ALL CAPS `"MD TAHER BIN OMAR HIJBULLAH"` to `"Md. Taher Bin Omar Hijbullah"`, add `research_interests`, Scholar/ORCID URLs, upload CV PDF, and make `About → Currently` 2–3 short bullet lines.
+2. `/dashboard/research/`: Add `venue` (`IEEE PECCII`), `year` (`2026`), `doi` (`10.1109/PECCII70991.2026.11662010`), and `publication_type` (`Conference paper`) to QuickTap; add the ICEFronT 2026 paper (`Presented`).
+3. `/dashboard/projects/`: Add `tech_stack` tags (activates `/projects/` tag filter chips), `Role`, `Year`, 1-line `Outcome`, and clean 1–2 sentence `short_description`s.
+4. `/dashboard/skills/`: Add your full real skills list (currently only 4 entries).
+5. `/dashboard/experience/`: Add CGPA, thesis title, and advisor to IUBAT BSc CSE (plus any real experience).
+6. `/dashboard/appearance/`: Reset Header Navigation to defaults (`Projects · Research · CV · Contact`) after R3 deploys.
+
+### 11.3 Round 3 Build Order (2 Focused Commits — Step-by-Step with Owner Approval)
+
+- **R3-1 — Live Production Bug Fixes (`P9-1`–`P9-7`):** Unified `global_social_links` across Hero/Footer/`/cv/`/`/contact/`, fix duplicate `/contact/` sentence, dynamic Highlights columns, `Project.clean_summary`, smart Experiments table, smart Timeline heading, updated default nav (`Projects · Research · CV · Contact`), and Title-Case fallback for ALL-CAPS `Hero.name`.
+- **R3-2 — Classy Visual Craft Elevation (§11.1):** Warm editorial palette (`#FAFAF9` + `#FFFFFF` / `#0B0D10` + `#12161C`), frosted sticky header, refined Hero & portrait framing, elevated project cards with subtle lift & hover zoom, academic left-accent publications, 2-column pill Skills grid, and polished Footer.
+
