@@ -629,7 +629,7 @@ def send_monthly_analytics_report_email(to_email: str = None) -> bool:
         <td width="48%" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; vertical-align: top;">
           <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #64748b; letter-spacing: 0.5px;">Peak Traffic Day</div>
           <div style="font-size: 18px; font-weight: 800; color: #0f172a; margin-top: 4px;">{peak_day_str}</div>
-          <div style="font-size: 11px; color: #059669; font-weight: 600; margin-top: 2px;">{peak_count} clicks on peak day</div>
+          <div style="font-size: 11px; color: #059669; font-weight: 600; margin-top: 2px;">{peak_count} page views on peak day</div>
         </td>
       </tr>
       <tr><td colspan="3" height="12"></td></tr>
@@ -668,20 +668,20 @@ def send_monthly_analytics_report_email(to_email: str = None) -> bool:
     </table>
     """
 
-    subject = f"[Monthly Telemetry Report] HijbullahHub Portfolio Analytics - {month_name}"
+    subject = f"[Monthly Analytics Report] Portfolio Page Views - {month_name}"
     html = _wrap_html_email(
-        badge_text=f"Monthly Telemetry &bull; {month_name}",
-        heading="Executive Portfolio Monthly Report",
-        lead_text=f"Here is your automated monthly performance summary for <strong>hijbullah.me</strong> compiled directly from live database traffic for the past 30 days.",
+        badge_text=f"Monthly Analytics &bull; {month_name}",
+        heading="Portfolio Monthly Analytics Report",
+        lead_text=f"Here is your automated monthly summary for <strong>hijbullah.me</strong> compiled from anonymous page views over the past 30 days.",
         content_card_html=card_html,
-        cta_text="Access Studio Control Center →",
+        cta_text="Open Dashboard →",
         cta_url="https://hijbullah.me/dashboard/"
     )
 
     plain = (
-        f"HijbullahHub Portfolio Monthly Analytics Report - {month_name}\n\n"
-        f"30-Day Visits: {monthly_visits} (All-Time: {total_visits})\n"
-        f"Peak Traffic Day: {peak_day_str} ({peak_count} clicks)\n"
+        f"Portfolio Monthly Analytics Report - {month_name}\n\n"
+        f"30-Day Page Views: {monthly_visits} (All-Time: {total_visits})\n"
+        f"Peak Traffic Day: {peak_day_str} ({peak_count} page views)\n"
         f"Top Origin Location: {top_loc_name}\n"
         f"New Contacts: {monthly_contacts}\n"
         f"New Hire Proposals: {monthly_hires}\n"

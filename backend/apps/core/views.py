@@ -1,5 +1,8 @@
+import hashlib
 import io
+import ipaddress
 import os
+import re
 from collections import Counter
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
@@ -13,7 +16,7 @@ import datetime
 from PIL import Image, ImageDraw
 
 from .models import PageVisit
-from .throttle import is_rate_limited
+from .throttle import get_request_ip, is_rate_limited
 from apps.hero.models import Hero
 
 
@@ -106,54 +109,60 @@ def robots_txt_view(request):
     return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")
 
 
-import urllib.request
-import json
 from django.core.cache import cache
 
+_BOT_UA_RE = re.compile(
+    r"(?:bot|crawl|spider|preview|slurp|mediapartners|headlesschrome|lighthouse)",
+    re.IGNORECASE,
+)
 
-def get_client_ip(request):
-    """Extract client IP from proxy/Cloudflare headers or remote address."""
-    x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-    if x_forwarded_for:
-        ip = x_forwarded_for.split(",")[0].strip()
-    else:
-        ip = request.META.get("REMOTE_ADDR", "")
-    return ip
+
+def get_client_ip(request) -> str:
+    """Extract client IP safely via CF-Connecting-IP, right-most proxy XFF, or REMOTE_ADDR."""
+    ip = get_request_ip(request)
+    return "" if ip == "unknown" else ip
+
+
+def is_private_ip(ip: str) -> bool:
+    """Returns True for loopback, private LAN (RFC1918 / RFC4193), link-local, or empty IPs."""
+    if not ip:
+        return True
+    try:
+        addr = ipaddress.ip_address(ip.strip())
+    except ValueError:
+        return True
+    return bool(addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved)
+
+
+def hash_visitor_ip(ip: str, for_date=None) -> str:
+    """
+    Produces a non-reversible 16-char daily-salted SHA-256 visitor hash (Phase 3 privacy).
+    Raw visitor IPs are never persisted to the database.
+    """
+    cleaned = (ip or "").strip()
+    if not cleaned:
+        return ""
+    day = for_date or timezone.localdate()
+    daily_salt = f"{settings.SECRET_KEY}:{day.isoformat()}"
+    return hashlib.sha256(f"{cleaned}|{daily_salt}".encode("utf-8")).hexdigest()[:16]
+
+
+def is_bot_user_agent(user_agent: str) -> bool:
+    return bool(_BOT_UA_RE.search(user_agent or ""))
 
 
 def resolve_ip_location(ip, request=None):
     """
-    Zero-prompt, privacy-preserving location resolution.
-    Never prompts or requests browser GPS permissions.
+    Zero-blocking, privacy-preserving country resolution (P2-4).
+    Uses Cloudflare's CF-IPCountry header (0 ms, no outbound HTTP calls).
     """
-    if not ip or ip in ("127.0.0.1", "::1", "localhost") or ip.startswith(("192.168.", "10.", "172.16.", "172.31.")):
-        return "Local / Direct", "Local"
+    if is_private_ip(ip):
+        return "Local / Direct", ""
 
-    # 1. Cloudflare country header (instant 0ms lookup on cPanel / Cloudflare deployments)
     if request:
-        cf_country = request.META.get("HTTP_CF_IPCOUNTRY")
-        if cf_country and cf_country != "XX":
+        cf_country = (request.META.get("HTTP_CF_IPCOUNTRY") or "").strip().upper()
+        if cf_country and cf_country not in ("XX", "T1"):
             return cf_country, ""
-
-    # 2. In-memory cache lookup
-    cache_key = f"geoip_{ip}"
-    cached = cache.get(cache_key)
-    if cached:
-        return cached.get("country", "Unknown"), cached.get("city", "")
-
-    # 3. Fast non-intrusive server-side lookup with 1.2s timeout
-    try:
-        url = f"http://ip-api.com/json/{ip}?fields=status,country,city"
-        req = urllib.request.Request(url, headers={"User-Agent": "HijbullahHub-Analytics/1.0"})
-        with urllib.request.urlopen(req, timeout=1.2) as response:
-            data = json.loads(response.read().decode("utf-8"))
-            if data.get("status") == "success":
-                country = data.get("country", "Unknown")
-                city = data.get("city", "")
-                cache.set(cache_key, {"country": country, "city": city}, timeout=86400 * 7)
-                return country, city
-    except Exception:
-        pass
 
     return "Unknown", ""
 
@@ -185,8 +194,15 @@ def _sanitize_analytic_string(val, max_len=100) -> str:
 def record_visit(request):
     """
     Public endpoint — called silently in background on page load.
-    Zero-crash resilience: never fails with 500 error on unicode/database issues.
+    Privacy & accuracy rules (Phase 3 + P2-4):
+    - Ignores bots/crawlers/link-previews via User-Agent check
+    - Never stores raw IPs: stores daily-salted sha256(ip + daily_salt)[:16]
+    - Deduplicates repeat views of the same page by the same visitor within 30 minutes
+    - Never makes blocking outbound GeoIP HTTP calls
     """
+    if is_bot_user_agent(request.META.get("HTTP_USER_AGENT", "")):
+        return Response({"ok": True}, status=200)
+
     if is_rate_limited(request, "record_visit", limit=60, window_seconds=60):
         return Response({"ok": True}, status=200)
 
@@ -194,6 +210,14 @@ def record_visit(request):
         page = _sanitize_analytic_string(request.data.get("page", "home"), 80) or "home"
         referrer = _sanitize_analytic_string(request.data.get("referrer", ""), 255)
         ip = get_client_ip(request)
+        visitor_hash = hash_visitor_ip(ip)
+
+        # Deduplicate same visitor + same page within 30 minutes (1800 s)
+        if visitor_hash:
+            dedup_key = f"visit_dedup:{visitor_hash}:{hashlib.sha256(page.encode('utf-8')).hexdigest()[:16]}"
+            if not cache.add(dedup_key, 1, timeout=1800):
+                return Response({"ok": True}, status=200)
+
         country, city = resolve_ip_location(ip, request)
 
         clean_country = _sanitize_analytic_string(country, 100) or "Unknown"
@@ -203,9 +227,9 @@ def record_visit(request):
             PageVisit.objects.create(
                 page=page,
                 referrer=referrer,
-                ip_address=ip[:45],
+                ip_address=visitor_hash,
                 country=clean_country,
-                city=clean_city
+                city=clean_city,
             )
         except Exception as db_err:
             logger.warning("Retrying PageVisit with strict ASCII fallback: %s", db_err)
@@ -217,9 +241,9 @@ def record_visit(request):
             PageVisit.objects.create(
                 page=safe_page[:80],
                 referrer=safe_referrer[:255],
-                ip_address=ip[:45],
+                ip_address=visitor_hash,
                 country=safe_country[:100],
-                city=safe_city[:100]
+                city=safe_city[:100],
             )
     except Exception as e:
         logger.warning("Failed to record visit analytics: %s", e)
@@ -230,7 +254,7 @@ def record_visit(request):
 @api_view(["GET"])
 @permission_classes([IsAdminUser])
 def analytics_summary(request):
-    """Admin-only — aggregated visit statistics (MySQL timezone-table safe)."""
+    """Admin-only — aggregated page views and unique visitors (MySQL timezone-table safe)."""
     now = timezone.localtime(timezone.now())
     today = now.date()
     start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -243,6 +267,7 @@ def analytics_summary(request):
 
     qs_30 = PageVisit.objects.filter(timestamp__gte=start_30)
     qs_7 = PageVisit.objects.filter(timestamp__gte=start_7)
+    unique_visitors_30d = qs_30.exclude(ip_address="").values("ip_address").distinct().count()
 
     # Aggregate daily and hourly counts in Python using localtime()
     daily_counts = Counter()
@@ -272,11 +297,12 @@ def analytics_summary(request):
     hourly_full = [{"hour": f"{h:02d}:00", "visits": hourly_counts.get(h, 0)} for h in range(24)]
 
     return Response({
-        "total":          PageVisit.objects.count(),
-        "today":          PageVisit.objects.filter(timestamp__gte=start_of_today, timestamp__lt=start_of_tomorrow).count(),
-        "last_7_days":    qs_7.count(),
-        "last_30_days":   qs_30.count(),
-        "daily_30":       daily_full,
-        "hourly_today":   hourly_full,
-        "top_pages":      list(top_pages),
+        "total":                PageVisit.objects.count(),
+        "today":                PageVisit.objects.filter(timestamp__gte=start_of_today, timestamp__lt=start_of_tomorrow).count(),
+        "last_7_days":          qs_7.count(),
+        "last_30_days":         qs_30.count(),
+        "unique_visitors_30d":  unique_visitors_30d,
+        "daily_30":             daily_full,
+        "hourly_today":         hourly_full,
+        "top_pages":            list(top_pages),
     })

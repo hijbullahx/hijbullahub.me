@@ -1208,7 +1208,7 @@ class P121AndP122DashboardCrudAndTimezoneRegressionTests(TestCase):
         res = self.http.get(reverse("dashboard"))
         self.assertEqual(res.status_code, 200)
         analytics = res.context["analytics"]
-        self.assertEqual(analytics["today_clicks"], 1)
+        self.assertEqual(analytics["today_page_views"], 1)
         self.assertEqual(analytics["peak_day_count"], 1)
         self.assertEqual(len(analytics["daily_trend"]), 14)
 
@@ -2125,6 +2125,121 @@ class R8SeoSharingAccessibilityAndStaticManifestRegressionTests(TestCase):
         self.assertLess(len(js_text.encode("utf-8")), 15 * 1024)
         self.assertNotIn("innerHTML", js_text)
         self.assertIn("closeMobileMenu(true)", js_text)
+
+
+class P3AnalyticsPrivacyAndAccuracyRegressionTests(TestCase):
+    """Phase 3 & P2-4: Spoof-proof IP extraction, is_private, daily-salted IP hash, bot filter, 30-min dedup, no ip-api.com."""
+
+    def setUp(self):
+        cache.clear()
+        self.api = APIClient()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_safe_ip_extraction_ignores_spoofed_left_xff_and_prefers_cf_connecting_ip(self):
+        from django.test import RequestFactory
+        from apps.core.views import get_client_ip, is_private_ip
+
+        rf = RequestFactory()
+
+        # Left-most XFF is spoofed by visitor; right-most is added by reverse proxy
+        req_xff = rf.post(
+            "/api/analytics/visit/",
+            HTTP_X_FORWARDED_FOR="8.8.8.8, 203.0.113.42",
+            REMOTE_ADDR="127.0.0.1",
+        )
+        self.assertEqual(get_client_ip(req_xff), "203.0.113.42")
+
+        # CF-Connecting-IP wins when present
+        req_cf = rf.post(
+            "/api/analytics/visit/",
+            HTTP_CF_CONNECTING_IP="198.51.100.7",
+            HTTP_X_FORWARDED_FOR="8.8.8.8, 203.0.113.42",
+            REMOTE_ADDR="127.0.0.1",
+        )
+        self.assertEqual(get_client_ip(req_cf), "198.51.100.7")
+
+        # Full RFC1918 private check including 172.20.x.x (previously missed)
+        for priv in ("127.0.0.1", "::1", "10.0.0.5", "172.16.0.1", "172.20.4.9", "192.168.1.25"):
+            self.assertTrue(is_private_ip(priv), f"Expected {priv} to be private")
+        self.assertFalse(is_private_ip("93.184.216.34"))
+
+    def test_record_visit_hashes_ip_filters_bots_deduplicates_30m_and_uses_cf_country(self):
+        import datetime as _dt
+        from apps.core.models import PageVisit
+        from apps.core.views import hash_visitor_ip
+
+        raw_ip = "93.184.216.34"
+
+        # 1. Bots are ignored completely
+        for bot_ua in (
+            "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+            "SomeWebCrawler/1.0",
+            "Baiduspider/2.0",
+            "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots) preview",
+        ):
+            res = self.api.post(
+                "/api/analytics/visit/",
+                {"page": "home"},
+                format="json",
+                HTTP_USER_AGENT=bot_ua,
+                HTTP_CF_CONNECTING_IP=raw_ip,
+            )
+            self.assertEqual(res.status_code, 200)
+        self.assertEqual(PageVisit.objects.count(), 0)
+
+        # 2. Normal visitor recorded with daily-salted 16-char hash (never raw IP) + CF-IPCountry
+        human_ua = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36"
+        res1 = self.api.post(
+            "/api/analytics/visit/",
+            {"page": "home"},
+            format="json",
+            HTTP_USER_AGENT=human_ua,
+            HTTP_CF_CONNECTING_IP=raw_ip,
+            HTTP_CF_IPCOUNTRY="BD",
+        )
+        self.assertEqual(res1.status_code, 200)
+        self.assertEqual(PageVisit.objects.count(), 1)
+
+        visit = PageVisit.objects.first()
+        self.assertNotEqual(visit.ip_address, raw_ip)
+        self.assertEqual(len(visit.ip_address), 16)
+        self.assertEqual(visit.ip_address, hash_visitor_ip(raw_ip))
+        self.assertEqual(visit.country, "BD")
+
+        # Daily salt rotates across dates
+        h_day1 = hash_visitor_ip(raw_ip, for_date=_dt.date(2026, 12, 29))
+        h_day2 = hash_visitor_ip(raw_ip, for_date=_dt.date(2026, 12, 30))
+        self.assertNotEqual(h_day1, h_day2)
+
+        # 3. Reloading same page within 30 minutes is deduplicated
+        self.api.post(
+            "/api/analytics/visit/",
+            {"page": "home"},
+            format="json",
+            HTTP_USER_AGENT=human_ua,
+            HTTP_CF_CONNECTING_IP=raw_ip,
+        )
+        self.assertEqual(PageVisit.objects.count(), 1)
+
+        # 4. Navigating to a different page records a new page view
+        self.api.post(
+            "/api/analytics/visit/",
+            {"page": "projects"},
+            format="json",
+            HTTP_USER_AGENT=human_ua,
+            HTTP_CF_CONNECTING_IP=raw_ip,
+        )
+        self.assertEqual(PageVisit.objects.count(), 2)
+
+        # 5. Blocking ip-api.com call is gone (P2-4) & plain wording in dashboard
+        views_src = (Path(settings.BASE_DIR) / "apps" / "core" / "views.py").read_text(encoding="utf-8")
+        self.assertNotIn("ip-api.com", views_src)
+        dash_src = (Path(settings.BASE_DIR) / "apps" / "core" / "dashboard_views.py").read_text(encoding="utf-8")
+        self.assertNotIn("telemetry", dash_src.lower())
+        self.assertNotIn("total_clicks", dash_src)
+
 
 
 

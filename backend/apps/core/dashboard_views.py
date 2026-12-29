@@ -135,7 +135,7 @@ def dashboard_send_monthly_report_view(request):
         from apps.core.email_utils import send_monthly_analytics_report_email
         success = send_monthly_analytics_report_email()
         if success:
-            return JsonResponse({"status": "success", "message": "Monthly telemetry report dispatched to info@hijbullah.me successfully!"})
+            return JsonResponse({"status": "success", "message": f"Monthly analytics report dispatched to {get_contact_email()}."})
         else:
             return JsonResponse({"status": "error", "message": "Failed to dispatch email. Please verify SMTP host and credentials."}, status=500)
     except Exception as e:
@@ -152,8 +152,8 @@ def dashboard_view(request):
     start_of_tomorrow = start_of_today + datetime.timedelta(days=1)
     start_30 = start_of_today - datetime.timedelta(days=29)
 
-    total_clicks = PageVisit.objects.count()
-    today_clicks = PageVisit.objects.filter(
+    total_page_views = PageVisit.objects.count()
+    today_page_views = PageVisit.objects.filter(
         timestamp__gte=start_of_today,
         timestamp__lt=start_of_tomorrow,
     ).count()
@@ -200,8 +200,8 @@ def dashboard_view(request):
         "research_count": Research.objects.count(),
         "ai_count": AILab.objects.count(),
         "analytics": {
-            "total_clicks": total_clicks,
-            "today_clicks": today_clicks,
+            "total_page_views": total_page_views,
+            "today_page_views": today_page_views,
             "last_30_days": last_30_days,
             "unique_visitors_30d": unique_visitors_30d,
             "peak_day_formatted": peak_day_formatted,

@@ -15,7 +15,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         recipient = options.get("email")
-        self.stdout.write(self.style.NOTICE("Compiling real monthly analytics telemetry..."))
+        self.stdout.write(self.style.NOTICE("Compiling monthly analytics report..."))
         success = send_monthly_analytics_report_email(to_email=recipient)
         if success:
             self.stdout.write(self.style.SUCCESS(f"Successfully dispatched monthly analytics report to {recipient or 'admin'}."))

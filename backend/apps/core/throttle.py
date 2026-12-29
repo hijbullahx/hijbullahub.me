@@ -1,13 +1,42 @@
 import hashlib
+import ipaddress
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
 
+def _parse_valid_ip(candidate: str) -> str:
+    raw = (candidate or "").strip()
+    if not raw:
+        return ""
+    try:
+        return str(ipaddress.ip_address(raw))
+    except ValueError:
+        return ""
+
+
 def get_request_ip(request) -> str:
+    """
+    Extract client IP safely without trusting spoofable left-most X-Forwarded-For entries:
+    1. Cloudflare's verified CF-Connecting-IP header (if present & valid IP)
+    2. Right-most valid IP in X-Forwarded-For (added by the edge reverse proxy)
+    3. Direct REMOTE_ADDR
+    """
+    cf_ip = _parse_valid_ip(request.META.get("HTTP_CF_CONNECTING_IP", ""))
+    if cf_ip:
+        return cf_ip
+
     xff = request.META.get("HTTP_X_FORWARDED_FOR", "")
     if xff:
-        return xff.split(",")[0].strip() or "unknown"
+        parts = [part.strip() for part in xff.split(",") if part.strip()]
+        for part in reversed(parts):
+            parsed = _parse_valid_ip(part)
+            if parsed:
+                return parsed
+
+    remote = _parse_valid_ip(request.META.get("REMOTE_ADDR", ""))
+    if remote:
+        return remote
     return (request.META.get("REMOTE_ADDR") or "unknown").strip()
 
 
