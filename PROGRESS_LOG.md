@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 109 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 111 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -57,6 +57,7 @@ Test status: 109 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Step 2b — Customization Layer (§6A)` | 2026-12-29 | ✅ Done | Created single-source `apps/core/defaults.py`, WCAG AA contrast validator & accent token resolver (`apps/core/colors.py`), models `SiteText`, `PageContent`, `HomeSection`, `NavItem`, `Highlight`, `InquiryType`, `EmailTemplate` + `SiteSetting` brand/appearance/email fields, `{% site_text %}` tag with runtime fallback, idempotent `manage.py seed_site_content` + data migration `core/0004`, cached `get_site_content_bundle()` with instant `post_save`/`post_delete` signal invalidation, and wired `base.html` to editable nav/brand/theme/accent/footer. |
 | `Step 3 — Home Page (§5.1)` | 2026-12-29 | ✅ Done | Rewrote `home_view` and `home.html` against §6A customization models: dynamic `HomeSection` order/visibility/headings, auto-hiding empty list sections, two-column hero with explicit-size LCP photo preload & no typing/pulsing gimmicks, DB-computed Highlights strip without `"+"`, About + Currently bullets, Selected projects (`card_project.html`), Research citations (`publication_item.html` with XSS-safe bold owner name), grouped text Skills without level bars, unified newest-first Experience & Education timeline (`timeline_item.html`), approved-only Testimonials, and Contact CTA. |
 | `Step 4 — Projects List & Detail (§5.2)` | 2026-12-29 | ✅ Done | Added `/projects/<slug>/` (`project_detail_view` + `project_detail.html`) with role/year/status/tags, Live/Code/Demo buttons, auto-hiding Problem/What I built/Architecture/Outcome blocks, screenshot gallery, Next project link, per-page OG tags, and JSON-LD `SoftwareSourceCode`/`CreativeWork`; rewrote `/projects/` with exact count, filter chips, live search, uniform `card_project.html` cards, and removed all inline & acquisition modals. |
+| `Step 5 — Research & Experiments (§5.3)` | 2026-12-29 | ✅ Done | Rewrote `/research/` with academic citation publications (bold owner name in true author order, data-driven badges, DOI/PDF links, native `<details>` abstracts, `ScholarlyArticle` JSON-LD), Presented/Ongoing section, and merged compact `#experiments` table with `floatformat:1` metrics; added 301 permanent redirect `/ai-ml/` → `/research/#experiments`, removed `ai_lab.html` and all contribution/collaboration modals. |
 
 ---
 
@@ -84,5 +85,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), and Step 4 (Projects List & Detail §5.2).
-- **Next step (awaiting owner confirmation):** Redesign **Step 5 — Research Page & Experiments Merge (`REDESIGN_PLAN.md` §5.3)** — rewrite `/research/` with academic citation publications (bold owner name, data-driven badges, DOI/PDF links, native `<details>` abstracts), Presented/Under Review/Ongoing section, compact Experiments table (`#experiments`) with 0–100 `floatformat:1` metrics, 301 redirect `/ai-ml/` → `/research/#experiments`, and remove contribution/collaboration modals.
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), and Step 5 (Research & Experiments §5.3).
+- **Next step (awaiting owner confirmation):** Redesign **Step 6 — Contact Page (`REDESIGN_PLAN.md` §5.4)** — rewrite `/contact/` with direct channels (copyable email, social links, phone only if active) + a single unified form (Name, Email, editable `InquiryType`, Subject, Message, optional plain-text Budget & Timeline shown only when `show_budget_fields=True`, honeypot, inline success state on same page), save into `Contact` with `inquiry_type`/`budget`/`timeline`, send HTML-escaped auto-reply from `EmailTemplate`, and remove the separate Hire drawer.

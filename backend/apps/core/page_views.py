@@ -311,23 +311,49 @@ def project_detail_view(request, slug):
     return render(request, "project_detail.html", context)
 
 
-def ai_lab_view(request):
-    experiments = AILab.objects.all().order_by("-created_at")
-    context = {
-        "experiments": experiments,
-        "models": experiments,
-    }
-    return render(request, "ai_lab.html", context)
-
-
 def research_view(request):
-    research_list = list(Research.objects.all().order_by("-created_at"))
+    bundle = get_site_content_bundle()
+    page_content = (bundle.get("site_pages") or {}).get("research")
+
+    research_list = list(Research.objects.all().order_by("-year", "-created_at"))
     published_research = [r for r in research_list if r.status == "published"]
     other_research = [r for r in research_list if r.status != "published"]
+    experiments = list(AILab.objects.all().order_by("-created_at"))
+
+    # Structured JSON-LD ScholarlyArticle graph for publications (§8)
+    article_schemas = []
+    for paper in research_list:
+        item = {
+            "@type": "ScholarlyArticle",
+            "headline": paper.title,
+        }
+        if paper.authors_list:
+            item["author"] = [{"@type": "Person", "name": name} for name in paper.authors_list]
+        if paper.year:
+            item["datePublished"] = str(paper.year)
+        if paper.venue:
+            item["isPartOf"] = {"@type": "PublicationEvent", "name": paper.venue}
+        if paper.doi_url:
+            item["sameAs"] = paper.doi_url
+            item["identifier"] = paper.doi
+        elif paper.paper_link:
+            item["url"] = paper.paper_link
+        if paper.abstract:
+            item["abstract"] = paper.abstract
+        article_schemas.append(item)
+
+    research_json_ld = ""
+    if article_schemas:
+        graph_payload = {"@context": "https://schema.org", "@graph": article_schemas}
+        research_json_ld = json.dumps(graph_payload, ensure_ascii=False).replace("</", "<\\/")
+
     context = {
+        "page_content": page_content,
         "research_list": research_list,
         "published_research": published_research,
         "other_research": other_research,
+        "experiments": experiments,
+        "research_json_ld": research_json_ld,
     }
     return render(request, "research.html", context)
 
@@ -596,13 +622,14 @@ def submit_research_contribution_view(request):
 
 @require_POST
 def submit_ai_lab_collaboration_view(request):
+    target_url = "/research/#experiments"
     if is_honeypot_filled(request):
         messages.success(request, "Collaboration inquiry submitted successfully. Thank you for reaching out.")
-        return redirect("ai_lab")
+        return redirect(target_url)
 
     if is_rate_limited(request, "submit_ai_lab_collaboration", limit=5, window_seconds=600):
         messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
-        return redirect("ai_lab")
+        return redirect(target_url)
 
     ai_id = request.POST.get("ai_id")
     name = request.POST.get("name", "").strip()[:120]
@@ -612,11 +639,11 @@ def submit_ai_lab_collaboration_view(request):
     model = get_object_or_404(AILab, id=ai_id)
     if not email or not message or not name:
         messages.error(request, "Name, email, and proposed collaboration details are required.")
-        return redirect("ai_lab")
+        return redirect(target_url)
 
     if not is_valid_email(email):
         messages.error(request, "Please provide a valid email address.")
-        return redirect("ai_lab")
+        return redirect(target_url)
 
     subject = f"[AI/ML Lab Collaboration] {model.title}"[:200]
     formatted_message = f"Proposed collaboration regarding AI/ML Experiment: {model.title}\n\nScope:\n{message}"
@@ -624,6 +651,7 @@ def submit_ai_lab_collaboration_view(request):
     Contact.objects.create(
         name=name,
         email=email,
+        inquiry_type="research",
         subject=subject,
         message=formatted_message,
     )
@@ -637,4 +665,4 @@ def submit_ai_lab_collaboration_view(request):
     )
 
     messages.success(request, f"Collaboration inquiry for '{model.title}' submitted successfully. Thank you for reaching out.")
-    return redirect("ai_lab")
+    return redirect(target_url)

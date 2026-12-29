@@ -646,7 +646,7 @@ class P14AiLabMetricsRegressionTests(TestCase):
         with self.assertRaises(ValidationError):
             AILab.objects.create(title="Bad Low", f1_score=-1.0)
 
-    def test_zero_and_float_metrics_render_properly_on_home_and_ai_lab(self):
+    def test_zero_and_float_metrics_render_properly_on_research_experiments(self):
         AILab.objects.create(
             title="Zero And Decimal Model",
             accuracy=0.0,
@@ -656,11 +656,11 @@ class P14AiLabMetricsRegressionTests(TestCase):
         )
         http = Client()
 
-        ai_res = http.get(reverse("ai_lab"))
-        self.assertEqual(ai_res.status_code, 200)
-        self.assertContains(ai_res, "0.0%")
-        self.assertContains(ai_res, "93.3%")
-        self.assertContains(ai_res, "88.9%")
+        res = http.get(reverse("research"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "0.0%")
+        self.assertContains(res, "93.3%")
+        self.assertContains(res, "88.9%")
 
 
 class P15HomeStatsExactNumbersRegressionTests(TestCase):
@@ -1254,7 +1254,7 @@ class R1FoundationDesignSystemRegressionTests(TestCase):
 
     def test_all_public_and_auth_pages_render_without_cdn_scripts_and_with_a11y_landmarks(self):
         http = Client()
-        for url_name in ("home", "projects", "research", "ai_lab", "contact", "dashboard_login"):
+        for url_name in ("home", "projects", "research", "contact", "dashboard_login"):
             res = http.get(reverse(url_name))
             self.assertEqual(res.status_code, 200, f"{url_name} returned {res.status_code}")
             html = res.content.decode("utf-8")
@@ -1693,6 +1693,73 @@ class R4ProjectsListAndDetailRegressionTests(TestCase):
 
         # Unknown slug returns 404
         self.assertEqual(http.get(reverse("project_detail", args=["does-not-exist"])).status_code, 404)
+
+
+class R5ResearchAndExperimentsMergeRegressionTests(TestCase):
+    """Redesign Step 5 (§5.3): Research citations, bold author, #experiments table, 301 /ai-ml/, ScholarlyArticle JSON-LD."""
+
+    def test_ai_ml_permanently_redirects_to_research_experiments(self):
+        res = Client().get("/ai-ml/")
+        self.assertEqual(res.status_code, 301)
+        self.assertEqual(res["Location"], "/research/#experiments")
+
+    def test_research_page_renders_citations_ongoing_experiments_table_and_json_ld_without_modals(self):
+        import json as _json
+        import re
+
+        Research.objects.create(
+            title="QuickTap: Anti-Proxy Attendance",
+            authors="H. Rahman\nS. A. H. Pranto\nM. T. B. O. Hijbullah",
+            venue="IEEE PECCII",
+            year=2026,
+            doi="10.1109/PECCII70991.2026.11662010",
+            publication_type="conference",
+            status="published",
+            abstract="IoT attendance system abstract.",
+        )
+        Research.objects.create(
+            title="Attention-Guided YOLOv11 for Bangladeshi Traffic",
+            authors="M. T. B. O. Hijbullah\nCoauthor",
+            venue="ICEFronT",
+            year=2026,
+            publication_type="presented",
+            status="active",
+        )
+        AILab.objects.create(
+            title="YOLOv11-CBAM",
+            model_name="YOLOv11 + CBAM",
+            dataset_name="BD-Traffic",
+            dataset_url="https://example.com/bd-traffic",
+            accuracy=93.34,
+            f1_score=91.2,
+            link="https://github.com/hijbullahx/yolo-traffic",
+        )
+
+        res = Client().get(reverse("research"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+
+        self.assertIn("QuickTap: Anti-Proxy Attendance", html)
+        self.assertIn('<strong class="font-semibold text-text">M. T. B. O. Hijbullah</strong>', html)
+        self.assertIn("https://doi.org/10.1109/PECCII70991.2026.11662010", html)
+        self.assertIn("<details", html)
+        self.assertIn("ICEFronT 2026 • Presented • Active", html)
+        self.assertIn('id="experiments"', html)
+        self.assertIn("YOLOv11-CBAM", html)
+        self.assertIn("BD-Traffic", html)
+        self.assertIn("Acc 93.3%", html)
+        self.assertIn("F1 91.2%", html)
+        # Modals removed
+        self.assertNotIn("modal-backdrop", html)
+        self.assertNotIn("submit_research_contribution", html)
+        self.assertNotIn("submit_ai_lab_collaboration", html)
+
+        ld_match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(ld_match)
+        ld_data = _json.loads(ld_match.group(1))
+        self.assertEqual(len(ld_data["@graph"]), 2)
+        self.assertEqual(ld_data["@graph"][0]["@type"], "ScholarlyArticle")
+
 
 
 

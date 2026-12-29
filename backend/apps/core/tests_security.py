@@ -424,7 +424,7 @@ class DashboardUploadIntegrationTests(TestCase):
             "message": "Interested in evaluating self-attention mechanisms on multilingual datasets.",
         }, follow=True)
         self.assertEqual(response.status_code, 200)
-        self.assertRedirects(response, reverse("ai_lab"))
+        self.assertRedirects(response, "/research/#experiments")
 
         inquiry = Contact.objects.filter(email="alan@cambridge.ac.uk").first()
         self.assertIsNotNone(inquiry)
@@ -452,7 +452,7 @@ class DashboardUploadIntegrationTests(TestCase):
             "message": "",
         }, follow=True)
         self.assertEqual(missing_res.status_code, 200)
-        self.assertRedirects(missing_res, reverse("ai_lab"))
+        self.assertRedirects(missing_res, "/research/#experiments")
         self.assertFalse(Contact.objects.filter(email="test@domain.com").exists())
 
     def test_send_direct_custom_email_attaches_profile_signature(self):
