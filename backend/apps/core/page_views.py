@@ -158,6 +158,22 @@ def _build_hero_socials(site_setting, active_channels, primary_email):
     return links
 
 
+def _resolve_display_owner_name(hero, site_setting) -> str:
+    """
+    Returns properly cased owner name for Hero and CV headings (P9-7).
+    Avoids shouting ALL-CAPS legacy Hero.name when SiteSetting has proper title casing.
+    """
+    hero_name = (getattr(hero, "name", "") or "").strip()
+    brand = (getattr(site_setting, "brand_text", "") or getattr(site_setting, "site_title", "") or "").strip()
+    if hero_name and not hero_name.isupper():
+        return hero_name
+    if brand and not brand.isupper():
+        return brand
+    if hero_name:
+        return hero_name.title()
+    return "Md. Taher Bin Omar Hijbullah"
+
+
 def home_view(request):
     bundle = get_site_content_bundle()
     hero = bundle.get("global_hero")
@@ -210,6 +226,12 @@ def home_view(request):
         education_list,
         limit=section_limits.get("timeline", 10),
     )
+    if not experience_list and education_list:
+        timeline_heading_override = "Education"
+    elif experience_list and not education_list:
+        timeline_heading_override = "Experience"
+    else:
+        timeline_heading_override = ""
 
     feedbacks = list(
         Feedback.objects.filter(is_visible=True)
@@ -279,6 +301,7 @@ def home_view(request):
         "page_content": page_content,
         "home_sections": home_sections,
         "hero": hero,
+        "display_owner_name": _resolve_display_owner_name(hero, site_setting),
         "about": about,
         "currently_items": currently_items,
         "computed_highlights": computed_highlights,
@@ -287,6 +310,7 @@ def home_view(request):
         "home_research": home_research,
         "skill_groups": skill_groups,
         "timeline_items": timeline_items,
+        "timeline_heading_override": timeline_heading_override,
         "achievements": achievements,
         "news_items": news_items,
         "research_interests": research_interests,
@@ -422,6 +446,7 @@ def research_view(request):
         "published_research": published_research,
         "other_research": other_research,
         "experiments": experiments,
+        "has_experiment_datasets": any((e.dataset_name or "").strip() for e in experiments),
         "research_interests": research_interests,
         "research_json_ld": research_json_ld,
     }
@@ -485,6 +510,7 @@ def cv_view(request):
     context = {
         "page_content": page_content,
         "hero": hero,
+        "display_owner_name": _resolve_display_owner_name(hero, site_setting),
         "site_setting": site_setting,
         "primary_email": primary_email,
         "cv_socials": cv_socials,

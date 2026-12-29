@@ -23,6 +23,48 @@ def invalidate_site_content_cache(*args, **kwargs):
     cache.delete(SITE_CONTENT_CACHE_KEY)
 
 
+def _build_global_social_links(site_setting, active_channels) -> list:
+    """
+    Merges SiteSetting social URLs and active ContactProfile channels into one
+    deduplicated list (GitHub, LinkedIn, Google Scholar, ORCID) so Hero, Footer,
+    /cv/, and /contact/ stay 100% consistent (P9-1).
+    """
+    links = []
+    seen = set()
+
+    def add(icon, label, href):
+        url = (href or "").strip()
+        if url and icon not in seen:
+            seen.add(icon)
+            links.append({"icon": icon, "label": label, "href": url})
+
+    if site_setting:
+        if getattr(site_setting, "github_url", ""):
+            add("github", "GitHub", site_setting.github_url)
+        elif getattr(site_setting, "github_username", ""):
+            add("github", "GitHub", f"https://github.com/{site_setting.github_username.strip('/')}")
+        if getattr(site_setting, "linkedin_url", ""):
+            add("linkedin", "LinkedIn", site_setting.linkedin_url)
+        if getattr(site_setting, "scholar_url", ""):
+            add("scholar", "Google Scholar", site_setting.scholar_url)
+        if getattr(site_setting, "orcid_url", ""):
+            add("orcid", "ORCID", site_setting.orcid_url)
+
+    for ch in active_channels or []:
+        icon_type = (getattr(ch, "icon_type", "") or "").lower()
+        href = getattr(ch, "formatted_link", "") or getattr(ch, "link", "")
+        if icon_type == "github" or "github.com" in href.lower():
+            add("github", "GitHub", href)
+        elif icon_type == "linkedin" or "linkedin.com" in href.lower():
+            add("linkedin", "LinkedIn", href)
+        elif "scholar.google" in href.lower():
+            add("scholar", "Google Scholar", href)
+        elif "orcid.org" in href.lower():
+            add("orcid", "ORCID", href)
+
+    return links
+
+
 def get_site_content_bundle() -> dict:
     """
     Returns cached site customization bundle (at most 1 cache hit per request).
@@ -77,6 +119,7 @@ def get_site_content_bundle() -> dict:
         "global_hero": hero,
         "global_site_setting": site_setting,
         "global_active_channels": active_channels,
+        "global_social_links": _build_global_social_links(site_setting, active_channels),
         "global_primary_email": primary_email,
         "primary_email": primary_email,
         "dynamic_favicon_url": favicon_url,
@@ -230,9 +273,10 @@ def reset_group_to_defaults(group_name: str) -> None:
             defaults = {k: v for k, v in item.items() if k != "key"}
             HomeSection.objects.update_or_create(key=item["key"], defaults=defaults)
     elif group_name == "nav":
+        NavItem.objects.all().delete()
         for item in NAV_ITEM_DEFAULTS:
             defaults = {k: v for k, v in item.items() if k != "key"}
-            NavItem.objects.update_or_create(key=item["key"], defaults=defaults)
+            NavItem.objects.create(key=item["key"], **defaults)
     elif group_name == "highlights":
         Highlight.objects.all().delete()
         for item in HIGHLIGHT_DEFAULTS:

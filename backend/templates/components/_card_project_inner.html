@@ -47,8 +47,8 @@
       </h3>
     {% endif %}
 
-    {% if project.short_description %}
-      <p class="text-sm text-muted line-clamp-2 mb-4">{{ project.short_description }}</p>
+    {% if project.clean_summary %}
+      <p class="text-sm text-muted line-clamp-2 mb-4">{{ project.clean_summary }}</p>
     {% endif %}
 
     {% if project.tech_stack.all %}

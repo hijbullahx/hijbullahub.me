@@ -66,6 +66,34 @@ class Project(TimeStampedModel):
             self.live_link = f"https://{self.live_link.strip()}"
         super().save(*args, **kwargs)
 
+    @property
+    def clean_summary(self) -> str:
+        """
+        Returns a clean, complete-sentence summary without mid-clause truncation (P9-4).
+        Handles legacy 300-char hard-sliced short_description rows gracefully.
+        """
+        import re as _re
+
+        raw = " ".join((self.short_description or self.full_description or "").split())
+        if not raw:
+            return ""
+        if len(raw) <= 220 and raw[-1] in ".!?":
+            return raw
+
+        # Prefer cutting at the last complete sentence boundary within 220 chars
+        window = raw[:220]
+        matches = list(_re.finditer(r"[.!?](?:\s|$)", window))
+        if matches and matches[-1].end() >= 45:
+            return window[: matches[-1].start() + 1].strip()
+
+        # Otherwise trim cleanly to a word boundary and strip dangling connector words
+        trimmed = raw[:180].rsplit(" ", 1)[0].rstrip(" ,;:-—–")
+        dangling = {"a", "an", "the", "and", "or", "of", "to", "in", "for", "with", "including", "is", "are", "uses", "built"}
+        words = trimmed.split()
+        while len(words) > 6 and words[-1].lower().strip(",;:") in dangling:
+            words.pop()
+        return " ".join(words).rstrip(" ,;:-—–") + "…"
+
     def __str__(self):
         return self.title
 

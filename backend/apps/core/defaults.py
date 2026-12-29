@@ -90,6 +90,7 @@ SITE_TEXT_DEFAULTS = {
     "cv.download_pdf": "Download PDF",
     "cv.print_label": "Print / Save PDF",
     # Contact CTA & page
+    "contact.channels_heading": "Direct channels",
     "contact.reply_note": "Best way to reach me is email; I usually reply within two working days.",
     "contact.form.heading": "Send a message",
     "contact.form.submit": "Send message",
@@ -276,7 +277,7 @@ HOME_SECTION_DEFAULTS = [
 NAV_ITEM_DEFAULTS = [
     {"key": "projects", "label": "Projects", "url_name": "projects", "url": "", "display_order": 0, "is_visible": True},
     {"key": "research", "label": "Research", "url_name": "research", "url": "", "display_order": 1, "is_visible": True},
-    {"key": "about", "label": "About", "url_name": "", "url": "/#about", "display_order": 2, "is_visible": True},
+    {"key": "cv", "label": "CV", "url_name": "cv", "url": "", "display_order": 2, "is_visible": True},
     {"key": "contact", "label": "Contact", "url_name": "contact", "url": "", "display_order": 3, "is_visible": True},
 ]
 

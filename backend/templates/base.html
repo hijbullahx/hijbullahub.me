@@ -99,7 +99,7 @@
         {% else %}
           <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}"{% if request.resolver_match.url_name == 'projects' %} aria-current="page"{% endif %}>Projects</a>
           <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}"{% if request.resolver_match.url_name == 'research' %} aria-current="page"{% endif %}>Research</a>
-          <a href="{% url 'home' %}#about" class="nav-link">About</a>
+          <a href="{% url 'cv' %}" class="nav-link {% if request.resolver_match.url_name == 'cv' %}active{% endif %}"{% if request.resolver_match.url_name == 'cv' %} aria-current="page"{% endif %}>CV</a>
           <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}"{% if request.resolver_match.url_name == 'contact' %} aria-current="page"{% endif %}>Contact</a>
         {% endif %}
       </div>
@@ -140,7 +140,7 @@
       {% else %}
         <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Projects</a>
         <a href="{% url 'research' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Research</a>
-        <a href="{% url 'home' %}#about" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">About</a>
+        <a href="{% url 'cv' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">CV</a>
         <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Contact</a>
       {% endif %}
       <div class="pt-2 border-t border-border">
@@ -181,30 +181,12 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-4 text-xs">
-          {% if global_site_setting.github_url %}
-            <a href="{{ global_site_setting.github_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="GitHub">
-              {% include "components/icon.html" with name="github" class="w-4 h-4" %}
-              <span>GitHub</span>
+          {% for item in global_social_links %}
+            <a href="{{ item.href }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="{{ item.label }}">
+              {% include "components/icon.html" with name=item.icon class="w-4 h-4" %}
+              <span>{{ item.label }}</span>
             </a>
-          {% endif %}
-          {% if global_site_setting.linkedin_url %}
-            <a href="{{ global_site_setting.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="LinkedIn">
-              {% include "components/icon.html" with name="linkedin" class="w-4 h-4" %}
-              <span>LinkedIn</span>
-            </a>
-          {% endif %}
-          {% if global_site_setting.scholar_url %}
-            <a href="{{ global_site_setting.scholar_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="Google Scholar">
-              {% include "components/icon.html" with name="scholar" class="w-4 h-4" %}
-              <span>Scholar</span>
-            </a>
-          {% endif %}
-          {% if global_site_setting.orcid_url %}
-            <a href="{{ global_site_setting.orcid_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="ORCID">
-              {% include "components/icon.html" with name="orcid" class="w-4 h-4" %}
-              <span>ORCID</span>
-            </a>
-          {% endif %}
+          {% endfor %}
           {% if global_primary_email %}
             <a href="mailto:{{ global_primary_email }}" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="Email">
               {% include "components/icon.html" with name="mail" class="w-4 h-4" %}

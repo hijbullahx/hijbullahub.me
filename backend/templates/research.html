@@ -108,8 +108,10 @@
             <thead>
               <tr class="border-b border-border text-xs font-mono text-muted">
                 <th scope="col" class="py-3 px-4 font-medium">Model</th>
-                <th scope="col" class="py-3 px-4 font-medium">Dataset</th>
-                <th scope="col" class="py-3 px-4 font-medium">Metric(s)</th>
+                {% if has_experiment_datasets %}
+                  <th scope="col" class="py-3 px-4 font-medium">Dataset</th>
+                {% endif %}
+                <th scope="col" class="py-3 px-4 font-medium">Results / Focus</th>
                 <th scope="col" class="py-3 px-4 font-medium text-right">Link</th>
               </tr>
             </thead>
@@ -122,36 +124,41 @@
                       <div class="text-xs font-mono text-muted mt-0.5">{{ exp.model_name }}</div>
                     {% endif %}
                   </td>
-                  <td class="py-3.5 px-4 align-top text-muted">
-                    {% if exp.dataset_name and exp.dataset_url %}
-                      <a href="{{ exp.dataset_url }}" target="_blank" rel="noopener noreferrer" class="text-text hover:text-accent hover:underline inline-flex items-center gap-1">
-                        <span>{{ exp.dataset_name }}</span>
-                        {% include "components/icon.html" with name="external" class="w-3 h-3" %}
-                      </a>
-                    {% elif exp.dataset_name %}
-                      {{ exp.dataset_name }}
+                  {% if has_experiment_datasets %}
+                    <td class="py-3.5 px-4 align-top text-muted">
+                      {% if exp.dataset_name and exp.dataset_url %}
+                        <a href="{{ exp.dataset_url }}" target="_blank" rel="noopener noreferrer" class="text-text hover:text-accent hover:underline inline-flex items-center gap-1">
+                          <span>{{ exp.dataset_name }}</span>
+                          {% include "components/icon.html" with name="external" class="w-3 h-3" %}
+                        </a>
+                      {% elif exp.dataset_name %}
+                        {{ exp.dataset_name }}
+                      {% else %}
+                        &mdash;
+                      {% endif %}
+                    </td>
+                  {% endif %}
+                  <td class="py-3.5 px-4 align-top text-xs text-text">
+                    {% if exp.accuracy is not None or exp.f1_score is not None or exp.precision is not None or exp.recall is not None %}
+                      <div class="flex flex-wrap gap-x-3 gap-y-1 font-mono">
+                        {% if exp.accuracy is not None %}
+                          <span>Acc {{ exp.accuracy|floatformat:1 }}%</span>
+                        {% endif %}
+                        {% if exp.f1_score is not None %}
+                          <span>F1 {{ exp.f1_score|floatformat:1 }}%</span>
+                        {% endif %}
+                        {% if exp.precision is not None %}
+                          <span>P {{ exp.precision|floatformat:1 }}%</span>
+                        {% endif %}
+                        {% if exp.recall is not None %}
+                          <span>R {{ exp.recall|floatformat:1 }}%</span>
+                        {% endif %}
+                      </div>
+                    {% elif exp.details %}
+                      <span class="text-muted">{{ exp.details|truncatechars:110 }}</span>
                     {% else %}
-                      &mdash;
+                      <span class="font-mono text-muted">{{ exp.get_status_display }}</span>
                     {% endif %}
-                  </td>
-                  <td class="py-3.5 px-4 align-top font-mono text-xs text-text">
-                    <div class="flex flex-wrap gap-x-3 gap-y-1">
-                      {% if exp.accuracy is not None %}
-                        <span>Acc {{ exp.accuracy|floatformat:1 }}%</span>
-                      {% endif %}
-                      {% if exp.f1_score is not None %}
-                        <span>F1 {{ exp.f1_score|floatformat:1 }}%</span>
-                      {% endif %}
-                      {% if exp.precision is not None %}
-                        <span>P {{ exp.precision|floatformat:1 }}%</span>
-                      {% endif %}
-                      {% if exp.recall is not None %}
-                        <span>R {{ exp.recall|floatformat:1 }}%</span>
-                      {% endif %}
-                      {% if exp.accuracy is None and exp.f1_score is None and exp.precision is None and exp.recall is None %}
-                        <span class="text-muted">&mdash;</span>
-                      {% endif %}
-                    </div>
                   </td>
                   <td class="py-3.5 px-4 align-top text-right whitespace-nowrap">
                     {% if exp.link %}

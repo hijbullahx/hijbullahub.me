@@ -8,7 +8,7 @@
     <header class="pb-8 border-b border-border flex flex-col sm:flex-row sm:items-start justify-between gap-6">
       <div class="space-y-2">
         <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
-          {% if hero and hero.name %}{{ hero.name }}{% else %}{{ global_site_setting.site_title|default:"Md. Taher Bin Omar Hijbullah" }}{% endif %}
+          {{ display_owner_name|default:"Md. Taher Bin Omar Hijbullah" }}
         </h1>
         {% if global_site_setting and global_site_setting.job_title %}
           <p class="text-base font-medium text-accent">{{ global_site_setting.job_title }}</p>
@@ -20,18 +20,9 @@
           {% if primary_email %}
             <a href="mailto:{{ primary_email }}" class="hover:text-accent transition-colors">{{ primary_email }}</a>
           {% endif %}
-          {% if global_site_setting and global_site_setting.github_url %}
-            <a href="{{ global_site_setting.github_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">GitHub</a>
-          {% endif %}
-          {% if global_site_setting and global_site_setting.linkedin_url %}
-            <a href="{{ global_site_setting.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">LinkedIn</a>
-          {% endif %}
-          {% if global_site_setting and global_site_setting.scholar_url %}
-            <a href="{{ global_site_setting.scholar_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">Google Scholar</a>
-          {% endif %}
-          {% if global_site_setting and global_site_setting.orcid_url %}
-            <a href="{{ global_site_setting.orcid_url }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">ORCID</a>
-          {% endif %}
+          {% for item in global_social_links %}
+            <a href="{{ item.href }}" target="_blank" rel="noopener noreferrer" class="hover:text-accent transition-colors">{{ item.label }}</a>
+          {% endfor %}
         </div>
       </div>
 
@@ -155,8 +146,8 @@
                   </h3>
                   {% if project.year %}<span class="text-xs font-mono text-muted">{{ project.year }}</span>{% endif %}
                 </div>
-                {% if project.short_description %}
-                  <p class="text-sm text-muted">{{ project.short_description }}</p>
+                {% if project.clean_summary %}
+                  <p class="text-sm text-muted">{{ project.clean_summary }}</p>
                 {% endif %}
                 {% if project.outcome %}
                   <p class="text-xs text-text">{{ project.outcome }}</p>

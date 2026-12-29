@@ -2705,6 +2705,72 @@ class R2_4SecurityHeadersAndDashboardUxTests(TestCase):
         self.assertContains(res_imap, 'data-autoload="true"')
 
 
+class R3_1LiveProductionFixesTests(TestCase):
+    """Round 3 Step R3-1 (P9-1..P9-7): Unified footer/CV socials, no duplicate contact text, dynamic highlights, clean_summary, smart experiments/timeline."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_footer_and_cv_inherit_contact_profile_github_and_linkedin(self):
+        from apps.contact.models import ContactProfile
+        from apps.hero.models import Hero
+
+        ContactProfile.objects.create(title="GitHub", link="https://github.com/hijbullahx", icon_type="github", is_active=True)
+        ContactProfile.objects.create(title="LinkedIn", link="https://linkedin.com/in/hijbullah", icon_type="linkedin", is_active=True)
+        Hero.objects.create(name="MD TAHER BIN OMAR HIJBULLAH", is_active=True)
+        cache.clear()
+
+        home_res = self.http.get(reverse("home"))
+        self.assertEqual(home_res.status_code, 200)
+        html = home_res.content.decode("utf-8")
+        # ALL-CAPS Hero.name normalized to SiteSetting title casing
+        self.assertNotIn(">MD TAHER BIN OMAR HIJBULLAH<", html)
+        self.assertIn("https://github.com/hijbullahx", html)
+        self.assertIn("https://linkedin.com/in/hijbullah", html)
+
+        cv_res = self.http.get(reverse("cv"))
+        self.assertEqual(cv_res.status_code, 200)
+        self.assertContains(cv_res, "https://github.com/hijbullahx")
+        self.assertContains(cv_res, "https://linkedin.com/in/hijbullah")
+
+    def test_clean_summary_contact_no_duplicate_smart_timeline_and_experiments(self):
+        from apps.education.models import Education
+
+        # P9-4: mid-sentence cut-off short_description cleaned to complete sentence
+        p = Project.objects.create(
+            title="PyLibrary",
+            short_description="PyLibrary is a university library management system developed with Django. The system supports core library workflows including student",
+            status="completed",
+        )
+        self.assertEqual(
+            p.clean_summary,
+            "PyLibrary is a university library management system developed with Django.",
+        )
+
+        # P9-2: /contact/ does not repeat the reply-time sentence twice
+        c_res = self.http.get(reverse("contact"))
+        c_html = c_res.content.decode("utf-8")
+        self.assertEqual(c_html.count("Best way to reach me is email"), 1)
+        self.assertIn("Direct channels", c_html)
+
+        # P9-6: Education-only timeline uses "Education" heading instead of "Experience & education"
+        Education.objects.create(degree_name="B.Sc. in CSE", institution_name="IUBAT", is_current=True, is_active=True)
+        h_res = self.http.get(reverse("home"))
+        self.assertContains(h_res, ">Education</h2>")
+        self.assertNotContains(h_res, "Experience &amp; education")
+
+        # P9-5: Experiments table hides Dataset column when no datasets are entered and shows details fallback
+        AILab.objects.create(title="AeroRUL", model_name="Hybrid Net", details="Remaining useful life prediction on turbofan engines.")
+        r_res = self.http.get(reverse("research"))
+        self.assertNotContains(r_res, ">Dataset</th>")
+        self.assertContains(r_res, "Remaining useful life prediction on turbofan engines.")
+
+
+
 
 
 

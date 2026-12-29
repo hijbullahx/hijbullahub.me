@@ -30,7 +30,7 @@
               <div class="lg:col-span-7 space-y-5">
                 <div class="space-y-2">
                   <h1 class="font-serif text-display sm:text-display-lg font-semibold text-text">
-                    {% if hero and hero.name %}{{ hero.name }}{% elif global_site_setting and global_site_setting.brand_text %}{{ global_site_setting.brand_text }}{% else %}{{ section.heading }}{% endif %}
+                    {{ display_owner_name|default:section.heading }}
                   </h1>
                   {% if global_site_setting and global_site_setting.job_title %}
                     <p class="text-base sm:text-lg font-medium text-accent">
@@ -116,7 +116,7 @@
       {% elif section.key == "highlights" and computed_highlights %}
         <section class="py-10 border-b border-border bg-surface">
           <div class="site-container">
-            <dl class="grid grid-cols-2 md:grid-cols-4 gap-6">
+            <dl class="grid gap-6 {% if computed_highlights|length == 1 %}grid-cols-1{% elif computed_highlights|length == 2 %}grid-cols-2{% elif computed_highlights|length == 3 %}grid-cols-2 md:grid-cols-3{% else %}grid-cols-2 md:grid-cols-4{% endif %}">
               {% for item in computed_highlights %}
                 <div>
                   <dt class="text-xs font-mono text-muted">{{ item.label }}</dt>
@@ -231,7 +231,7 @@
       {% elif section.key == "timeline" and timeline_items %}
         <section class="section-block border-b border-border">
           <div class="site-container">
-            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=section.heading intro=section.intro %}
+            {% include "components/section_header.html" with eyebrow=section.eyebrow heading=timeline_heading_override|default:section.heading intro=section.intro %}
             <div class="max-w-reading">
               {% for entry in timeline_items %}
                 {% include "components/timeline_item.html" with title=entry.title organization=entry.organization period=entry.period location=entry.location description=entry.description %}
