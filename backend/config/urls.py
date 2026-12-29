@@ -2,8 +2,9 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
-from django.urls import path
+from django.urls import path, re_path
 from django.views.generic import RedirectView
+from django.views.static import serve as static_serve
 from apps.core.sitemaps import ProjectSitemap, StaticViewSitemap
 from apps.core.views import health_check, record_visit, analytics_summary, round_favicon_view, robots_txt_view
 from apps.core.page_views import (
@@ -205,6 +206,12 @@ urlpatterns = [
     path("api/analytics/summary/", analytics_summary, name="analytics_summary"),
 ]
 
-# Serve media files in all environments (including production)
-# Note: For production, consider using Cloudinary/S3 for persistent storage
-urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+# Media file serving:
+# - In DEBUG mode, Django's static() serves MEDIA_ROOT.
+# - In production without Cloudinary/Apache /media/ alias, optional SERVE_MEDIA_VIA_DJANGO fallback prevents 404s.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+elif getattr(settings, "SERVE_MEDIA_VIA_DJANGO", False):
+    urlpatterns += [
+        re_path(r"^media/(?P<path>.*)$", static_serve, {"document_root": settings.MEDIA_ROOT}),
+    ]

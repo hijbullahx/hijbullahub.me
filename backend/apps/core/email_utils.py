@@ -404,7 +404,7 @@ def send_hire_acknowledgment(name: str, email: str, work_details: str, proposed_
 
     # Admin alert
     admin_plain = (
-        f"New engagement proposal on HijbullahHub:\n\n"
+        f"New project proposal on hijbullah.me:\n\n"
         f"Client: {name} ({email})\n"
         f"Scope: {work_details}\n"
         f"Rate: {rate_str}\n"
@@ -449,7 +449,7 @@ def send_acquisition_acknowledgment(email: str, phone: str, message: str, projec
 
     # Admin alert
     admin_plain = (
-        f"New project acquisition inquiry on HijbullahHub:\n\n"
+        f"New project acquisition inquiry on hijbullah.me:\n\n"
         f"Project: {project_title}\n"
         f"Email: {email}\n"
         f"Phone: {phone}\n\n"
@@ -493,7 +493,7 @@ def send_research_acknowledgment(email: str, message: str, research_title: str):
 
     # Admin alert
     admin_plain = (
-        f"New research collaboration inquiry on HijbullahHub:\n\n"
+        f"New research collaboration inquiry on hijbullah.me:\n\n"
         f"Paper: {research_title}\n"
         f"Email: {email}\n\n"
         f"Message:\n{message}\n"
@@ -535,7 +535,7 @@ def send_feedback_acknowledgment(name: str, email: str, profession: str, rating:
 
     # Admin alert
     admin_plain = (
-        f"New review submitted on HijbullahHub:\n\n"
+        f"New testimonial submitted on hijbullah.me:\n\n"
         f"Name: {name}\n"
         f"Email: {email or 'Not provided'}\n"
         f"Profession: {profession}\n"
@@ -761,18 +761,18 @@ def send_proposal_custom_reply(
     card_content = f"{ref_card}{body_html}"
 
     html = _wrap_html_email(
-        badge_text="Executive Response",
+        badge_text="Reply",
         heading=subject,
         lead_text=f"Dear {html_lib.escape(name or 'Colleague')},",
         content_card_html=card_content,
-        cta_text="View Interactive Portfolio →",
+        cta_text="Visit hijbullah.me →",
         cta_url="https://hijbullah.me"
     )
 
     plain = (
         f"Dear {name},\n\n"
         f"{reply_message}\n\n"
-        f"--- In Reference To Proposal ---\n"
+        f"--- In Reference To Your Inquiry ---\n"
         f"Project / Scope: {work_details}\n"
     )
     if rate_info:
@@ -782,7 +782,7 @@ def send_proposal_custom_reply(
     plain += (
         f"\nBest regards,\n"
         f"Md. Taher Bin Omar Hijbullah\n"
-        f"Python / Django Developer • AI/ML Enthusiast • Research Enthusiast\n"
+        f"Software Developer · Python & Django\n"
         f"https://hijbullah.me\n"
     )
 
@@ -803,18 +803,17 @@ def send_contact_custom_reply(
     original_subject: str = "",
     original_message: str = ""
 ) -> bool:
-    """Sends a direct response email to a general inquiry transmission."""
+    """Sends a direct reply email to a contact message."""
     if not to_email:
         return False
 
-    import html as html_lib
     ref_card = ""
     if original_subject or original_message:
         esc_orig_sub = html_lib.escape(original_subject)
         esc_orig_msg = html_lib.escape(original_message)
         ref_card = f"""
-        <div style="background: #f8fafc; border-left: 3px solid #06b6d4; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px;">
-          <div style="font-size: 11px; color: #0891b2; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px;">In Reference To Transmission: {esc_orig_sub}</div>
+        <div style="background: #f8fafc; border-left: 3px solid #0f766e; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px;">
+          <div style="font-size: 11px; color: #0f766e; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px;">Re: {esc_orig_sub}</div>
           {f'<div style="font-size: 12px; color: #64748b; margin-top: 4px; font-style: italic;">&ldquo;{esc_orig_msg}&rdquo;</div>' if esc_orig_msg else ''}
         </div>
         """
@@ -828,23 +827,23 @@ def send_contact_custom_reply(
     card_content = f"{ref_card}{body_html}"
 
     html = _wrap_html_email(
-        badge_text="Executive Response",
+        badge_text="Reply",
         heading=subject,
         lead_text=f"Dear {html_lib.escape(name or 'Colleague')},",
         content_card_html=card_content,
-        cta_text="View Interactive Portfolio →",
+        cta_text="Visit hijbullah.me →",
         cta_url="https://hijbullah.me"
     )
 
     plain = (
         f"Dear {name},\n\n"
         f"{reply_message}\n\n"
-        f"--- In Reference To Your Message ---\n"
+        f"--- Original Message ---\n"
         f"Subject: {original_subject}\n"
         f"{original_message}\n\n"
         f"Best regards,\n"
         f"Md. Taher Bin Omar Hijbullah\n"
-        f"Python / Django Developer • AI/ML Enthusiast • Research Enthusiast\n"
+        f"Software Developer · Python & Django\n"
         f"https://hijbullah.me\n"
     )
 
@@ -899,7 +898,7 @@ def _wrap_direct_email_html(
 
     <div style="margin-top: 32px; padding-top: 18px; border-top: 1px solid #e5e7eb; color: #374151;">
       <div style="font-weight: 700; color: #111827; font-size: 15px; letter-spacing: -0.2px;">Md. Taher Bin Omar Hijbullah</div>
-      <div style="color: #0284c7; font-size: 13px; font-weight: 500; margin-top: 2px;">Python / Django Developer &bull; AI/ML Enthusiast &bull; Research Enthusiast</div>
+      <div style="color: #0f766e; font-size: 13px; font-weight: 500; margin-top: 2px;">Software Developer &middot; Python &amp; Django</div>
       <div style="margin-top: 10px; font-size: 12px; color: #4b5563; line-height: 1.9;">
         <span style="display: inline-block; margin-right: 14px;"><strong>Portfolio:</strong> <a href="https://hijbullah.me" style="color: #0284c7; text-decoration: none;">hijbullah.me</a></span>
         <span style="display: inline-block; margin-right: 14px;"><strong>Email:</strong> <a href="mailto:{contact_email}" style="color: #0284c7; text-decoration: none;">{contact_email}</a></span>
@@ -981,7 +980,7 @@ def send_direct_custom_email(
         f"{message_body}\n\n"
         f"--\n"
         f"Md. Taher Bin Omar Hijbullah\n"
-        f"Python / Django Developer • AI/ML Enthusiast • Research Enthusiast\n"
+        f"Software Developer · Python & Django\n"
         f"Website: https://hijbullah.me\n"
         f"Email: {contact_email}\n"
         f"GitHub: {github_url}\n"

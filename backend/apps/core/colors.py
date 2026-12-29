@@ -61,17 +61,29 @@ def validate_accent_hex(value: str) -> None:
             )
 
 
+def hex_to_rgb_triplet(hex_color: str) -> str:
+    """Converts '#0F766E' -> '15 118 110' for Tailwind rgb(var(--accent-rgb) / <alpha-value>)."""
+    h = (hex_color or "#0F766E").lstrip("#")
+    if len(h) != 6:
+        return "15 118 110"
+    return f"{int(h[0:2], 16)} {int(h[2:4], 16)} {int(h[4:6], 16)}"
+
+
 def resolve_accent_tokens(site_setting=None) -> dict:
-    """Returns light/dark accent and foreground tokens for CSS variable injection."""
+    """Returns light/dark accent hex and RGB triplet tokens for CSS variable injection."""
     if site_setting is not None:
         custom = (getattr(site_setting, "accent_custom_hex", "") or "").strip()
         if custom and HEX_COLOR_RE.match(custom):
             fg = pick_accessible_fg(custom)
             return {
                 "light": custom,
+                "light_rgb": hex_to_rgb_triplet(custom),
                 "light_fg": fg,
+                "light_fg_rgb": hex_to_rgb_triplet(fg),
                 "dark": custom,
+                "dark_rgb": hex_to_rgb_triplet(custom),
                 "dark_fg": fg,
+                "dark_fg_rgb": hex_to_rgb_triplet(fg),
                 "is_custom": True,
             }
         preset_key = (getattr(site_setting, "accent_preset", "") or "teal").strip().lower()
@@ -81,8 +93,12 @@ def resolve_accent_tokens(site_setting=None) -> dict:
     preset = ACCENT_PRESETS.get(preset_key, ACCENT_PRESETS["teal"])
     return {
         "light": preset["light"],
+        "light_rgb": hex_to_rgb_triplet(preset["light"]),
         "light_fg": preset["light_fg"],
+        "light_fg_rgb": hex_to_rgb_triplet(preset["light_fg"]),
         "dark": preset["dark"],
+        "dark_rgb": hex_to_rgb_triplet(preset["dark"]),
         "dark_fg": preset["dark_fg"],
+        "dark_fg_rgb": hex_to_rgb_triplet(preset["dark_fg"]),
         "is_custom": preset_key != "teal",
     }

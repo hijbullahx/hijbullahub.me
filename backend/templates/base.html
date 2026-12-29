@@ -61,8 +61,8 @@
 
   {% if site_accent_tokens.is_custom %}
   <style id="site-accent-override">
-    :root { --accent: {{ site_accent_tokens.light }}; --accent-fg: {{ site_accent_tokens.light_fg }}; }
-    .dark { --accent: {{ site_accent_tokens.dark }}; --accent-fg: {{ site_accent_tokens.dark_fg }}; }
+    :root { --accent: {{ site_accent_tokens.light }}; --accent-rgb: {{ site_accent_tokens.light_rgb }}; --accent-fg: {{ site_accent_tokens.light_fg }}; --accent-fg-rgb: {{ site_accent_tokens.light_fg_rgb }}; }
+    .dark { --accent: {{ site_accent_tokens.dark }}; --accent-rgb: {{ site_accent_tokens.dark_rgb }}; --accent-fg: {{ site_accent_tokens.dark_fg }}; --accent-fg-rgb: {{ site_accent_tokens.dark_fg_rgb }}; }
   </style>
   {% endif %}
 

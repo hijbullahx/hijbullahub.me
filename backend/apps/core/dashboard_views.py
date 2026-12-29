@@ -105,13 +105,13 @@ def dashboard_login_view(request):
             if user is not None and user.is_staff:
                 clear_login_failures(request, u)
                 auth_login(request, user)
-                messages.success(request, f"Welcome back, {user.username}! Control studio active.")
+                messages.success(request, f"Signed in as {user.username}.")
                 if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
                     return redirect(next_url)
                 return redirect("dashboard")
             else:
                 record_login_failure(request, u, window_seconds=900)
-                error_message = "Authentication rejected. Invalid credentials or insufficient admin clearance."
+                error_message = "Invalid username or password, or account does not have staff access."
 
     return render(request, "dashboard/login.html", {"error_message": error_message, "next": next_url})
 
@@ -119,7 +119,7 @@ def dashboard_login_view(request):
 @require_POST
 def dashboard_logout_view(request):
     auth_logout(request)
-    messages.success(request, "Logged out from executive studio successfully.")
+    messages.success(request, "Signed out.")
     return redirect("dashboard_login")
 
 
@@ -129,7 +129,7 @@ def dashboard_logout_view(request):
 def dashboard_send_monthly_report_view(request):
     """Admin endpoint to dispatch live 30-day analytics report email on demand."""
     if not request.user.is_staff:
-        return JsonResponse({"status": "error", "message": "Administrative clearance required."}, status=403)
+        return JsonResponse({"status": "error", "message": "Staff access required."}, status=403)
 
     try:
         from apps.core.email_utils import send_monthly_analytics_report_email
@@ -415,7 +415,7 @@ def dashboard_add_project_view(request):
     form = ProjectForm(request.POST, request.FILES)
     if form.is_valid():
         project = form.save()
-        messages.success(request, f"Project '{project.title}' deployed to showcase.")
+        messages.success(request, f"Project '{project.title}' added.")
     else:
         _flash_form_errors(request, form)
     return _dash_redirect(request)
@@ -602,7 +602,7 @@ def dashboard_delete_achievement_view(request, achievement_id):
 def dashboard_delete_contact_view(request, contact_id):
     contact = get_object_or_404(Contact, id=contact_id)
     contact.delete()
-    messages.success(request, "Transmission deleted.")
+    messages.success(request, "Message deleted.")
     return _dash_redirect(request)
 
 
@@ -839,7 +839,7 @@ def dashboard_delete_feedback_view(request, feedback_id):
 @require_POST
 def dashboard_reorder_view(request, item_type):
     if not request.user.is_staff:
-        return JsonResponse({"status": "error", "message": "Administrative clearance required."}, status=403)
+        return JsonResponse({"status": "error", "message": "Staff access required."}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -935,7 +935,7 @@ def dashboard_edit_experience_view(request, experience_id):
 @require_POST
 def dashboard_reply_hire_view(request, hire_id):
     if not request.user.is_staff:
-        messages.error(request, "Administrative clearance required.")
+        messages.error(request, "Staff access required.")
         return _dash_redirect(request)
 
     hire = get_object_or_404(HireRequest, id=hire_id)
@@ -982,7 +982,7 @@ def dashboard_reply_hire_view(request, hire_id):
 @require_POST
 def dashboard_delete_hire_view(request, hire_id):
     if not request.user.is_staff:
-        messages.error(request, "Administrative clearance required.")
+        messages.error(request, "Staff access required.")
         return _dash_redirect(request)
 
     hire = get_object_or_404(HireRequest, id=hire_id)
@@ -997,7 +997,7 @@ def dashboard_delete_hire_view(request, hire_id):
 @require_POST
 def dashboard_reply_contact_view(request, contact_id):
     if not request.user.is_staff:
-        messages.error(request, "Administrative clearance required.")
+        messages.error(request, "Staff access required.")
         return _dash_redirect(request)
 
     contact = get_object_or_404(Contact, id=contact_id)
@@ -1088,7 +1088,7 @@ def dashboard_send_direct_mail_view(request):
     with optional multi-file attachments (PDF, Docs, Images, ZIP up to 25MB total).
     """
     if not request.user.is_staff:
-        messages.error(request, "Administrative clearance required.")
+        messages.error(request, "Staff access required.")
         return _dash_redirect(request)
 
     to_email = request.POST.get("to_email", "").strip()

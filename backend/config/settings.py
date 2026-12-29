@@ -197,6 +197,8 @@ import cloudinary
 
 CLOUDINARY_URL = os.getenv('CLOUDINARY_URL', '').strip()
 USE_CLOUDINARY = bool(CLOUDINARY_URL and "dummy" not in CLOUDINARY_URL and not CLOUDINARY_URL.startswith("cloudinary://dummy"))
+# Safe fallback when Apache/LiteSpeed on cPanel does not alias /media/ directly (set False if web server handles /media/)
+SERVE_MEDIA_VIA_DJANGO = os.getenv("SERVE_MEDIA_VIA_DJANGO", "False" if USE_CLOUDINARY else "True").lower() in ("true", "1")
 
 CLOUDINARY_STORAGE = {
     'CLOUD_NAME': os.getenv('CLOUDINARY_CLOUD_NAME', 'dummy'),
@@ -258,12 +260,22 @@ SIMPLE_JWT = {
     "REFRESH_TOKEN_LIFETIME": timedelta(days=int(os.getenv("JWT_REFRESH_DAYS", "7"))),
 }
 
-# API response cache (in-memory, process-local)
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+# Cache: shared FileBasedCache across cPanel Passenger workers; LocMemCache during tests
+if RUNNING_TESTS:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        }
     }
-}
+else:
+    _cache_dir = BASE_DIR / ".cache"
+    _cache_dir.mkdir(parents=True, exist_ok=True)
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": str(_cache_dir),
+        }
+    }
 
 # CORS Settings
 if DEBUG:

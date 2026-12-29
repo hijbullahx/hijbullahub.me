@@ -20,6 +20,7 @@ backend/db.sqlite3
 backend/*.sqlite3
 backend/media/
 backend/staticfiles/
+backend/.cache/
 backend/.pytest_cache/
 backend/**/*.egg-info/
 *.pyc

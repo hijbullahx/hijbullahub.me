@@ -26,7 +26,6 @@ from apps.core.email_utils import (
 from apps.core.imap_utils import sanitize_email_html
 from apps.projects.models import Project, ProjectAcquisition
 from apps.research.models import Research, ResearchContribution
-from config import api_router
 
 User = get_user_model()
 
@@ -91,9 +90,8 @@ class P01ApiPrivacyRegressionTests(TestCase):
                 self.assertTrue(any(isinstance(p, IsAdminUser) for p in perms))
 
     def test_private_endpoints_not_in_cached_basenames(self):
-        self.assertNotIn("research-contributions", api_router._CACHED_BASENAMES)
-        self.assertNotIn("contact", api_router._CACHED_BASENAMES)
-        self.assertNotIn("project-acquisitions", api_router._CACHED_BASENAMES)
+        # Legacy DRF api_router.py was removed completely in R2-1
+        self.assertFalse((Path(settings.BASE_DIR) / "config" / "api_router.py").exists())
 
 
 class P02InboxXssRegressionTests(SimpleTestCase):
@@ -353,7 +351,7 @@ class P04ThrottleHoneypotValidationRegressionTests(TestCase):
         for _ in range(5):
             res = self.http.post(url, {"username": "admin_p04", "password": "wrong"})
             self.assertEqual(res.status_code, 200)
-            self.assertContains(res, "Authentication rejected")
+            self.assertContains(res, "Invalid username or password")
 
         # 6th attempt must be blocked even with the correct password
         res = self.http.post(url, {"username": "admin_p04", "password": "StrongPassword!123"})
@@ -2469,6 +2467,49 @@ class P5SmokeAndCiRegressionTests(TestCase):
         self.assertNotEqual(worker_info["tid"], caller_thread)
         self.assertTrue(worker_info["daemon"])
         self.assertEqual(worker_info["val"], "ok")
+
+
+class R2_1CriticalFixesAndCleanWordingTests(TestCase):
+    """Round 2 Step R2-1 (P6-1, P6-3, P6-4, P7-1): RGB opacity CSS tokens, FileBasedCache, media fallback, clean wording."""
+
+    def test_rgb_tokens_enable_tailwind_opacity_modifiers_in_compiled_css(self):
+        from apps.core.colors import resolve_accent_tokens
+
+        css_text = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_text(encoding="utf-8")
+        self.assertIn("--accent-rgb:", css_text)
+        self.assertIn("bg-accent\\/80", css_text)
+        self.assertIn("hover\\:bg-bg\\/60", css_text)
+
+        tokens = resolve_accent_tokens()
+        self.assertEqual(tokens["light_rgb"], "15 118 110")
+        self.assertEqual(tokens["dark_rgb"], "45 212 191")
+
+    def test_multiworker_filebased_cache_media_fallback_and_removed_api_router(self):
+        settings_src = (Path(settings.BASE_DIR) / "config" / "settings.py").read_text(encoding="utf-8")
+        self.assertIn("django.core.cache.backends.filebased.FileBasedCache", settings_src)
+        self.assertIn("SERVE_MEDIA_VIA_DJANGO", settings_src)
+        self.assertFalse((Path(settings.BASE_DIR) / "config" / "api_router.py").exists())
+
+    def test_no_robotic_or_scifi_wording_in_dashboard_or_emails(self):
+        dash_src = (Path(settings.BASE_DIR) / "apps" / "core" / "dashboard_views.py").read_text(encoding="utf-8").lower()
+        email_src = (Path(settings.BASE_DIR) / "apps" / "core" / "email_utils.py").read_text(encoding="utf-8").lower()
+        for banned in (
+            "control studio active",
+            "executive studio",
+            "admin clearance",
+            "administrative clearance",
+            "deployed to showcase",
+            "transmission deleted",
+        ):
+            self.assertNotIn(banned, dash_src, f"Found robotic phrase '{banned}' in dashboard_views.py")
+        for banned in (
+            "executive response",
+            "in reference to transmission",
+            "ai/ml enthusiast",
+            "hijbullahhub",
+        ):
+            self.assertNotIn(banned, email_src, f"Found legacy phrase '{banned}' in email_utils.py")
+
 
 
 
