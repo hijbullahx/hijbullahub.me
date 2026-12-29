@@ -7,6 +7,7 @@ from apps.core.views import health_check, record_visit, analytics_summary, round
 from apps.core.page_views import (
     home_view,
     projects_view,
+    project_detail_view,
     ai_lab_view,
     research_view,
     contact_view,
@@ -70,6 +71,7 @@ urlpatterns = [
     # Public Executive Portfolio Pages
     path("", home_view, name="home"),
     path("projects/", projects_view, name="projects"),
+    path("projects/<slug:slug>/", project_detail_view, name="project_detail"),
     path("ai-ml/", ai_lab_view, name="ai_lab"),
     path("research/", research_view, name="research"),
     path("contact/", contact_view, name="contact"),

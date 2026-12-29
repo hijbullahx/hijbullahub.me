@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 107 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 109 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -56,6 +56,7 @@ Test status: 107 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Step 2 — Models & Migrations` | 2026-12-29 | ✅ Done | Added §6 fields across `SiteSetting` (identity, validated PDF `cv_file`, social URLs, `og_image`, removed `social_links`), `Project` (`role`, `year`, `outcome`, `is_live`, updated status choices), `Research` (`authors` + `authors_list`), `AILab` (`verbose_name="Experiment"`, `dataset_url`), `Experience` (`start_date`, `end_date`, `location`, `employment_type`, `display_period`), and `Contact` (`inquiry_type`, `budget`, `timeline`), plus `/cv/` redirect and 3 idempotent reversible data migrations preserving all legacy records. |
 | `Step 2b — Customization Layer (§6A)` | 2026-12-29 | ✅ Done | Created single-source `apps/core/defaults.py`, WCAG AA contrast validator & accent token resolver (`apps/core/colors.py`), models `SiteText`, `PageContent`, `HomeSection`, `NavItem`, `Highlight`, `InquiryType`, `EmailTemplate` + `SiteSetting` brand/appearance/email fields, `{% site_text %}` tag with runtime fallback, idempotent `manage.py seed_site_content` + data migration `core/0004`, cached `get_site_content_bundle()` with instant `post_save`/`post_delete` signal invalidation, and wired `base.html` to editable nav/brand/theme/accent/footer. |
 | `Step 3 — Home Page (§5.1)` | 2026-12-29 | ✅ Done | Rewrote `home_view` and `home.html` against §6A customization models: dynamic `HomeSection` order/visibility/headings, auto-hiding empty list sections, two-column hero with explicit-size LCP photo preload & no typing/pulsing gimmicks, DB-computed Highlights strip without `"+"`, About + Currently bullets, Selected projects (`card_project.html`), Research citations (`publication_item.html` with XSS-safe bold owner name), grouped text Skills without level bars, unified newest-first Experience & Education timeline (`timeline_item.html`), approved-only Testimonials, and Contact CTA. |
+| `Step 4 — Projects List & Detail (§5.2)` | 2026-12-29 | ✅ Done | Added `/projects/<slug>/` (`project_detail_view` + `project_detail.html`) with role/year/status/tags, Live/Code/Demo buttons, auto-hiding Problem/What I built/Architecture/Outcome blocks, screenshot gallery, Next project link, per-page OG tags, and JSON-LD `SoftwareSourceCode`/`CreativeWork`; rewrote `/projects/` with exact count, filter chips, live search, uniform `card_project.html` cards, and removed all inline & acquisition modals. |
 
 ---
 
@@ -83,5 +84,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), and Step 3 (Home Page §5.1).
-- **Next step (awaiting owner confirmation):** Redesign **Step 4 — Projects List & Detail Pages (`REDESIGN_PLAN.md` §5.2)** — add `/projects/<slug>/` case-study detail view & template (Problem, What I built, Architecture, Outcome/impact, Screenshot gallery, Next project, per-page SEO/OG & JSON-LD), rewrite `/projects/` with uniform cards, filter chips, search, exact count, and remove all project/acquisition modals.
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), and Step 4 (Projects List & Detail §5.2).
+- **Next step (awaiting owner confirmation):** Redesign **Step 5 — Research Page & Experiments Merge (`REDESIGN_PLAN.md` §5.3)** — rewrite `/research/` with academic citation publications (bold owner name, data-driven badges, DOI/PDF links, native `<details>` abstracts), Presented/Under Review/Ongoing section, compact Experiments table (`#experiments`) with 0–100 `floatformat:1` metrics, 301 redirect `/ai-ml/` → `/research/#experiments`, and remove contribution/collaboration modals.

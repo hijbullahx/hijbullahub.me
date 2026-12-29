@@ -757,6 +757,7 @@ class P113ProjectFilterActiveClassRegressionTests(TestCase):
     """P1-13: Project filters toggle a single is-active class instead of mismatched dark-only Tailwind classes."""
 
     def test_project_filter_template_js_and_css_use_is_active(self):
+        Project.objects.create(title="Filter Sample")
         res = Client().get(reverse("projects"))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'data-category="All" class="project-filter-btn is-active')
@@ -1600,6 +1601,99 @@ class R3HomePageRedesignRegressionTests(TestCase):
         self.assertNotIn("Hidden Reviewer", html)
         # Reordered: projects appears before about
         self.assertLess(html.index("Shipped systems"), html.index('id="about"'))
+
+
+class R4ProjectsListAndDetailRegressionTests(TestCase):
+    """Redesign Step 4 (§5.2): Uniform projects list without modals, /projects/<slug>/ case study, and JSON-LD."""
+
+    def test_projects_list_renders_empty_state_and_populated_uniform_grid_without_modals(self):
+        http = Client()
+        empty_res = http.get(reverse("projects"))
+        self.assertEqual(empty_res.status_code, 200)
+        self.assertContains(empty_res, "No projects published yet.")
+        self.assertNotContains(empty_res, "modal-backdrop")
+        self.assertNotContains(empty_res, "submit_acquisition")
+
+        from apps.projects.models import Tag
+
+        django_tag = Tag.objects.create(name="Django")
+        p = Project.objects.create(
+            title="PyLibrary",
+            short_description="University library management portal.",
+            status="live",
+            year=2025,
+            featured=True,
+            live_link="https://library.example.com",
+            github_link="https://github.com/hijbullahx/PyLibrary",
+        )
+        p.tech_stack.add(django_tag)
+
+        res = http.get(reverse("projects"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn("(1)", html)
+        self.assertIn("PyLibrary", html)
+        self.assertIn(reverse("project_detail", args=[p.slug]), html)
+        self.assertNotIn("col-span-2", html)
+        self.assertNotIn("modal-backdrop", html)
+        self.assertNotIn("Acquire", html)
+
+    def test_project_detail_renders_case_study_blocks_next_project_and_json_ld(self):
+        import json as _json
+        import re
+
+        p1 = Project.objects.create(
+            title="IntelliGrade",
+            short_description="Automated exam grading platform.",
+            role="Backend Engineer",
+            year=2026,
+            problem_statement="Manual grading was slow and error-prone.",
+            full_description="Built a Django + MySQL grading workflow.",
+            architecture_overview="Django 5 backend\nMySQL database\nWhiteNoise static assets",
+            outcome="Used across university courses.",
+            github_link="https://github.com/hijbullahx/intelligrade",
+            live_link="https://intelligrade.example.com",
+            status="live",
+            display_order=1,
+        )
+        p2 = Project.objects.create(
+            title="PyLibrary",
+            short_description="Library portal.",
+            status="completed",
+            display_order=2,
+        )
+
+        http = Client()
+        res = http.get(reverse("project_detail", args=[p1.slug]))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+
+        self.assertIn("IntelliGrade", html)
+        self.assertIn("Backend Engineer", html)
+        self.assertIn("2026", html)
+        self.assertIn("Manual grading was slow and error-prone.", html)
+        self.assertIn("Built a Django + MySQL grading workflow.", html)
+        self.assertIn("Django 5 backend", html)
+        self.assertIn("Used across university courses.", html)
+        self.assertIn(reverse("project_detail", args=[p2.slug]), html)
+
+        # Verify valid JSON-LD block
+        ld_match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(ld_match)
+        ld_data = _json.loads(ld_match.group(1))
+        self.assertEqual(ld_data["@type"], "SoftwareSourceCode")
+        self.assertEqual(ld_data["name"], "IntelliGrade")
+        self.assertEqual(ld_data["codeRepository"], "https://github.com/hijbullahx/intelligrade")
+
+        # Empty blocks are hidden on p2
+        res2 = http.get(reverse("project_detail", args=[p2.slug]))
+        self.assertEqual(res2.status_code, 200)
+        self.assertNotContains(res2, "Outcome &amp; impact")
+        self.assertNotContains(res2, "Architecture")
+
+        # Unknown slug returns 404
+        self.assertEqual(http.get(reverse("project_detail", args=["does-not-exist"])).status_code, 404)
+
 
 
 

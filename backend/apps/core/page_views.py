@@ -1,4 +1,5 @@
 import datetime
+import json
 from collections import OrderedDict
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
@@ -229,13 +230,85 @@ def home_view(request):
 
 
 def projects_view(request):
-    projects = Project.objects.all().prefetch_related("tech_stack", "images").order_by("display_order", "-created_at")
-    tags = Tag.objects.all().order_by("name")
+    bundle = get_site_content_bundle()
+    page_content = (bundle.get("site_pages") or {}).get("projects")
+    projects = list(
+        Project.objects.all()
+        .prefetch_related("tech_stack", "images")
+        .order_by("display_order", "-created_at")
+    )
+    tags = Tag.objects.filter(projects__isnull=False).distinct().order_by("name")
     context = {
+        "page_content": page_content,
         "projects": projects,
         "tags": tags,
     }
     return render(request, "projects.html", context)
+
+
+def project_detail_view(request, slug):
+    project = get_object_or_404(
+        Project.objects.prefetch_related("tech_stack", "images"),
+        slug=slug,
+    )
+    bundle = get_site_content_bundle()
+    site_setting = bundle.get("global_site_setting")
+
+    # Determine next project in display order (wraps around when >= 2 projects exist)
+    ordered_projects = list(Project.objects.all().order_by("display_order", "-created_at").only("id", "slug", "title"))
+    next_project = None
+    if len(ordered_projects) > 1:
+        ids = [p.id for p in ordered_projects]
+        if project.id in ids:
+            idx = ids.index(project.id)
+            next_project = ordered_projects[(idx + 1) % len(ordered_projects)]
+
+    gallery_images = list(project.images.all())
+    cover_image_url = ""
+    if project.featured_image:
+        cover_image_url = project.featured_image.url
+    elif gallery_images:
+        cover_image_url = gallery_images[0].image.url
+
+    meta_desc = (project.short_description or project.full_description or "").strip()[:155]
+    owner_name = (getattr(site_setting, "site_title", "") or "Md. Taher Bin Omar Hijbullah").strip()
+
+    architecture_lines = [
+        line.strip().lstrip("-•* ").strip()
+        for line in (project.architecture_overview or "").splitlines()
+        if line.strip()
+    ]
+
+    schema_data = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode" if project.github_link else "CreativeWork",
+        "name": project.title,
+        "description": meta_desc,
+        "author": {"@type": "Person", "name": owner_name},
+        "url": request.build_absolute_uri(),
+    }
+    if project.github_link:
+        schema_data["codeRepository"] = project.github_link
+    if project.live_link:
+        schema_data["sameAs"] = project.live_link
+    if project.year:
+        schema_data["datePublished"] = str(project.year)
+    if cover_image_url:
+        schema_data["image"] = request.build_absolute_uri(cover_image_url)
+    tech_names = [t.name for t in project.tech_stack.all()]
+    if tech_names:
+        schema_data["keywords"] = ", ".join(tech_names)
+
+    context = {
+        "project": project,
+        "gallery_images": gallery_images,
+        "cover_image_url": cover_image_url,
+        "architecture_lines": architecture_lines,
+        "next_project": next_project,
+        "meta_desc": meta_desc,
+        "project_json_ld": json.dumps(schema_data, ensure_ascii=False).replace("</", "<\\/"),
+    }
+    return render(request, "project_detail.html", context)
 
 
 def ai_lab_view(request):

@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load static site_content %}
+
+{% block title %}{{ project.title }} — {{ global_site_setting.site_title|default:"Md. Taher Bin Omar Hijbullah" }}{% endblock %}
+{% block meta_description %}{{ meta_desc|default:block.super }}{% endblock %}
+
+{% block og_tags %}
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="{{ project.title }} — {{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }}">
+  <meta property="og:description" content="{{ meta_desc }}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if cover_image_url %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ cover_image_url }}">
+  {% elif global_site_setting.og_image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ global_site_setting.og_image.url }}">
+  {% endif %}
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ project.title }}">
+  <meta name="twitter:description" content="{{ meta_desc }}">
+{% endblock %}
+
+{% block structured_data %}
+  <script type="application/ld+json">{{ project_json_ld|safe }}</script>
+{% endblock %}
+
+{% block content %}
+<article class="section-block">
+  <div class="site-container">
+    <!-- Back Link -->
+    <div class="mb-8">
+      <a href="{% url 'projects' %}" class="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text transition-colors">
+        <span aria-hidden="true">&larr;</span>
+        <span>{% site_text "projects.detail.back_label" %}</span>
+      </a>
+    </div>
+
+    <!-- Header & Metadata -->
+    <header class="max-w-reading space-y-4 pb-8 border-b border-border">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-muted">
+        <span class="text-accent">{{ project.get_status_display }}</span>
+        {% if project.year %}
+          <span aria-hidden="true">&middot;</span>
+          <span>{{ project.year }}</span>
+        {% endif %}
+        {% if project.role %}
+          <span aria-hidden="true">&middot;</span>
+          <span>{{ project.role }}</span>
+        {% endif %}
+      </div>
+
+      <h1 class="text-[32px] sm:text-[40px] font-bold tracking-tight text-text leading-tight">
+        {{ project.title }}
+      </h1>
+
+      {% if project.short_description %}
+        <p class="text-base sm:text-lg text-muted leading-relaxed">
+          {{ project.short_description }}
+        </p>
+      {% endif %}
+
+      {% if project.tech_stack.all %}
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          {% for tag in project.tech_stack.all %}
+            {% include "components/tag.html" with label=tag.name %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if project.live_link or project.github_link or project.demo_video_url %}
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          {% if project.live_link %}
+            {% include "components/button.html" with label="Live site" href=project.live_link variant="primary" icon="external" external=True %}
+          {% endif %}
+          {% if project.github_link %}
+            {% include "components/button.html" with label="Source code" href=project.github_link variant="secondary" icon="github" external=True %}
+          {% endif %}
+          {% if project.demo_video_url %}
+            {% include "components/button.html" with label="Demo" href=project.demo_video_url variant="ghost" icon="external" external=True %}
+          {% endif %}
+        </div>
+      {% endif %}
+    </header>
+
+    <!-- Cover Screenshot -->
+    {% if cover_image_url %}
+      <div class="my-10 rounded-xl overflow-hidden border border-border bg-surface aspect-video">
+        <img src="{{ cover_image_url }}"
+             alt="{{ project.title }}"
+             width="1280"
+             height="720"
+             fetchpriority="high"
+             class="w-full h-full object-cover">
+      </div>
+    {% endif %}
+
+    <!-- Structured Case Study Sections (empty blocks hidden automatically) -->
+    <div class="max-w-reading space-y-10 my-10">
+      {% if project.problem_statement %}
+        <section class="space-y-3">
+          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.problem_heading" %}</h2>
+          <div class="text-base text-muted leading-relaxed space-y-4">
+            {{ project.problem_statement|linebreaks }}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if project.full_description %}
+        <section class="space-y-3">
+          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.built_heading" %}</h2>
+          <div class="text-base text-muted leading-relaxed space-y-4">
+            {{ project.full_description|linebreaks }}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if architecture_lines %}
+        <section class="space-y-3">
+          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.architecture_heading" %}</h2>
+          <div class="surface-card p-5 sm:p-6">
+            <ul class="space-y-2 text-sm text-muted list-disc pl-4">
+              {% for line in architecture_lines %}
+                <li>{{ line }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </section>
+      {% endif %}
+
+      {% if project.outcome %}
+        <section class="space-y-3">
+          <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.outcome_heading" %}</h2>
+          <div class="surface-card p-5 sm:p-6 text-base text-text leading-relaxed">
+            {{ project.outcome|linebreaks }}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <!-- Screenshot Gallery -->
+    {% if gallery_images %}
+      <section class="my-12 pt-10 border-t border-border space-y-6">
+        <h2 class="text-2xl font-semibold tracking-tight text-text">{% site_text "projects.detail.gallery_heading" %}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {% for img in gallery_images %}
+            <figure class="surface-card overflow-hidden">
+              <img src="{{ img.image.url }}"
+                   alt="{{ img.caption|default:project.title }}"
+                   width="800"
+                   height="450"
+                   loading="lazy"
+                   class="w-full aspect-video object-cover">
+              {% if img.caption %}
+                <figcaption class="px-4 py-3 text-xs text-muted border-t border-border">
+                  {{ img.caption }}
+                </figcaption>
+              {% endif %}
+            </figure>
+          {% endfor %}
+        </div>
+      </section>
+    {% endif %}
+
+    <!-- Next Project Footer Navigation -->
+    {% if next_project %}
+      <nav class="mt-14 pt-8 border-t border-border flex items-center justify-between gap-4" aria-label="Next project">
+        <a href="{% url 'projects' %}" class="text-sm text-muted hover:text-text transition-colors">
+          &larr; {% site_text "projects.detail.back_label" %}
+        </a>
+        <a href="{% url 'project_detail' next_project.slug %}" class="inline-flex items-center gap-2 text-sm font-medium text-accent hover:underline">
+          <span>{% site_text "projects.detail.next_label" %}: {{ next_project.title }}</span>
+          {% include "components/icon.html" with name="arrow-right" class="w-4 h-4" %}
+        </a>
+      </nav>
+    {% endif %}
+  </div>
+</article>
+{% endblock %}
