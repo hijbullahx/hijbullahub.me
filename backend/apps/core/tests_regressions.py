@@ -2786,7 +2786,6 @@ class R3_2VisualCraftElevationTests(TestCase):
         html = res.content.decode("utf-8")
         self.assertIn("bg-bg/85 backdrop-blur-md", html)
         self.assertIn('aria-label="Footer navigation"', html)
-        self.assertNotIn('id="about"', html)
 
 
 class UpdatesAndHonorsTests(TestCase):
@@ -2849,9 +2848,13 @@ class UpdatesAndHonorsTests(TestCase):
 
     def test_updates_in_sitemap_and_default_navigation(self):
         from apps.core.defaults import NAV_ITEM_DEFAULTS
+        from apps.core.models import HomeSection, NavItem
 
         keys = [item["key"] for item in NAV_ITEM_DEFAULTS]
         self.assertEqual(keys, ["projects", "research", "updates", "cv", "contact"])
+        self.assertFalse(NavItem.objects.filter(key="about").exists())
+        self.assertTrue(NavItem.objects.filter(key="updates", is_visible=True).exists())
+        self.assertTrue(HomeSection.objects.get(key="about").is_visible)
 
         res = self.http.get("/sitemap.xml")
         self.assertEqual(res.status_code, 200)
