@@ -182,3 +182,35 @@ P3, P4, P5
 ```
 
 Deploy after Phase 0 on its own, without waiting for the redesign.
+
+---
+
+## Round 2 Audit (2026-12-29) — Newly Found Bugs, Dead Code & Production Hardening
+
+All items from Phases 0–5 above are complete (`128/128` tests passing). A full second-pass code, template, and deployment audit identified the following concrete issues to fix next, in order:
+
+### Phase 6: Visual & Runtime Bugs (P0 — Fix First)
+
+| # | Location | Problem | Fix |
+|---|----------|---------|-----|
+| `P6-1` | `backend/tailwind.config.js`, `backend/static/src/site.css`, `templates/dashboard/overview.html:40`, `base_dashboard.html`, `research.html:110`, `messages.html:143` | Color tokens (`--bg`, `--surface`, `--border`, `--text`, `--muted`, `--accent`, `--accent-fg`) are raw hex strings, so Tailwind opacity modifiers (`bg-accent/80`, `hover:bg-bg/60`, `hover:bg-bg/70`) are **not generated** in `site.css`. As a result, the 14-day analytics chart bars in `/dashboard/` are invisible and hover states silently fail. | Define color tokens as space-separated RGB channels (`--accent-rgb: 15 118 110;`) and map them via `rgb(var(--accent-rgb) / <alpha-value>)` in `tailwind.config.js` (keeping `--accent` hex fallback for inline CSS / custom accents via a small helper in `apps/core/colors.py`), then rebuild `site.css`. |
+| `P6-2` | `backend/apps/core/page_views.py:29`, `templates/home.html` | `Achievement` is imported in `page_views.py` and has full CRUD in `/dashboard/achievements/`, but is **never queried or rendered on any public page**. | Query `Achievement.objects.all()` in `home_view` (and the new `/cv/` page) and render an auto-hiding Honors, Awards & Certifications section when entries exist. |
+| `P6-3` | `backend/config/urls.py:210` | `urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)` returns an **empty list** when `DEBUG=False`, despite the comment claiming it serves media in production. If cPanel Apache does not alias `/media/`, uploaded profile photos, project covers, and CV PDFs return 404. | Document the exact cPanel `.htaccess` / Apache alias for `/media/` in `README.md`, and add an optional opt-in `SERVE_MEDIA_VIA_DJANGO` fallback using `django.views.static.serve` when `not USE_CLOUDINARY` so uploads never silently 404. |
+| `P6-4` | `backend/config/settings.py:264` | `CACHES["default"]` uses process-local `LocMemCache`. On cPanel Passenger with multiple worker processes, editing content in `/dashboard/` invalidates cache only in the worker that handled the POST — other workers serve stale copy/theme for up to 5 minutes. | Use `FileBasedCache` (pointing to a writable `backend/.cache` directory, gitignored) outside tests so cache invalidation via `post_save`/`post_delete` signals takes effect immediately across all Passenger workers. Keep `LocMemCache` during tests. |
+
+### Phase 7: Leftover Robotic Wording, Dead Endpoints & Security Headers (P1)
+
+| # | Location | Problem | Fix |
+|---|----------|---------|-----|
+| `P7-1` | `backend/apps/core/dashboard_views.py:108,114,122,132,418,605,842,938,985,1000,1091`, `backend/apps/core/email_utils.py:407,452,496,538,764,817,831` | Leftover robotic/sci-fi wording still appears in flash messages and outgoing emails (`"Control studio active"`, `"executive studio"`, `"insufficient admin clearance"`, `"Administrative clearance required"`, `"deployed to showcase"`, `"Transmission deleted"`, `"Executive Response"`, `"In Reference To Transmission"`, `"HijbullahHub"`). | Replace every string with plain, professional English (`"Signed in."`, `"Invalid username or password."`, `"Signed out."`, `"Staff access required."`, `"Project added."`, `"Message deleted."`, `"Reply"`, `"Re: ..."`, and dynamic owner name from `SiteSetting`). |
+| `P7-2` | `backend/config/api_router.py`, `backend/config/urls.py:117-121` | `config/api_router.py` is completely unused since `P0-6`. Five legacy public POST endpoints (`feedback/submit/`, `hire/submit/`, `projects/acquire/`, `research/contribute/`, `ai-ml/collaborate/`) have no forms on the redesigned site yet remain publicly reachable (unnecessary attack surface). | Delete unused `backend/config/api_router.py`. Keep DB tables/models intact for historical data safety, but disable or remove the 4 obsolete inquiry POST routes (`hire/submit/`, `projects/acquire/`, `research/contribute/`, `ai-ml/collaborate/`) once confirmed no external links depend on them (all inquiries go through `/contact/submit/`). |
+| `P7-3` | `backend/config/settings.py` / `apps/core/middleware.py` | Missing `Permissions-Policy` header (`camera=(), microphone=(), geolocation=()`), and no `Content-Security-Policy` header. Also `base.html:159` and dashboard templates use inline `onclick`/`onsubmit` handlers. | Add a lightweight security headers middleware setting `Permissions-Policy: camera=(), microphone=(), geolocation=()` and a clean `Content-Security-Policy` (restricting `default-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`), and replace inline `onclick` in `base.html` with a `data-dismiss` listener in `main.js`. |
+| `P7-4` | `backend/apps/core/dashboard_views.py`, `templates/dashboard/` | Dashboard UX gaps: `/dashboard/messages/` has no search/filter or "Mark as read/unread" button; Research & Experiments have no drag-reorder; image inputs don't consistently show current thumbnail previews + recommended pixel dimensions. | Add message search/unread filter & mark-read toggle, add `display_order` + Sortable drag-reorder to Research & Experiments, and ensure every image field displays a current thumbnail + recommended size hint. |
+
+### Phase 8: Codebase Maintainability (P2)
+
+| # | Location | Problem | Fix |
+|---|----------|---------|-----|
+| `P8-1` | `backend/apps/core/dashboard_views.py` (~1,220 lines), `backend/apps/core/tests_regressions.py` (~2,470 lines) | Single very large files make maintenance slower. | Split `dashboard_views.py` into focused modules (`apps/core/dashboard/` package: `overview.py`, `content.py`, `customization.py`, `inbox.py`) and split `tests_regressions.py` by phase/domain while keeping all imports backward-compatible. |
+| `P8-2` | `backend/apps/core/page_views.py`, `backend/apps/core/views.py` | `django-cors-headers` and `djangorestframework-simplejwt` are installed but unused since the SPA/JWT API was retired. | Audit and remove unused middleware/packages in a dedicated cleanup PR (after verifying no external consumer uses JWT). |
+

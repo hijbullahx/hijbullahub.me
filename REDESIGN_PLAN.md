@@ -332,3 +332,54 @@ The agent must **not invent content**. Use only facts the owner confirms. Known 
 - No visitor-facing text or image is hardcoded. Everything is editable from `/dashboard/` and has a default (§6A).
 - All tests pass, Lighthouse scores ≥ 95, and the title is identical everywhere.
 - Every claim on the site can be traced to a database row the owner entered.
+
+---
+
+## 10. Round 2 Redesign Upgrade (v2 — Classy, Human-Crafted & Scholarship-Ready)
+
+Steps 1–8 above built a clean, fast, accessible foundation (`5.47 KB` gzipped CSS, `10.4 KB` JS, zero CDN, full §6A customization). A second-pass design and academic-credibility review (for MSc/PhD scholarship committees, potential supervisors, and senior engineering hiring managers) identified specific refinements that elevate the site from "clean template" to **unmistakably human-crafted, modern, classy, and academically authoritative** — with zero cinematic effects or AI clichés.
+
+### 10.1 Eliminating Remaining "AI-Built" Tells
+
+1. **Stop putting uppercase monospace eyebrows on every section:** Currently `section_header.html` renders a tiny uppercase mono eyebrow (`WORK`, `RESEARCH`, `SKILLS`, `BACKGROUND`, `CONTACT`) above every `<h2>`. That pattern is one of the strongest tells of AI-generated portfolios.
+   - *Fix:* Make eyebrows optional and off by default in `defaults.py`. Let clean headings, generous whitespace, and crisp `1px` dividers carry the hierarchy naturally.
+2. **Fix Hero CTA duplication & visual weight:** Currently `home.html` renders **two** solid accent primary buttons side-by-side (`View projects` + `Download CV`), plus `Contact`, AND another solid `Download CV` button in the sticky navbar right above it.
+   - *Fix:* One primary CTA in the Hero (`View projects` or `Curriculum Vitae`), one quiet secondary button (`Contact`), and a clean understated `CV` nav link (or subtle outline button) in the header — never two competing solid accent buttons side by side.
+3. **Remove empty grey 16:9 placeholder rectangles on project cards:** Currently `_card_project_inner.html` renders a blank `.img-placeholder` 16:9 box when a project has no screenshot, which reads as an unfinished template.
+   - *Fix:* Only render the media container when the project actually has a `featured_image` or gallery image. Cards without screenshots render as clean, typographic editorial cards with tighter visual density.
+4. **Mobile header name balance (`360px`):** `"Md. Taher Bin Omar Hijbullah"` truncates awkwardly next to the theme toggle and menu button on narrow phones.
+   - *Fix:* Add an editable `short_brand_text` field on `SiteSetting` (default `"Taher Hijbullah"`) shown on `< 640px`, with the full name on `sm:` and above.
+5. **Semantic typography scale & refined editorial pairing:**
+   - Replace scattered arbitrary sizes (`text-[32px]`, `text-[40px]`, `text-[17px]`) with named tokens in `tailwind.config.js`.
+   - **Classy editorial direction (recommended):** Pair self-hosted **Source Serif 4** (variable Latin WOFF2, ~42 KB, `font-display: swap`) for display headings (`<h1>`, `<h2>`, and publication titles) with **Inter** for body/UI and **JetBrains Mono** strictly for years, DOIs, and numeric metrics. This serif-heading + clean-sans-body pairing immediately reads like a refined academic / editorial personal website (like top university researchers and senior engineers) rather than a generic SaaS template. *(Alternative if you prefer all-sans: tighter-tracked Inter with refined hairline rules and warm stone neutrals `#FAFAF9` / `#111315`.)*
+
+### 10.2 Academic & Scholarship Credibility Features (High Impact for Admissions & Supervisors)
+
+Professors and scholarship reviewers decide whether to read further in the first **15 seconds**. Add these focused, high-signal, auto-hiding academic features (all editable from `/dashboard/`):
+
+1. **Dedicated Printable `/cv/` Page (HTML + PDF Download):**
+   - Instead of `/cv/` only redirecting to a PDF (or bouncing to `/contact/` if no PDF is uploaded yet), serve a clean, structured **Curriculum Vitae** page at `/cv/` with:
+     - Top action bar: **"Download PDF"** (when `SiteSetting.cv_file` is uploaded) + **"Print / Save PDF"** button (`window.print()`) with a clean `@media print` stylesheet (hides header/footer/buttons, crisp monochrome print typography).
+     - Structured academic sections pulled live from the DB: **Education** (with CGPA, thesis title, advisor), **Research Interests**, **Publications**, **Experience**, **Selected Projects**, **Honors & Awards (`Achievement`)**, and **Technical Skills**.
+   - Keep `/cv/download/` serving the raw PDF redirect so direct PDF links continue to work.
+2. **Research Interests Statement:**
+   - Add an editable `research_interests` field (one topic per line, e.g., *Computer Vision & Object Detection*, *Edge AI & Embedded IoT Systems*, *Applied Machine Learning for Developing Regions*) on `SiteSetting` / Profile, rendered as a clean scannable list on the Home page (under About), `/research/`, and `/cv/`.
+3. **One-Click `Copy BibTeX` on Every Publication:**
+   - In `publication_item.html`, add a quiet `BibTeX` button next to `DOI` and `PDF` that copies a clean, properly formatted `@inproceedings` / `@article` / `@misc` BibTeX citation generated deterministically from the publication's `authors`, `title`, `venue`, `year`, and `doi`.
+4. **Honors, Awards & Scholarships Section (`Achievement`):**
+   - Wire the existing `Achievement` model (currently only in the dashboard!) into `home_view` and `/cv/` as a clean, chronological list (date · title · issuer · optional verification link), auto-hiding when empty.
+5. **Education Academic Metadata:**
+   - Add optional `thesis_title` and `advisor` fields to `Education` (plus `honors` or using `description`) so scholarship committees can immediately see B.Sc. thesis topic, supervisor, and CGPA in the timeline and `/cv/`.
+6. **Optional Dated News / Updates Strip (`NewsItem` model, auto-hiding):**
+   - Short dated one-liners (e.g., *Feb 2026 — Paper "QuickTap" published at IEEE PECCII 2026*; *Jan 2026 — Presented traffic detection paper at ICEFronT 2026*), max 4–5 items shown on Home with an optional link. Auto-hides if empty. This is one of the strongest authenticity signals on real academic sites.
+7. **Full §6A Coverage for Component UI Labels:**
+   - Move remaining hardcoded micro-labels in components (`Live`, `Code`, `Case study`, `Abstract`, `Copy`, `BibTeX`, `Model`, `Dataset`, `Metric(s)`, `Link`, `View`) into `defaults.py` (`SiteText`) so literally every visitor-readable string is dashboard-editable.
+
+### 10.3 Round 2 Build Order (Step-by-Step with Owner Approval)
+
+1. **R2-1 — Critical Fixes & Clean Language (`P6-1`–`P6-4`, `P7-1`):** Fix RGB color tokens so opacity classes (`bg-accent/80`, `hover:bg-bg/60`) work, switch to `FileBasedCache` for multi-worker Passenger sync, add safe production `/media/` fallback docs/setting, replace all remaining robotic/sci-fi wording in dashboard & emails, and remove unused `api_router.py`.
+2. **R2-2 — Visual Refinement & Editorial Typography (§10.1):** Self-host **Source Serif 4** (optional toggle or default editorial pairing), remove repetitive section eyebrows, fix Hero CTA hierarchy (1 primary + 1 secondary + subtle header CV), remove blank grey project placeholders, add `short_brand_text` for crisp 360px mobile header, and clean semantic type scale.
+3. **R2-3 — Academic & Scholarship Features (§10.2):** Add printable `/cv/` page + `@media print` CSS, wire `Achievement` to Home & `/cv/`, add `research_interests`, `Education.thesis_title`/`advisor`, `Copy BibTeX` on publications, and optional `NewsItem` strip — all editable from `/dashboard/` with "Reset to default".
+4. **R2-4 — Security Headers, Dead-Route Cleanup & Dashboard UX (`P7-2`–`P7-4`):** Add `Permissions-Policy` & `Content-Security-Policy` headers, remove inline `onclick` in `base.html`, retire obsolete legacy POST endpoints, add message search/mark-read in `/dashboard/messages/`, and drag-reorder for Research & Experiments.
+5. **R2-5 — Final Content Entry (§7) & Cross-Viewport Review:** Populate real production content in `/dashboard/` and verify light/dark + print layout at `360px`, `768px`, and `1280px`.
+
