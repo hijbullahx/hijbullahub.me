@@ -21,6 +21,7 @@ class Education(TimeStampedModel):
     end_date = models.DateField(blank=True, null=True, help_text="Expected graduation date if current")
     
     result = models.CharField(max_length=50, blank=True, null=True, help_text="e.g. GPA 5.0, CGPA 4.0")
+    description = models.TextField(blank=True, default="", help_text="Optional highlights, coursework, or thesis details")
     institution_logo = models.ImageField(upload_to="education/logos/", blank=True, null=True, help_text="Optional logo")
     certificate = models.FileField(upload_to="education/certificates/", blank=True, null=True, help_text="Certificate (PDF or Image)")
     is_current = models.BooleanField(default=False, help_text="Currently studying here")
