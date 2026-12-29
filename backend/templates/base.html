@@ -1,28 +1,31 @@
-{% load static %}
+{% load static site_content %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Md. Taher Bin Omar Hijbullah — Software Developer · Python &amp; Django{% endblock %}</title>
+  <title>{% block title %}{{ global_site_setting.site_title|default:"Md. Taher Bin Omar Hijbullah" }} — {{ global_site_setting.job_title|default:"Software Developer · Python & Django" }}{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{{ global_site_setting.meta_description|default:'Md. Taher Bin Omar Hijbullah — Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endblock %}">
   <link rel="canonical" href="{% block canonical_url %}{{ request.build_absolute_uri }}{% endblock %}">
 
   <!-- Open Graph & Twitter Sharing Metadata -->
   {% block og_tags %}
   <meta property="og:type" content="website">
-  <meta property="og:title" content="{% block og_title %}Md. Taher Bin Omar Hijbullah — Software Developer · Python &amp; Django{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }} — {{ global_site_setting.job_title|default:'Software Developer · Python & Django' }}{% endblock %}">
   <meta property="og:description" content="{% block og_description %}{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endblock %}">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  {% if global_site_setting.og_image %}
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{{ global_site_setting.og_image.url }}">
+  {% endif %}
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Md. Taher Bin Omar Hijbullah — Software Developer · Python &amp; Django">
+  <meta name="twitter:title" content="{{ global_site_setting.site_title|default:'Md. Taher Bin Omar Hijbullah' }} — {{ global_site_setting.job_title|default:'Software Developer · Python & Django' }}">
   <meta name="twitter:description" content="{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}">
   {% endblock %}
 
   <!-- Favicon -->
   {% if dynamic_favicon_url %}
-    <link rel="icon" type="image/png" href="{{ dynamic_favicon_url }}?v={{ global_hero.updated_at|date:'U'|default:'1' }}">
-    <link rel="apple-touch-icon" href="{{ dynamic_favicon_url }}?v={{ global_hero.updated_at|date:'U'|default:'1' }}">
+    <link rel="icon" type="image/png" href="{{ dynamic_favicon_url }}{% if global_hero and not global_site_setting.favicon_image %}?v={{ global_hero.updated_at|date:'U'|default:'1' }}{% endif %}">
+    <link rel="apple-touch-icon" href="{{ dynamic_favicon_url }}">
   {% else %}
     <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
   {% endif %}
@@ -30,13 +33,15 @@
   <!-- Self-hosted Inter Variable Font Preload -->
   <link rel="preload" href="{% static 'fonts/inter-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 
-  <!-- System-preference Theme Init (Zero FOUC) -->
+  <!-- Theme Init (Honors Dashboard Default + System Preference, Zero FOUC) -->
   <script>
     (function() {
       try {
+        var defaultMode = "{{ site_default_theme|default:'system'|escapejs }}";
         var saved = localStorage.getItem('portfolio_theme');
         var preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var theme = (saved === 'light' || saved === 'dark') ? saved : (preferDark ? 'dark' : 'light');
+        var fallback = defaultMode === 'dark' ? 'dark' : (defaultMode === 'light' ? 'light' : (preferDark ? 'dark' : 'light'));
+        var theme = (saved === 'light' || saved === 'dark') ? saved : fallback;
         document.documentElement.classList.toggle('dark', theme === 'dark');
       } catch (e) {}
     })();
@@ -44,6 +49,13 @@
 
   <!-- Compiled Tailwind CSS Design System (No CDN) -->
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
+
+  {% if site_accent_tokens.is_custom %}
+  <style id="site-accent-override">
+    :root { --accent: {{ site_accent_tokens.light }}; --accent-fg: {{ site_accent_tokens.light_fg }}; }
+    .dark { --accent: {{ site_accent_tokens.dark }}; --accent-fg: {{ site_accent_tokens.dark_fg }}; }
+  </style>
+  {% endif %}
 
   {% block extra_css %}{% endblock %}
   {% block structured_data %}{% endblock %}
@@ -59,19 +71,29 @@
   <header class="sticky top-0 z-50 h-16 bg-bg border-b border-border">
     <nav class="site-container h-full flex items-center justify-between gap-4" aria-label="Main navigation">
       <!-- Brand Identity -->
-      <a href="{% url 'home' %}" class="font-semibold text-sm sm:text-base tracking-tight text-text hover:text-accent transition-colors truncate">
-        Md. Taher Bin Omar Hijbullah
+      <a href="{% url 'home' %}" class="inline-flex items-center gap-2 font-semibold text-sm sm:text-base tracking-tight text-text hover:text-accent transition-colors truncate">
+        {% if global_site_setting.logo_image %}
+          <img src="{{ global_site_setting.logo_image.url }}" alt="{{ global_site_setting.brand_text|default:'Md. Taher Bin Omar Hijbullah' }}" class="h-7 w-auto">
+        {% else %}
+          <span>{{ global_site_setting.brand_text|default:"Md. Taher Bin Omar Hijbullah" }}</span>
+        {% endif %}
       </a>
 
       <!-- Desktop Links -->
       <div class="hidden md:flex items-center gap-1">
-        <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">Projects</a>
-        <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}">Research</a>
-        <a href="{% url 'home' %}#about" class="nav-link">About</a>
-        <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a>
+        {% if global_nav_items %}
+          {% for item in global_nav_items %}
+            <a href="{{ item.resolved_url }}" class="nav-link {% if item.url_name and request.resolver_match.url_name == item.url_name %}active{% endif %}">{{ item.label }}</a>
+          {% endfor %}
+        {% else %}
+          <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">Projects</a>
+          <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}">Research</a>
+          <a href="{% url 'home' %}#about" class="nav-link">About</a>
+          <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a>
+        {% endif %}
       </div>
 
-      <!-- Actions: Theme Toggle + Download CV + Mobile Toggle -->
+      <!-- Actions: Theme Toggle + Header CTA + Mobile Toggle -->
       <div class="flex items-center gap-2 shrink-0">
         <button type="button"
                 class="theme-toggle-btn w-9 h-9 rounded-lg bg-surface border border-border hover:border-accent text-muted hover:text-text transition-colors inline-flex items-center justify-center"
@@ -81,9 +103,9 @@
         </button>
 
         {% block header_cta %}
-        <a href="{% url 'cv' %}" class="hidden sm:inline-flex btn-primary text-xs py-2 px-3">
+        <a href="{{ global_site_setting.header_cta_url|default:'/cv/' }}" class="hidden sm:inline-flex btn-primary text-xs py-2 px-3">
           {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
-          <span>Download CV</span>
+          <span>{{ global_site_setting.header_cta_label|default:"Download CV" }}</span>
         </a>
         {% endblock %}
 
@@ -100,14 +122,20 @@
 
     <!-- Mobile Navigation Panel -->
     <div id="mobile-menu" class="hidden md:hidden border-b border-border bg-bg px-4 py-3 space-y-1">
-      <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'projects' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Projects</a>
-      <a href="{% url 'research' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'research' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Research</a>
-      <a href="{% url 'home' %}#about" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">About</a>
-      <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'contact' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Contact</a>
+      {% if global_nav_items %}
+        {% for item in global_nav_items %}
+          <a href="{{ item.resolved_url }}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if item.url_name and request.resolver_match.url_name == item.url_name %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">{{ item.label }}</a>
+        {% endfor %}
+      {% else %}
+        <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Projects</a>
+        <a href="{% url 'research' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Research</a>
+        <a href="{% url 'home' %}#about" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">About</a>
+        <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">Contact</a>
+      {% endif %}
       <div class="pt-2 border-t border-border">
-        <a href="{% url 'cv' %}" class="btn-primary w-full text-xs py-2">
+        <a href="{{ global_site_setting.header_cta_url|default:'/cv/' }}" class="btn-primary w-full text-xs py-2">
           {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
-          <span>Download CV</span>
+          <span>{{ global_site_setting.header_cta_label|default:"Download CV" }}</span>
         </a>
       </div>
     </div>
@@ -137,44 +165,51 @@
     <div class="site-container flex flex-col gap-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <p class="text-sm font-semibold text-text">Md. Taher Bin Omar Hijbullah</p>
-          <p class="text-xs text-muted mt-0.5">Software Developer &middot; Python &amp; Django</p>
+          <p class="text-sm font-semibold text-text">{{ global_site_setting.footer_text|default:"Md. Taher Bin Omar Hijbullah" }}</p>
+          <p class="text-xs text-muted mt-0.5">{{ global_site_setting.job_title|default:"Software Developer · Python & Django" }}</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-4 text-xs">
-          {% if global_active_channels %}
-            {% for profile in global_active_channels %}
-              {% if profile.icon_type == 'github' or profile.icon_type == 'linkedin' or profile.icon_type == 'gmail' %}
-                <a href="{{ profile.formatted_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="{{ profile.title }}">
-                  {% if profile.icon_type == 'github' %}
-                    {% include "components/icon.html" with name="github" class="w-4 h-4" %}
-                    <span>GitHub</span>
-                  {% elif profile.icon_type == 'linkedin' %}
-                    {% include "components/icon.html" with name="linkedin" class="w-4 h-4" %}
-                    <span>LinkedIn</span>
-                  {% elif profile.icon_type == 'gmail' %}
-                    {% include "components/icon.html" with name="mail" class="w-4 h-4" %}
-                    <span>Email</span>
-                  {% endif %}
-                </a>
-              {% endif %}
-            {% endfor %}
-          {% else %}
-            {% if global_primary_email %}
-              <a href="mailto:{{ global_primary_email }}" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors">
-                {% include "components/icon.html" with name="mail" class="w-4 h-4" %}
-                <span>{{ global_primary_email }}</span>
-              </a>
-            {% endif %}
+          {% if global_site_setting.github_url %}
+            <a href="{{ global_site_setting.github_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="GitHub">
+              {% include "components/icon.html" with name="github" class="w-4 h-4" %}
+              <span>GitHub</span>
+            </a>
+          {% endif %}
+          {% if global_site_setting.linkedin_url %}
+            <a href="{{ global_site_setting.linkedin_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="LinkedIn">
+              {% include "components/icon.html" with name="linkedin" class="w-4 h-4" %}
+              <span>LinkedIn</span>
+            </a>
+          {% endif %}
+          {% if global_site_setting.scholar_url %}
+            <a href="{{ global_site_setting.scholar_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="Google Scholar">
+              {% include "components/icon.html" with name="scholar" class="w-4 h-4" %}
+              <span>Scholar</span>
+            </a>
+          {% endif %}
+          {% if global_site_setting.orcid_url %}
+            <a href="{{ global_site_setting.orcid_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="ORCID">
+              {% include "components/icon.html" with name="orcid" class="w-4 h-4" %}
+              <span>ORCID</span>
+            </a>
+          {% endif %}
+          {% if global_primary_email %}
+            <a href="mailto:{{ global_primary_email }}" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="Email">
+              {% include "components/icon.html" with name="mail" class="w-4 h-4" %}
+              <span>Email</span>
+            </a>
           {% endif %}
           <span class="text-border" aria-hidden="true">|</span>
           <span>&copy; {% now "Y" %}</span>
         </div>
       </div>
 
+      {% if global_site_setting.privacy_note %}
       <p class="text-xs text-muted border-t border-border pt-4">
-        Privacy note: this site records anonymous page-view counts only — no tracking cookies or third-party ad scripts.
+        {{ global_site_setting.privacy_note }}
       </p>
+      {% endif %}
     </div>
   </footer>
 

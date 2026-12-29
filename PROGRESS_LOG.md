@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 100 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 105 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -54,6 +54,7 @@ Test status: 100 tests passing (`manage.py check` clean, `manage.py check --depl
 |------|------|--------|---------|
 | `Step 1 — Foundation` | 2026-12-29 | ✅ Done | Compiled Tailwind v3.4 standalone build (`tailwind.config.js`, `static/src/site.css` → `static/css/site.css`, 9.5 KB gzip), self-hosted Inter & JetBrains Mono WOFF2 fonts, removed Tailwind CDN & `main.css`, rebuilt accessible `base.html` (system-preference theme default, WCAG AA tokens, skip link, SEO/OG/JSON-LD blocks, clean header/footer, no floating dock), and created all 9 partials in `templates/components/`. |
 | `Step 2 — Models & Migrations` | 2026-12-29 | ✅ Done | Added §6 fields across `SiteSetting` (identity, validated PDF `cv_file`, social URLs, `og_image`, removed `social_links`), `Project` (`role`, `year`, `outcome`, `is_live`, updated status choices), `Research` (`authors` + `authors_list`), `AILab` (`verbose_name="Experiment"`, `dataset_url`), `Experience` (`start_date`, `end_date`, `location`, `employment_type`, `display_period`), and `Contact` (`inquiry_type`, `budget`, `timeline`), plus `/cv/` redirect and 3 idempotent reversible data migrations preserving all legacy records. |
+| `Step 2b — Customization Layer (§6A)` | 2026-12-29 | ✅ Done | Created single-source `apps/core/defaults.py`, WCAG AA contrast validator & accent token resolver (`apps/core/colors.py`), models `SiteText`, `PageContent`, `HomeSection`, `NavItem`, `Highlight`, `InquiryType`, `EmailTemplate` + `SiteSetting` brand/appearance/email fields, `{% site_text %}` tag with runtime fallback, idempotent `manage.py seed_site_content` + data migration `core/0004`, cached `get_site_content_bundle()` with instant `post_save`/`post_delete` signal invalidation, and wired `base.html` to editable nav/brand/theme/accent/footer. |
 
 ---
 
@@ -72,6 +73,8 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 10. `apps/ai_lab/migrations/0004_alter_ailab_options_ailab_dataset_url.py` — Renames verbose name to `Experiment`, adds `dataset_url`.
 11. `apps/experience/migrations/0004_alter_experience_options_experience_employment_type_and_more.py` — Adds `start_date`, `end_date`, `location`, `employment_type`.
 12. `apps/contact/migrations/0011_contact_budget_contact_inquiry_type_contact_timeline.py` + `0012_migrate_legacy_inquiries_to_contact.py` — Adds `inquiry_type`, `budget`, `timeline` and copies legacy `HireRequest`/`ProjectAcquisition`/`ResearchContribution` into `Contact` (keeping legacy tables intact until Step 6).
+13. `apps/site_settings/migrations/0009_sitesetting_accent_custom_hex_and_more.py` — Adds brand, theme, WCAG-validated accent colour, header CTA, footer, and email toggle fields.
+14. `apps/core/migrations/0003_emailtemplate_highlight_homesection_inquirytype_and_more.py` + `0004_seed_site_content_defaults.py` — Creates §6A customization tables and idempotently seeds defaults without overwriting admin edits.
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 
@@ -79,5 +82,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), and Redesign Step 2 (Models & Migrations).
-- **Next step (awaiting owner confirmation):** Redesign **Step 2b — Customization layer (`REDESIGN_PLAN.md` §6A)**: `apps/core/defaults.py`, `SiteText` / `PageContent` / `HomeSection` / `NavItem` / `Highlight` / `InquiryType` / `EmailTemplate` models + `SiteSetting` brand/appearance fields (`brand_text`, `logo_image`, `default_theme`, `accent_color`, `footer_text`), `{% site_text %}` template tag, idempotent `manage.py seed_site_content` command + data migration, WCAG AA custom accent validator, caching, and invalidation signals.
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), and Step 2b (Customization Layer §6A).
+- **Next step (awaiting owner confirmation):** Redesign **Step 3 — Home page (`REDESIGN_PLAN.md` §5.1)** — rewrite `home.html` & `home_view` against the §6A customization layer (dynamic section order/visibility/headings, computed highlights strip, clean hero without typing animation or pulsing dots, about + currently list, selected projects, publications list, grouped text skills without level bars, unified experience & education timeline, approved testimonials only, contact CTA, and auto-hiding empty list sections).

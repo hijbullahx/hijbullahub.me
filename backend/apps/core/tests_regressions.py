@@ -1302,13 +1302,14 @@ class R2ModelsAndDataMigrationsRegressionTests(TestCase):
         with self.assertRaises(ValidationError):
             bad_setting.full_clean()
 
-        # Accept genuine PDF and /cv/ redirects to its URL
+        # Accept genuine PDF on singleton SiteSetting and /cv/ redirects to its URL
         valid_pdf = SimpleUploadedFile(
             "hijbullah_cv.pdf",
             b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
             content_type="application/pdf",
         )
-        setting = SiteSetting(site_title="Site", cv_file=valid_pdf)
+        setting = SiteSetting.objects.first() or SiteSetting(site_title="Site")
+        setting.cv_file = valid_pdf
         setting.full_clean()
         setting.save()
         res_cv = http.get(reverse("cv"))
@@ -1399,6 +1400,122 @@ class R2ModelsAndDataMigrationsRegressionTests(TestCase):
         self.assertEqual(HireRequest.objects.count(), 1)
         self.assertEqual(ProjectAcquisition.objects.count(), 1)
         self.assertEqual(ResearchContribution.objects.count(), 1)
+
+
+class R2bCustomizationLayerRegressionTests(TestCase):
+    """Redesign Step 2b: §6A defaults, seed command, site_text fallback, WCAG accent checks, caching & signals."""
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_seeded_defaults_exist_and_seed_command_never_overwrites_admin_edits(self):
+        from django.core.management import call_command
+        from apps.core.models import EmailTemplate, Highlight, HomeSection, InquiryType, NavItem, PageContent, SiteText
+
+        self.assertEqual(PageContent.objects.count(), 4)
+        self.assertEqual(HomeSection.objects.count(), 9)
+        self.assertEqual(NavItem.objects.count(), 4)
+        self.assertEqual(InquiryType.objects.count(), 4)
+        self.assertEqual(EmailTemplate.objects.count(), 4)
+        self.assertGreaterEqual(Highlight.objects.count(), 4)
+        self.assertGreater(SiteText.objects.count(), 10)
+
+        # Edit a seeded row and re-run seed_site_content: admin edit must survive
+        st = SiteText.objects.get(key="home.hero.primary_cta")
+        st.value = "Browse engineering work"
+        st.save()
+
+        call_command("seed_site_content", verbosity=0)
+        st.refresh_from_db()
+        self.assertEqual(st.value, "Browse engineering work")
+
+    def test_site_text_template_tag_reads_db_falls_back_to_defaults_and_resets(self):
+        from django.template import Context, Template
+        from apps.core.defaults import SITE_TEXT_DEFAULTS
+        from apps.core.models import SiteText
+        from apps.core.site_content import reset_group_to_defaults
+
+        tpl = Template('{% load site_content %}{% site_text "contact.form.submit" %}')
+
+        # Custom DB edit appears immediately via post_save invalidation
+        st = SiteText.objects.get(key="contact.form.submit")
+        st.value = "Dispatch inquiry"
+        st.save()
+        self.assertEqual(tpl.render(Context({})), "Dispatch inquiry")
+
+        # Blank or deleted row falls back to defaults.py (never empty)
+        st.delete()
+        self.assertEqual(tpl.render(Context({})), SITE_TEXT_DEFAULTS["contact.form.submit"])
+
+        # Reset restores seeded DB row
+        reset_group_to_defaults("site_texts")
+        self.assertEqual(
+            SiteText.objects.get(key="contact.form.submit").value,
+            SITE_TEXT_DEFAULTS["contact.form.submit"],
+        )
+
+    def test_accent_presets_pass_wcag_aa_and_custom_hex_validator_blocks_low_contrast(self):
+        from django.core.exceptions import ValidationError
+        from apps.core.colors import DARK_BACKGROUNDS, LIGHT_BACKGROUNDS, contrast_ratio, validate_accent_hex
+        from apps.core.defaults import ACCENT_PRESETS
+
+        for name, tokens in ACCENT_PRESETS.items():
+            for bg in LIGHT_BACKGROUNDS:
+                self.assertGreaterEqual(contrast_ratio(tokens["light"], bg), 4.5, f"{name} light on {bg}")
+            self.assertGreaterEqual(contrast_ratio(tokens["light_fg"], tokens["light"]), 4.5, f"{name} light_fg")
+            for bg in DARK_BACKGROUNDS:
+                self.assertGreaterEqual(contrast_ratio(tokens["dark"], bg), 4.5, f"{name} dark on {bg}")
+            self.assertGreaterEqual(contrast_ratio(tokens["dark_fg"], tokens["dark"]), 4.5, f"{name} dark_fg")
+
+        # Low-contrast or invalid hex must raise ValidationError
+        for bad_hex in ("#FFFF00", "#111111", "#888888", "not-a-color"):
+            with self.assertRaises(ValidationError):
+                validate_accent_hex(bad_hex)
+
+    def test_hero_cannot_be_hidden_and_email_template_renders_safely(self):
+        from django.core.exceptions import ValidationError
+        from apps.core.models import EmailTemplate, HomeSection
+
+        hero_sec = HomeSection.objects.get(key="hero")
+        hero_sec.is_visible = False
+        with self.assertRaises(ValidationError):
+            hero_sec.clean()
+
+        tpl = EmailTemplate.objects.get(key="contact_general")
+        subj, body = tpl.render_safe({
+            "name": "Ada",
+            "owner_name": "Md. Taher Bin Omar Hijbullah",
+            "job_title": "Software Developer · Python & Django",
+            "site_url": "https://hijbullah.me",
+            "message": "MUST NOT ECHO",
+        })
+        self.assertIn("Md. Taher Bin Omar Hijbullah", subj)
+        self.assertIn("Hello Ada", body)
+        self.assertNotIn("MUST NOT ECHO", body)
+
+    def test_dashboard_edits_invalidate_cache_and_update_live_html_immediately(self):
+        from apps.core.models import NavItem
+        from apps.site_settings.models import SiteSetting
+
+        http = Client()
+        # Prime cache
+        r1 = http.get(reverse("home"))
+        self.assertContains(r1, "Projects")
+
+        # Edit nav label + accent preset -> must appear on very next request
+        nav = NavItem.objects.get(key="projects")
+        nav.label = "Engineering"
+        nav.save()
+
+        setting = SiteSetting.objects.first()
+        setting.accent_preset = "blue"
+        setting.save()
+
+        r2 = http.get(reverse("home"))
+        self.assertContains(r2, "Engineering")
+        self.assertContains(r2, 'id="site-accent-override"')
+        self.assertContains(r2, "#1D4ED8")
+
 
 
 

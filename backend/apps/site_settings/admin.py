@@ -11,11 +11,14 @@ class SiteSettingAdmin(admin.ModelAdmin):
     
     fieldsets = (
         ("Identity & Site Information", {
-            "fields": ("site_title", "job_title", "subtitle", "summary", "availability", "location", "meta_description"),
+            "fields": ("site_title", "brand_text", "job_title", "subtitle", "summary", "availability", "location", "meta_description"),
             "description": "Consistent identity, role title, and SEO metadata"
         }),
-        ("Assets & Contact Details", {
-            "fields": ("email", "cv_file", "og_image"),
+        ("Brand & Appearance", {
+            "fields": ("logo_image", "favicon_image", "default_theme", "accent_preset", "accent_custom_hex", "header_cta_label", "header_cta_url", "footer_text", "privacy_note"),
+        }),
+        ("Assets, Contact & Email Controls", {
+            "fields": ("email", "cv_file", "og_image", "notify_admin_on_contact", "send_visitor_autoreply", "email_signature_title"),
         }),
         ("Social & Academic Profiles", {
             "fields": ("github_username", "github_url", "linkedin_url", "scholar_url", "orcid_url"),
