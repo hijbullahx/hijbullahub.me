@@ -1,4 +1,5 @@
 import os
+import re
 import imaplib
 import email
 from email.header import decode_header
@@ -105,38 +106,33 @@ def get_imap_client():
     return client
 
 
+def _escape_imap_quoted(value: str) -> str:
+    """Sanitize and quote a string for safe use in IMAP SEARCH arguments."""
+    cleaned = " ".join((value or "").replace("\r", " ").replace("\n", " ").split())
+    cleaned = cleaned.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{cleaned}"'
+
+
 def fetch_inbox_messages(limit: int = 25, search_term: str = "") -> dict:
     """
-    Fetches the latest `limit` email headers from INBOX using IMAP UID search.
-    Returns:
-    {
-        "success": bool,
-        "total": int,
-        "mailbox": "info@hijbullah.me",
-        "messages": [
-            {
-                "uid": "1759",
-                "subject": "...",
-                "from_name": "...",
-                "from_email": "...",
-                "from_raw": "...",
-                "date_display": "...",
-                "timestamp": int,
-                "is_unread": bool,
-                "has_attachments": bool
-            }, ...
-        ],
-        "error": str or None
-    }
+    Fetches the latest `limit` email headers from INBOX using server-side IMAP UID SEARCH
+    and a single batch UID FETCH round-trip.
     """
     client = None
     try:
         client = get_imap_client()
-        _, mailbox_status = client.select("INBOX", readonly=True)
-        total_count = int(mailbox_status[0].decode() if mailbox_status and mailbox_status[0] else 0)
+        client.select("INBOX", readonly=True)
 
-        # UID search for all or filtered
-        status, data = client.uid("search", None, "ALL")
+        clean_search = " ".join((search_term or "").split())
+        if clean_search:
+            quoted = _escape_imap_quoted(clean_search)
+            try:
+                status, data = client.uid("search", None, "OR", "FROM", quoted, "SUBJECT", quoted)
+            except Exception:
+                status, data = client.uid("search", None, "ALL")
+        else:
+            status, data = client.uid("search", None, "ALL")
+
         if status != "OK" or not data or not data[0]:
             return {
                 "success": True,
@@ -148,28 +144,44 @@ def fetch_inbox_messages(limit: int = 25, search_term: str = "") -> dict:
 
         all_uids = data[0].split()
         total_messages = len(all_uids)
-        target_uids = all_uids[-limit:] if total_messages > limit else all_uids
-        # Reverse to get newest first
-        target_uids.reverse()
+        target_uids = all_uids[-limit:] if total_messages > limit else list(all_uids)
+        if not target_uids:
+            return {
+                "success": True,
+                "total": total_messages,
+                "mailbox": os.getenv("EMAIL_HOST_USER", "info@hijbullah.me"),
+                "messages": [],
+                "error": None,
+            }
 
-        messages_list = []
+        uid_set = b",".join(target_uids)
+        res, fetch_data = client.uid(
+            "fetch",
+            uid_set,
+            "(UID FLAGS BODY.PEEK[HEADER.FIELDS (SUBJECT FROM TO DATE CONTENT-TYPE)])",
+        )
+        if res != "OK" or not fetch_data:
+            return {
+                "success": True,
+                "total": total_messages,
+                "mailbox": os.getenv("EMAIL_HOST_USER", "info@hijbullah.me"),
+                "messages": [],
+                "error": None,
+            }
 
-        for uid_bytes in target_uids:
-            uid_str = uid_bytes.decode()
+        parsed_by_uid = {}
+        for part in fetch_data:
+            if not isinstance(part, tuple) or len(part) < 2:
+                continue
+            meta_bytes, header_bytes = part[0], part[1]
+            meta_str = meta_bytes.decode("utf-8", errors="ignore") if isinstance(meta_bytes, bytes) else str(meta_bytes)
+            uid_match = re.search(r"\bUID\s+(\d+)", meta_str)
+            if not uid_match:
+                continue
+            uid_str = uid_match.group(1)
+
             try:
-                res, fetch_data = client.uid("fetch", uid_bytes, "(FLAGS BODY.PEEK[HEADER.FIELDS (SUBJECT FROM TO DATE CONTENT-TYPE)])")
-                if res != "OK" or not fetch_data:
-                    continue
-
-                flags_str = ""
-                header_bytes = b""
-                for part in fetch_data:
-                    if isinstance(part, tuple):
-                        header_bytes = part[1]
-                    elif isinstance(part, bytes):
-                        flags_str += part.decode("utf-8", errors="ignore")
-
-                is_unread = "\\Seen" not in flags_str
+                is_unread = "\\Seen" not in meta_str
 
                 parsed_msg = email.message_from_bytes(header_bytes)
                 raw_subject = parsed_msg.get("Subject", "(No Subject)")
@@ -193,13 +205,7 @@ def fetch_inbox_messages(limit: int = 25, search_term: str = "") -> dict:
                 content_type = parsed_msg.get_content_type()
                 has_attachments = "multipart/mixed" in content_type or "multipart/related" in content_type
 
-                # Filter by search term if provided
-                if search_term:
-                    term_lower = search_term.lower()
-                    if term_lower not in subject.lower() and term_lower not in decoded_from.lower():
-                        continue
-
-                messages_list.append({
+                parsed_by_uid[uid_str] = {
                     "uid": uid_str,
                     "subject": subject,
                     "from_name": from_name,
@@ -209,10 +215,17 @@ def fetch_inbox_messages(limit: int = 25, search_term: str = "") -> dict:
                     "timestamp": timestamp,
                     "is_unread": is_unread,
                     "has_attachments": has_attachments,
-                })
+                }
             except Exception as e:
                 logger.warning("Error parsing IMAP message UID %s: %s", uid_str, e)
                 continue
+
+        # Order newest first matching reversed target_uids
+        messages_list = []
+        for uid_bytes in reversed(target_uids):
+            uid_str = uid_bytes.decode()
+            if uid_str in parsed_by_uid:
+                messages_list.append(parsed_by_uid[uid_str])
 
         return {
             "success": True,
@@ -423,23 +436,45 @@ def fetch_attachment_content(uid: str, attachment_index: int):
 
 
 def delete_inbox_message(uid: str) -> dict:
-    """
-    Permanently deletes an email by UID from the server INBOX (cPanel Webmail).
-    Marks the message with the IMAP \Deleted flag and executes EXPUNGE.
+    r"""
+    Deletes a single email by UID from the server INBOX without expunging unrelated messages.
+    Uses UID EXPUNGE <uid> when the server supports UIDPLUS; otherwise moves the message to Trash.
     """
     client = None
     try:
         client = get_imap_client()
         client.select("INBOX", readonly=False)
 
-        res, data = client.uid("store", str(uid).encode(), "+FLAGS", "(\\Deleted)")
-        if res != "OK":
-            return {"success": False, "error": f"Failed to mark message UID {uid} for deletion on server."}
+        uid_bytes = str(uid).encode()
+        capabilities = {
+            (cap.decode("utf-8", errors="ignore") if isinstance(cap, bytes) else str(cap)).upper()
+            for cap in (getattr(client, "capabilities", None) or ())
+        }
 
-        # Permanently purge deleted messages from the mailbox
-        client.expunge()
+        if "UIDPLUS" in capabilities:
+            res, _ = client.uid("store", uid_bytes, "+FLAGS", r"(\Deleted)")
+            if res != "OK":
+                return {"success": False, "error": f"Failed to mark message UID {uid} for deletion on server."}
+            exp_res, _ = client.uid("expunge", uid_bytes)
+            if exp_res != "OK":
+                return {"success": False, "error": f"Failed to expunge message UID {uid} on server."}
+            return {"success": True, "uid": str(uid), "method": "uid_expunge"}
 
-        return {"success": True, "uid": str(uid)}
+        # Server lacks UIDPLUS: move to Trash instead of running global EXPUNGE
+        trash_candidates = ("INBOX.Trash", "Trash")
+        if "MOVE" in capabilities:
+            for folder in trash_candidates:
+                mv_res, _ = client.uid("move", uid_bytes, folder)
+                if mv_res == "OK":
+                    return {"success": True, "uid": str(uid), "method": "move_trash", "folder": folder}
+
+        for folder in trash_candidates:
+            cp_res, _ = client.uid("copy", uid_bytes, folder)
+            if cp_res == "OK":
+                client.uid("store", uid_bytes, "+FLAGS", r"(\Deleted)")
+                return {"success": True, "uid": str(uid), "method": "copy_trash", "folder": folder}
+
+        return {"success": False, "error": "Server does not support UIDPLUS and Trash mailbox could not be accessed."}
     except Exception as e:
         logger.exception("Failed to delete IMAP message UID %s: %s", uid, e)
         return {"success": False, "error": str(e)}

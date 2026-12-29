@@ -820,9 +820,13 @@ def dashboard_inbox_list_view(request):
     JSON API for fetching latest messages from info@hijbullah.me via IMAP SSL.
     """
     from apps.core.imap_utils import fetch_inbox_messages
-    limit = int(request.GET.get("limit", 25))
+    try:
+        limit = int(request.GET.get("limit", 25))
+    except (TypeError, ValueError):
+        limit = 25
+    limit = max(1, min(limit, 50))
     search = request.GET.get("q", "").strip()
-    data = fetch_inbox_messages(limit=min(limit, 50), search_term=search)
+    data = fetch_inbox_messages(limit=limit, search_term=search)
     return JsonResponse(data)
 
 
@@ -841,18 +845,23 @@ def dashboard_inbox_detail_view(request, uid):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 def dashboard_inbox_attachment_view(request, uid, att_idx):
     """
-    Downloads an email attachment from IMAP.
+    Downloads an email attachment from IMAP with safe Content-Disposition encoding.
     """
+    import io
     from apps.core.imap_utils import fetch_attachment_content
-    from django.http import HttpResponse, Http404
+    from django.http import FileResponse, Http404
 
     filename, payload, content_type = fetch_attachment_content(str(uid), int(att_idx))
     if not payload:
         raise Http404("Attachment not found or expired.")
 
-    response = HttpResponse(payload, content_type=content_type)
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
-    return response
+    safe_name = (filename or f"attachment_{att_idx}").replace("\r", "").replace("\n", "")
+    return FileResponse(
+        io.BytesIO(payload),
+        as_attachment=True,
+        filename=safe_name,
+        content_type=content_type or "application/octet-stream",
+    )
 
 
 @login_required(login_url="dashboard_login")

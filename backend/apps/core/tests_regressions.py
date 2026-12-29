@@ -1020,6 +1020,119 @@ class P112ImageLimitAndWebpResizeRegressionTests(TestCase):
         self.assertEqual(settings.MAX_IMAGE_UPLOAD_SIZE, 2 * 1024 * 1024)
 
 
+class P115ToP119ImapAndInboxEndpointsRegressionTests(TestCase):
+    """P1-15 through P1-19: Server-side IMAP search + single batch fetch, UID EXPUNGE / Trash fallback, clean docstring, safe limit & attachment headers."""
+
+    def setUp(self):
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="admin_p115",
+            email="admin_p115@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+        self.http.force_login(self.admin)
+
+    def test_imap_search_uses_server_or_query_and_single_batch_uid_fetch(self):
+        from unittest.mock import MagicMock, patch
+        from apps.core.imap_utils import fetch_inbox_messages
+
+        mock_client = MagicMock()
+        mock_client.select.return_value = ("OK", [b"2"])
+
+        header_10 = b"Subject: Old Match\r\nFrom: Alice <alice@example.com>\r\nDate: Mon, 01 Dec 2026 10:00:00 +0000\r\nContent-Type: text/plain\r\n\r\n"
+        header_20 = b"Subject: Newer Match\r\nFrom: Bob <bob@example.com>\r\nDate: Tue, 02 Dec 2026 12:00:00 +0000\r\nContent-Type: text/plain\r\n\r\n"
+
+        def fake_uid(cmd, *args):
+            if cmd == "search":
+                return ("OK", [b"10 20"])
+            if cmd == "fetch":
+                return (
+                    "OK",
+                    [
+                        (b"1 (UID 10 FLAGS (\\Seen) BODY[HEADER.FIELDS (SUBJECT FROM TO DATE CONTENT-TYPE)] {100}", header_10),
+                        b")",
+                        (b"2 (UID 20 FLAGS () BODY[HEADER.FIELDS (SUBJECT FROM TO DATE CONTENT-TYPE)] {100}", header_20),
+                        b")",
+                    ],
+                )
+            return ("NO", [])
+
+        mock_client.uid.side_effect = fake_uid
+
+        with patch("apps.core.imap_utils.get_imap_client", return_value=mock_client):
+            result = fetch_inbox_messages(limit=25, search_term="Match")
+
+        self.assertTrue(result["success"])
+        self.assertEqual([m["uid"] for m in result["messages"]], ["20", "10"])
+        self.assertTrue(result["messages"][0]["is_unread"])
+        self.assertFalse(result["messages"][1]["is_unread"])
+
+        search_calls = [c for c in mock_client.uid.call_args_list if c.args[0] == "search"]
+        fetch_calls = [c for c in mock_client.uid.call_args_list if c.args[0] == "fetch"]
+        self.assertEqual(len(search_calls), 1)
+        self.assertEqual(search_calls[0].args, ("search", None, "OR", "FROM", '"Match"', "SUBJECT", '"Match"'))
+        # Must fetch all UIDs in a single IMAP round-trip
+        self.assertEqual(len(fetch_calls), 1)
+        self.assertEqual(fetch_calls[0].args[1], b"10,20")
+
+    def test_delete_uses_uid_expunge_with_uidplus_and_moves_to_trash_without_global_expunge(self):
+        from unittest.mock import MagicMock, patch
+        from apps.core.imap_utils import delete_inbox_message
+
+        # Case 1: UIDPLUS supported
+        c_uidplus = MagicMock()
+        c_uidplus.capabilities = ("IMAP4REV1", "UIDPLUS")
+        c_uidplus.uid.return_value = ("OK", [b""])
+        with patch("apps.core.imap_utils.get_imap_client", return_value=c_uidplus):
+            res1 = delete_inbox_message("42")
+        self.assertTrue(res1["success"])
+        self.assertEqual(res1["method"], "uid_expunge")
+        c_uidplus.expunge.assert_not_called()
+        c_uidplus.uid.assert_any_call("expunge", b"42")
+
+        # Case 2: No UIDPLUS -> move to Trash, never global expunge
+        c_no_uidplus = MagicMock()
+        c_no_uidplus.capabilities = ("IMAP4REV1", "MOVE")
+        c_no_uidplus.uid.return_value = ("OK", [b""])
+        with patch("apps.core.imap_utils.get_imap_client", return_value=c_no_uidplus):
+            res2 = delete_inbox_message("99")
+        self.assertTrue(res2["success"])
+        self.assertEqual(res2["method"], "move_trash")
+        c_no_uidplus.expunge.assert_not_called()
+
+    def test_imap_utils_compiles_without_syntax_warning(self):
+        import warnings
+
+        source = (Path(settings.BASE_DIR) / "apps" / "core" / "imap_utils.py").read_text(encoding="utf-8")
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", SyntaxWarning)
+            compile(source, "imap_utils.py", "exec")
+        self.assertEqual([w for w in caught if issubclass(w.category, SyntaxWarning)], [])
+
+    def test_inbox_list_handles_invalid_limit_without_500(self):
+        from unittest.mock import patch
+
+        with patch("apps.core.imap_utils.fetch_inbox_messages") as mock_fetch:
+            mock_fetch.return_value = {"success": True, "total": 0, "mailbox": "info@hijbullah.me", "messages": [], "error": None}
+            res = self.http.get(reverse("dashboard_inbox_list") + "?limit=notanumber")
+            self.assertEqual(res.status_code, 200)
+            mock_fetch.assert_called_once_with(limit=25, search_term="")
+
+    def test_inbox_attachment_safely_encodes_filename_header(self):
+        from unittest.mock import patch
+
+        weird_name = 'report "2026"\r\nX-Injected: evil.pdf'
+        with patch("apps.core.imap_utils.fetch_attachment_content", return_value=(weird_name, b"%PDF-1.4\n", "application/pdf")):
+            res = self.http.get(reverse("dashboard_inbox_attachment", args=["12", 0]))
+            self.assertEqual(res.status_code, 200)
+            disp = res["Content-Disposition"]
+            self.assertTrue(disp.startswith("attachment;"))
+            self.assertNotIn("\r", disp)
+            self.assertNotIn("\n", disp)
+
+
+
 
 
 
