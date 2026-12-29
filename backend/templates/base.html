@@ -1,332 +1,196 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}Md. Taher Bin Omar Hijbullah — Developer &amp; Researcher{% endblock %}</title>
+  <title>{% block title %}Md. Taher Bin Omar Hijbullah — Software Developer · Python &amp; Django{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{{ global_site_setting.meta_description|default:'Md. Taher Bin Omar Hijbullah — Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endblock %}">
+  <link rel="canonical" href="{% block canonical_url %}{{ request.build_absolute_uri }}{% endblock %}">
 
-  <!-- Dynamic Browser Tab Favicon -->
+  <!-- Open Graph & Twitter Sharing Metadata -->
+  {% block og_tags %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% block og_title %}Md. Taher Bin Omar Hijbullah — Software Developer · Python &amp; Django{% endblock %}">
+  <meta property="og:description" content="{% block og_description %}{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}{% endblock %}">
+  <meta property="og:url" content="{{ request.build_absolute_uri }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Md. Taher Bin Omar Hijbullah — Software Developer · Python &amp; Django">
+  <meta name="twitter:description" content="{{ global_site_setting.meta_description|default:'Software Developer (Python & Django) and Applied AI & Computer Vision researcher.' }}">
+  {% endblock %}
+
+  <!-- Favicon -->
   {% if dynamic_favicon_url %}
     <link rel="icon" type="image/png" href="{{ dynamic_favicon_url }}?v={{ global_hero.updated_at|date:'U'|default:'1' }}">
-    <link rel="shortcut icon" type="image/png" href="{{ dynamic_favicon_url }}?v={{ global_hero.updated_at|date:'U'|default:'1' }}">
     <link rel="apple-touch-icon" href="{{ dynamic_favicon_url }}?v={{ global_hero.updated_at|date:'U'|default:'1' }}">
-  {% elif hero.profile_image %}
-    <link rel="icon" type="image/png" href="{% url 'round_favicon' %}?v={{ hero.updated_at|date:'U'|default:'1' }}">
-    <link rel="shortcut icon" type="image/png" href="{% url 'round_favicon' %}?v={{ hero.updated_at|date:'U'|default:'1' }}">
-    <link rel="apple-touch-icon" href="{% url 'round_favicon' %}?v={{ hero.updated_at|date:'U'|default:'1' }}">
   {% else %}
     <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
-    <link rel="shortcut icon" href="{% static 'images/favicon.svg' %}">
   {% endif %}
 
-  <!-- Typography: Plus Jakarta Sans, Inter, JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Self-hosted Inter Variable Font Preload -->
+  <link rel="preload" href="{% static 'fonts/inter-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
 
-  <!-- Tailwind CSS CDN with Curated Dark Charcoal & Restrained Teal Configuration -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
-          colors: {
-            teal: {
-              300: '#5EEAD4',
-              400: '#2DD4BF',
-              500: '#14B8A6',
-              600: '#0D9488',
-              700: '#0F766E',
-            },
-            charcoal: {
-              950: '#0B0D0E',
-              900: '#111315',
-              850: '#141718',
-              800: '#171A1C',
-              750: '#1D2124',
-              700: '#262A2E',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <!-- Immediate Theme Initialization (Prevents FOUC on reload/navigation) -->
+  <!-- System-preference Theme Init (Zero FOUC) -->
   <script>
     (function() {
       try {
         var saved = localStorage.getItem('portfolio_theme');
-        if (saved === 'light') {
-          document.documentElement.classList.remove('dark');
-          document.documentElement.classList.add('light');
-        } else {
-          document.documentElement.classList.add('dark');
-          document.documentElement.classList.remove('light');
-        }
-      } catch (e) {
-        document.documentElement.classList.add('dark');
-        document.documentElement.classList.remove('light');
-      }
+        var preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'light' || saved === 'dark') ? saved : (preferDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      } catch (e) {}
     })();
   </script>
 
-  <!-- Custom Design System Stylesheet -->
-  <link rel="stylesheet" href="{% static 'css/main.css' %}?v=5.1">
-
-  <!-- Core Inlined Tokens (Guarantees zero-FOUC instant paint on all devices) -->
-  <style id="navbar-core-styles">
-    /* Essential reset for instant render */
-    body {
-      background-color: #0B0D0E;
-      color: #F5F7F8;
-    }
-    html.light body {
-      background-color: #F8FAFC;
-      color: #0F172A;
-    }
-  </style>
+  <!-- Compiled Tailwind CSS Design System (No CDN) -->
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
 
   {% block extra_css %}{% endblock %}
+  {% block structured_data %}{% endblock %}
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-[#0B0D0E] dark:text-[#F5F7F8] min-h-screen flex flex-col font-sans transition-colors duration-200">
+<body class="bg-bg text-text min-h-screen flex flex-col font-sans antialiased">
 
-  <!-- Subtle Technical Background Ambient Layer -->
-  <div class="technical-bg" aria-hidden="true"></div>
+  <!-- Skip to Main Content Link (Keyboard Accessibility) -->
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] btn-primary">
+    Skip to content
+  </a>
 
-  <!-- ── Minimalist Sticky Engineering Header ───────────────────────────── -->
-  <header class="fixed top-0 left-0 right-0 z-50 h-16 bg-white/90 dark:bg-[#0B0D0E]/85 backdrop-blur-md border-b border-slate-200 dark:border-white/[0.07] transition-all">
-    <nav class="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between" aria-label="Main Navigation">
-      
-      <!-- Brand Logo / Identity -->
-      <a href="{% url 'home' %}" class="flex items-center gap-3 group focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 rounded-lg p-1 -ml-1">
-        <div class="w-9 h-9 rounded-full bg-slate-100 dark:bg-[#171A1C] border border-slate-200 dark:border-white/10 flex items-center justify-center overflow-hidden shrink-0 group-hover:border-teal-500/50 transition-colors">
-          {% if dynamic_favicon_url %}
-            <img src="{{ dynamic_favicon_url }}" alt="Md. Taher Bin Omar Hijbullah" class="w-full h-full object-cover">
-          {% elif hero.profile_image %}
-            <img src="{{ hero.profile_image.url }}" alt="Md. Taher Bin Omar Hijbullah" class="w-full h-full object-cover">
-          {% else %}
-            <span class="text-sm font-bold text-teal-600 dark:text-teal-400 font-mono">H</span>
-          {% endif %}
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-base tracking-tight text-slate-900 dark:text-white group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors">
-            Hijbullah<span class="text-slate-500 dark:text-slate-400 font-normal">Hub</span>
-          </span>
-          <span class="hidden sm:inline-flex items-center text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-white/[0.04] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/[0.06]">
-            dev &bull; research
-          </span>
-        </div>
+  <!-- Header Navigation -->
+  <header class="sticky top-0 z-50 h-16 bg-bg border-b border-border">
+    <nav class="site-container h-full flex items-center justify-between gap-4" aria-label="Main navigation">
+      <!-- Brand Identity -->
+      <a href="{% url 'home' %}" class="font-semibold text-sm sm:text-base tracking-tight text-text hover:text-accent transition-colors truncate">
+        Md. Taher Bin Omar Hijbullah
       </a>
 
-      <!-- Desktop Navigation Links -->
+      <!-- Desktop Links -->
       <div class="hidden md:flex items-center gap-1">
-        <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
-          Home
-        </a>
-        <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">
-          Projects
-        </a>
-        <a href="{% url 'ai_lab' %}" class="nav-link {% if request.resolver_match.url_name == 'ai_lab' %}active{% endif %}">
-          AI/ML Lab
-        </a>
-        <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}">
-          Research
-        </a>
-        <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">
-          Contact
-        </a>
+        <a href="{% url 'projects' %}" class="nav-link {% if request.resolver_match.url_name == 'projects' %}active{% endif %}">Projects</a>
+        <a href="{% url 'research' %}" class="nav-link {% if request.resolver_match.url_name == 'research' %}active{% endif %}">Research</a>
+        <a href="{% url 'home' %}#about" class="nav-link">About</a>
+        <a href="{% url 'contact' %}" class="nav-link {% if request.resolver_match.url_name == 'contact' %}active{% endif %}">Contact</a>
       </div>
 
-      <!-- Header Actions: Theme Toggle + CTA + Mobile Toggle -->
-      <div class="flex items-center gap-2.5">
-        <!-- Theme Toggle -->
-        <button type="button" class="theme-toggle-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] hover:border-slate-300 dark:hover:border-white/20 hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-all flex items-center justify-center text-slate-600 dark:text-slate-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500" aria-label="Toggle visual theme">
-          <svg class="theme-icon-sun w-4 h-4 text-amber-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
-          </svg>
-          <svg class="theme-icon-moon hidden w-4 h-4 text-slate-600 dark:text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-          </svg>
+      <!-- Actions: Theme Toggle + Download CV + Mobile Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button"
+                class="theme-toggle-btn w-9 h-9 rounded-lg bg-surface border border-border hover:border-accent text-muted hover:text-text transition-colors inline-flex items-center justify-center"
+                aria-label="Toggle color theme">
+          <span class="theme-icon-sun hidden">{% include "components/icon.html" with name="sun" class="w-4 h-4" %}</span>
+          <span class="theme-icon-moon hidden">{% include "components/icon.html" with name="moon" class="w-4 h-4" %}</span>
         </button>
 
-        <!-- Direct Contact CTA -->
-        <a href="{% url 'contact' %}" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-900 bg-teal-400 hover:bg-teal-300 transition-all shadow-sm">
-          <span>Get in Touch</span>
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-          </svg>
+        {% block header_cta %}
+        <a href="{% url 'contact' %}" class="hidden sm:inline-flex btn-primary text-xs py-2 px-3">
+          {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
+          <span>Download CV</span>
         </a>
+        {% endblock %}
 
-        <!-- Mobile Menu Hamburger Button -->
-        <button id="mobile-menu-toggle" type="button" class="md:hidden w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-white/[0.04] border border-slate-200 dark:border-white/[0.08] hover:bg-slate-200/60 dark:hover:bg-white/[0.08] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500" aria-label="Toggle navigation menu" aria-expanded="false">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16m-7 6h7"/>
-          </svg>
+        <button id="mobile-menu-toggle"
+                type="button"
+                class="md:hidden w-9 h-9 rounded-lg bg-surface border border-border hover:border-accent text-text transition-colors inline-flex items-center justify-center"
+                aria-label="Toggle navigation menu"
+                aria-expanded="false"
+                aria-controls="mobile-menu">
+          {% include "components/icon.html" with name="menu" class="w-5 h-5" %}
         </button>
       </div>
     </nav>
 
-    <!-- Mobile Dropdown Navigation -->
-    <div id="mobile-menu" class="hidden md:hidden border-b border-slate-200 dark:border-white/[0.08] bg-white/98 dark:bg-[#111315]/98 backdrop-blur-xl px-5 py-4 space-y-1 shadow-2xl">
-      <a href="{% url 'home' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'home' %}text-teal-600 dark:text-teal-400 bg-slate-100 dark:bg-white/[0.05]{% else %}text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.03]{% endif %} transition-colors">
-        Home
-      </a>
-      <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'projects' %}text-teal-600 dark:text-teal-400 bg-slate-100 dark:bg-white/[0.05]{% else %}text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.03]{% endif %} transition-colors">
-        Projects
-      </a>
-      <a href="{% url 'ai_lab' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'ai_lab' %}text-teal-600 dark:text-teal-400 bg-slate-100 dark:bg-white/[0.05]{% else %}text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.03]{% endif %} transition-colors">
-        AI/ML Lab
-      </a>
-      <a href="{% url 'research' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'research' %}text-teal-600 dark:text-teal-400 bg-slate-100 dark:bg-white/[0.05]{% else %}text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.03]{% endif %} transition-colors">
-        Research
-      </a>
-      <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'contact' %}text-teal-600 dark:text-teal-400 bg-slate-100 dark:bg-white/[0.05]{% else %}text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/[0.03]{% endif %} transition-colors">
-        Contact
-      </a>
-      <div class="pt-2 border-t border-slate-200 dark:border-white/[0.06]">
-        <a href="{% url 'contact' %}" class="block w-full text-center py-2 rounded-lg text-xs font-semibold text-slate-900 bg-teal-400 hover:bg-teal-300 transition-colors">
-          Get in Touch
+    <!-- Mobile Navigation Panel -->
+    <div id="mobile-menu" class="hidden md:hidden border-b border-border bg-bg px-4 py-3 space-y-1">
+      <a href="{% url 'projects' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'projects' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Projects</a>
+      <a href="{% url 'research' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'research' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Research</a>
+      <a href="{% url 'home' %}#about" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">About</a>
+      <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'contact' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Contact</a>
+      <div class="pt-2 border-t border-border">
+        <a href="{% url 'contact' %}" class="btn-primary w-full text-xs py-2">
+          {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
+          <span>Download CV</span>
         </a>
       </div>
     </div>
   </header>
 
-  <!-- ── Django Messages Alerts ─────────────────────────────────────────── -->
+  <!-- Flash Messages -->
   {% if messages %}
-    <div class="fixed top-20 right-4 z-50 max-w-md w-full px-4 space-y-2 pointer-events-none">
+    <div class="site-container w-full pt-4 space-y-2" role="status" aria-live="polite">
       {% for message in messages %}
-        <div class="pointer-events-auto p-4 rounded-xl shadow-xl backdrop-blur-md border flex items-center justify-between {% if message.tags == 'success' %}bg-emerald-950/80 border-emerald-500/40 text-emerald-200{% elif message.tags == 'error' %}bg-rose-950/80 border-rose-500/40 text-rose-200{% else %}bg-slate-900/90 dark:bg-[#171A1C] border-teal-500/40 text-teal-200{% endif %}">
-          <span class="text-sm font-medium">{{ message }}</span>
-          <button type="button" onclick="this.parentElement.remove()" class="text-xs opacity-70 hover:opacity-100 ml-3 focus:outline-none" aria-label="Close notification">✕</button>
+        <div class="px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 {% if message.tags == 'success' %}bg-surface border-accent text-text{% elif message.tags == 'error' %}bg-surface border-rose-500 text-rose-700 dark:text-rose-300{% else %}bg-surface border-border text-text{% endif %}">
+          <span>{{ message }}</span>
+          <button type="button" onclick="this.parentElement.remove()" class="text-muted hover:text-text p-1" aria-label="Dismiss notification">
+            {% include "components/icon.html" with name="close" class="w-4 h-4" %}
+          </button>
         </div>
       {% endfor %}
     </div>
   {% endif %}
 
-  <!-- ── Main Page Content Block ────────────────────────────────────────── -->
-  <main class="flex-grow pt-16">
+  <!-- Main Content -->
+  <main id="main-content" tabindex="-1" class="flex-1 outline-none">
     {% block content %}{% endblock %}
   </main>
 
-  <!-- ── Clean Engineering Footer ───────────────────────────────────────── -->
-  <footer class="mt-auto border-t border-slate-200 dark:border-white/[0.07] bg-slate-50 dark:bg-[#0B0D0E] text-slate-600 dark:text-slate-400 py-10 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
-      <div>
-        <p class="text-sm font-semibold text-slate-900 dark:text-slate-200">
-          Hijbullah<span class="text-teal-600 dark:text-teal-400">Hub</span>
-        </p>
-        <p class="text-xs text-slate-500 mt-0.5">
-          Md. Taher Bin Omar Hijbullah &bull; Python / Django Developer &bull; AI/ML &amp; Research Enthusiast
-        </p>
+  <!-- Footer -->
+  <footer class="mt-auto border-t border-border bg-bg text-muted py-10">
+    <div class="site-container flex flex-col gap-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p class="text-sm font-semibold text-text">Md. Taher Bin Omar Hijbullah</p>
+          <p class="text-xs text-muted mt-0.5">Software Developer &middot; Python &amp; Django</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs">
+          {% if global_active_channels %}
+            {% for profile in global_active_channels %}
+              {% if profile.icon_type == 'github' or profile.icon_type == 'linkedin' or profile.icon_type == 'gmail' %}
+                <a href="{{ profile.formatted_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors" aria-label="{{ profile.title }}">
+                  {% if profile.icon_type == 'github' %}
+                    {% include "components/icon.html" with name="github" class="w-4 h-4" %}
+                    <span>GitHub</span>
+                  {% elif profile.icon_type == 'linkedin' %}
+                    {% include "components/icon.html" with name="linkedin" class="w-4 h-4" %}
+                    <span>LinkedIn</span>
+                  {% elif profile.icon_type == 'gmail' %}
+                    {% include "components/icon.html" with name="mail" class="w-4 h-4" %}
+                    <span>Email</span>
+                  {% endif %}
+                </a>
+              {% endif %}
+            {% endfor %}
+          {% else %}
+            {% if global_primary_email %}
+              <a href="mailto:{{ global_primary_email }}" class="inline-flex items-center gap-1.5 text-muted hover:text-text transition-colors">
+                {% include "components/icon.html" with name="mail" class="w-4 h-4" %}
+                <span>{{ global_primary_email }}</span>
+              </a>
+            {% endif %}
+          {% endif %}
+          <span class="text-border" aria-hidden="true">|</span>
+          <span>&copy; {% now "Y" %}</span>
+        </div>
       </div>
 
-      <div class="flex items-center gap-6 text-xs text-slate-500">
-        <a href="{% url 'projects' %}" class="hover:text-slate-900 dark:hover:text-slate-300 transition-colors">Projects</a>
-        <a href="{% url 'research' %}" class="hover:text-slate-900 dark:hover:text-slate-300 transition-colors">Research</a>
-        <a href="{% url 'contact' %}" class="hover:text-slate-900 dark:hover:text-slate-300 transition-colors">Contact</a>
-        <span>&copy; {% now "Y" %}</span>
-      </div>
+      <p class="text-xs text-muted border-t border-border pt-4">
+        Privacy note: this site records anonymous page-view counts only — no tracking cookies or third-party ad scripts.
+      </p>
     </div>
   </footer>
 
-  <!-- ── Floating Professional Channels Island (Live Synced with Dashboard) ─ -->
-  {% if global_active_channels and not '/dashboard' in request.path and not '/admin' in request.path %}
-    <nav id="floating-channels-dock" aria-label="Professional Channels" class="fixed bottom-4 sm:bottom-5 left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-2rem)] flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/90 dark:bg-[#111315]/90 backdrop-blur-xl border border-slate-200/90 dark:border-white/10 shadow-[0_10px_35px_-5px_rgba(0,0,0,0.15)] dark:shadow-[0_10px_35px_-5px_rgba(0,0,0,0.6)] transition-all duration-300 hover:border-teal-500/40">
-
-      <!-- Live Status Indicator -->
-      <span class="w-2 h-2 rounded-full bg-teal-500 dark:bg-teal-400 animate-pulse shrink-0 ml-1 mr-1" title="Active Channels"></span>
-
-      <!-- Divider -->
-      <span class="w-[1px] h-4 bg-slate-200 dark:bg-white/10 shrink-0 mr-0.5" aria-hidden="true"></span>
-
-      <!-- Dynamic Active Channels List -->
-      {% for profile in global_active_channels %}
-        {% if profile.display_phone_number %}
-          <!-- Phone / WhatsApp Channel with Clearly Visible Number -->
-          <a href="{{ profile.formatted_link }}" target="_blank" rel="noopener noreferrer" class="group relative h-8 sm:h-8.5 px-2.5 sm:px-3 rounded-full flex items-center gap-1.5 sm:gap-2 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100/90 dark:bg-white/[0.06] hover:bg-slate-200/90 dark:hover:bg-white/[0.12] border border-slate-200/90 dark:border-white/10 hover:border-teal-500/40 shadow-sm hover:scale-[1.02] active:scale-95 transition-all duration-200 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500" aria-label="{{ profile.title }}: {{ profile.display_phone_number }}">
-
-            <!-- Micro-Tooltip -->
-            <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-mono font-medium whitespace-nowrap bg-slate-900 dark:bg-black text-white border border-slate-700 dark:border-white/15 opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 pointer-events-none transition-all duration-200 shadow-lg z-50">
-              {% if profile.title and profile.title != profile.display_phone_number %}{{ profile.title }}: {% endif %}{{ profile.display_phone_number }}
-            </span>
-
-            {% if profile.icon_type == 'whatsapp' %}
-              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-600 dark:text-emerald-400 fill-current shrink-0 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
-            {% else %}
-              <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-600 dark:text-teal-400 shrink-0 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-            {% endif %}
-
-            <span class="text-[11px] sm:text-xs font-mono font-medium tracking-tight text-slate-800 dark:text-slate-200 group-hover:text-teal-600 dark:group-hover:text-teal-400 transition-colors whitespace-nowrap">
-              {{ profile.display_phone_number }}
-            </span>
-          </a>
-        {% else %}
-          <!-- Standard Circular Icon Button -->
-          <a href="{{ profile.formatted_link }}" target="_blank" rel="noopener noreferrer" class="group relative w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.08] hover:scale-110 active:scale-95 transition-all duration-200 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500" aria-label="{{ profile.title }}">
-
-            <!-- Micro-Tooltip -->
-            <span class="absolute -top-8 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded text-[10px] font-mono font-medium whitespace-nowrap bg-slate-900 dark:bg-black text-white border border-slate-700 dark:border-white/15 opacity-0 group-hover:opacity-100 -translate-y-1 group-hover:translate-y-0 pointer-events-none transition-all duration-200 shadow-lg z-50">
-              {{ profile.title }}
-            </span>
-
-            {% if profile.icon_type == 'github' %}
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-            {% elif profile.icon_type == 'linkedin' %}
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-            {% elif profile.icon_type == 'whatsapp' %}
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
-            {% elif profile.icon_type == 'gmail' %}
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg>
-            {% elif profile.icon_type == 'twitter' %}
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-            {% elif profile.icon_type == 'telegram' %}
-              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
-            {% elif profile.icon_type == 'phone' %}
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>
-            {% elif profile.profile_image %}
-              <img src="{{ profile.profile_image.url }}" alt="{{ profile.title }}" class="w-4 h-4 sm:w-4.5 sm:h-4.5 rounded-full object-cover">
-            {% else %}
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
-            {% endif %}
-          </a>
-        {% endif %}
-      {% endfor %}
-    </nav>
-  {% endif %}
-
-  <!-- ── Scroll to Top Floating Button ──────────────────────────────────── -->
-  <button id="scroll-top-btn" type="button" class="fixed bottom-5 right-5 z-40 opacity-0 pointer-events-none translate-y-2 w-9 h-9 rounded-lg bg-white dark:bg-[#171A1C] border border-slate-200 dark:border-white/10 hover:border-teal-500/50 shadow-md flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-teal-600 dark:hover:text-teal-400 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500" aria-label="Scroll back to top">
-    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
-    </svg>
-  </button>
-
-  <!-- Core JavaScript Engine -->
+  <!-- Core JavaScript (Theme, Mobile Menu, Project Filters, Copy Helper) -->
   <script src="{% static 'js/main.js' %}"></script>
 
-  <!-- Privacy-Respecting Silent Analytics Beacon -->
+  <!-- Lightweight Visit Counter Beacon -->
   <script>
     (function() {
       try {
         var path = window.location.pathname;
-        if (!path.startsWith('/admin') && !path.startsWith('/dashboard')) {
-          var csrf = '';
-          var csrfInput = document.querySelector('[name=csrfmiddlewaretoken]');
-          if (csrfInput) csrf = csrfInput.value;
+        if (!path.startsWith('/admin') && !path.startsWith('/dashboard') && !path.startsWith('/django-admin')) {
           var cleanPage = path === '/' ? 'home' : path.replace(/^\/+|\/+$/g, '');
           fetch('/api/analytics/visit/', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRFToken': csrf
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               page: cleanPage,
               referrer: document.referrer || ''

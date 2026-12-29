@@ -1,0 +1,4 @@
+{% comment %}
+Usage: {% include "components/tag.html" with label="Django" %}
+{% endcomment %}
+<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono text-muted bg-bg border border-border {{ class|default:'' }}">{{ label }}</span>

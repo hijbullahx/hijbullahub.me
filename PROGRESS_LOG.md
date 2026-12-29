@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 93 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 97 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -48,6 +48,12 @@ Test status: 93 tests passing (`manage.py check` clean, `manage.py check --deplo
 | `P1-21` ✅ | 2026-12-29 | `5ea1b7f` | Added Edit support for AI Lab experiments and Research publications (including `venue`, `year`, `doi`, `publication_type`), plus full Achievements CRUD in the dashboard. |
 | `P1-22` ✅ | 2026-12-29 | `5ea1b7f` | Set `TIME_ZONE="Asia/Dhaka"` (env-configurable) and switched daily/hourly analytics aggregation in `dashboard_view`, `analytics_summary`, and monthly email reports to Python `timezone.localtime()` so cPanel MySQL without loaded timezone tables never returns `NULL`. |
 
+### Redesign (`REDESIGN_PLAN.md` §9)
+
+| Step | Date | Status | Summary |
+|------|------|--------|---------|
+| `Step 1 — Foundation` | 2026-12-29 | ✅ Done | Compiled Tailwind v3.4 standalone build (`tailwind.config.js`, `static/src/site.css` → `static/css/site.css`, 9.5 KB gzip), self-hosted Inter & JetBrains Mono WOFF2 fonts, removed Tailwind CDN & `main.css`, rebuilt accessible `base.html` (system-preference theme default, WCAG AA tokens, skip link, SEO/OG/JSON-LD blocks, clean header/footer, no floating dock), and created all 9 partials in `templates/components/`. |
+
 ---
 
 ## Pending Migrations to Run on Production (MySQL)
@@ -66,5 +72,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Phase 0 and Phase 1 are 100% complete!**
-- **Next stage:** Start `REDESIGN_PLAN.md` (§9 build order: Step 1 Foundation → Step 2 Models & migrations → Step 2b Customization layer §6A → Steps 3–9), followed by Phases 3–5 (`FIX_AND_UPDATE_PLAN.md`).
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), and Redesign Step 1 (Foundation).
+- **Next step (awaiting owner confirmation):** Redesign **Step 2 — Models and migrations** (`REDESIGN_PLAN.md` §6: `SiteSetting`, `Project`, `Research`, `AILab`, `Experience`, `Contact` fields + safe data migrations for `contributors → authors` and `HireRequest`/`ProjectAcquisition`/`ResearchContribution → Contact`).

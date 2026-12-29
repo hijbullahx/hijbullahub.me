@@ -1,3 +1,6 @@
+# Build tools (standalone Tailwind CLI)
+tools/
+
 # Core Ignores
 .env
 .env.*

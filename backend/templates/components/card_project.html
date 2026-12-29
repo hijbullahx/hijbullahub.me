@@ -1,0 +1,74 @@
+{% comment %}
+Usage: {% include "components/card_project.html" with project=project detail_url=detail_url %}
+{% endcomment %}
+<article class="surface-card flex flex-col overflow-hidden">
+  <div class="aspect-video w-full overflow-hidden border-b border-border img-placeholder">
+    {% if project.featured_image %}
+      <img src="{{ project.featured_image.url }}"
+           alt="{{ project.title }}"
+           width="640"
+           height="360"
+           loading="lazy"
+           class="w-full h-full object-cover">
+    {% else %}
+      {% with project.images.all|first as first_img %}
+        {% if first_img %}
+          <img src="{{ first_img.image.url }}"
+               alt="{{ project.title }}"
+               width="640"
+               height="360"
+               loading="lazy"
+               class="w-full h-full object-cover">
+        {% endif %}
+      {% endwith %}
+    {% endif %}
+  </div>
+
+  <div class="p-5 sm:p-6 flex flex-col flex-1">
+    <div class="flex items-center justify-between gap-2 text-xs font-mono text-muted mb-2">
+      <span>{{ project.get_status_display }}</span>
+      {% if project.year %}<span>{{ project.year }}</span>{% endif %}
+    </div>
+
+    <h3 class="text-[17px] font-semibold text-text leading-snug mb-2">
+      {% if detail_url %}
+        <a href="{{ detail_url }}" class="hover:text-accent transition-colors">{{ project.title }}</a>
+      {% else %}
+        {{ project.title }}
+      {% endif %}
+    </h3>
+
+    {% if project.short_description %}
+      <p class="text-sm text-muted line-clamp-2 mb-4">{{ project.short_description }}</p>
+    {% endif %}
+
+    {% if project.tech_stack.all %}
+      <div class="flex flex-wrap gap-1.5 mb-5">
+        {% for tag in project.tech_stack.all|slice:":4" %}
+          {% include "components/tag.html" with label=tag.name %}
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="mt-auto pt-3 border-t border-border flex flex-wrap items-center gap-4 text-xs font-medium">
+      {% if project.live_link %}
+        <a href="{{ project.live_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-text hover:text-accent transition-colors">
+          <span>Live</span>
+          {% include "components/icon.html" with name="external" class="w-3.5 h-3.5" %}
+        </a>
+      {% endif %}
+      {% if project.github_link %}
+        <a href="{{ project.github_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-muted hover:text-text transition-colors">
+          <span>Code</span>
+          {% include "components/icon.html" with name="external" class="w-3.5 h-3.5" %}
+        </a>
+      {% endif %}
+      {% if detail_url %}
+        <a href="{{ detail_url }}" class="ml-auto inline-flex items-center gap-1 text-accent hover:underline">
+          <span>Case study</span>
+          {% include "components/icon.html" with name="arrow-right" class="w-3.5 h-3.5" %}
+        </a>
+      {% endif %}
+    </div>
+  </div>
+</article>

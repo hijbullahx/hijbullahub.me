@@ -12,22 +12,38 @@ document.addEventListener("DOMContentLoaded", () => {
   initScrollToTop();
 });
 
-/* ── Theme Management ────────────────────────────────────────────────────── */
+/* ── Theme Management (Default = System Preference) ─────────────────────── */
 function initTheme() {
   const root = document.documentElement;
-  let savedTheme = "dark";
-  try {
-    savedTheme = localStorage.getItem("portfolio_theme") || "dark";
-  } catch (e) {
-    savedTheme = "dark";
+  const mediaQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+
+  function getSavedTheme() {
+    try {
+      const val = localStorage.getItem("portfolio_theme");
+      return val === "light" || val === "dark" ? val : null;
+    } catch (e) {
+      return null;
+    }
   }
-  applyTheme(savedTheme);
+
+  function resolveTheme() {
+    return getSavedTheme() || (mediaQuery && mediaQuery.matches ? "dark" : "light");
+  }
+
+  applyTheme(resolveTheme());
+
+  if (mediaQuery && mediaQuery.addEventListener) {
+    mediaQuery.addEventListener("change", () => {
+      if (!getSavedTheme()) {
+        applyTheme(mediaQuery.matches ? "dark" : "light");
+      }
+    });
+  }
 
   const toggleBtns = document.querySelectorAll(".theme-toggle-btn");
   toggleBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      const current = root.classList.contains("light") ? "light" : "dark";
-      const next = current === "dark" ? "light" : "dark";
+      const next = root.classList.contains("dark") ? "light" : "dark";
       applyTheme(next);
       try {
         localStorage.setItem("portfolio_theme", next);
@@ -41,43 +57,23 @@ function applyTheme(theme) {
   const moonIcons = document.querySelectorAll(".theme-icon-moon");
   const sunIcons = document.querySelectorAll(".theme-icon-sun");
 
-  if (theme === "light") {
-    root.classList.remove("dark");
-    root.classList.add("light");
-    moonIcons.forEach((el) => el.classList.remove("hidden"));
-    sunIcons.forEach((el) => el.classList.add("hidden"));
-  } else {
-    root.classList.remove("light");
+  if (theme === "dark") {
     root.classList.add("dark");
     moonIcons.forEach((el) => el.classList.add("hidden"));
     sunIcons.forEach((el) => el.classList.remove("hidden"));
+  } else {
+    root.classList.remove("dark");
+    moonIcons.forEach((el) => el.classList.remove("hidden"));
+    sunIcons.forEach((el) => el.classList.add("hidden"));
   }
 }
 
-/* ── Typing Animation (Subtle & Resilient) ────────────────────────────────── */
+/* ── Static Headline Text (Typing Animation Removed per Redesign §2) ────── */
 function initTyping() {
   const el = document.getElementById("typing-text");
   if (!el) return;
-
-  // Respect reduced motion
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const text = el.getAttribute("data-text") || el.innerText;
-    el.textContent = text;
-    return;
-  }
-
-  const text = el.getAttribute("data-text") || el.innerText;
-  el.innerText = "";
-  let idx = 0;
-
-  function typeNext() {
-    if (idx < text.length) {
-      el.textContent += text.charAt(idx);
-      idx++;
-      setTimeout(typeNext, 45);
-    }
-  }
-  setTimeout(typeNext, 300);
+  const text = el.getAttribute("data-text") || el.textContent;
+  el.textContent = text;
 }
 
 /* ── Modals & Drawers Engine (100% Functionality Preserved) ───────────────── */

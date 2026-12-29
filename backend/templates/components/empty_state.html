@@ -1,0 +1,9 @@
+{% comment %}
+Usage: {% include "components/empty_state.html" with message="No projects yet." detail="Check back soon." %}
+{% endcomment %}
+<div class="surface-card p-8 text-center">
+  <p class="text-sm font-medium text-text">{{ message|default:"Nothing to show yet." }}</p>
+  {% if detail %}
+    <p class="text-xs text-muted mt-1">{{ detail }}</p>
+  {% endif %}
+</div>

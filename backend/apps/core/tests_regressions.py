@@ -769,7 +769,7 @@ class P113ProjectFilterActiveClassRegressionTests(TestCase):
         self.assertIn('btn.classList.add("is-active")', js)
         self.assertNotIn('b.classList.remove("active", "bg-teal-500"', js)
 
-        css = (Path(settings.BASE_DIR) / "static" / "css" / "main.css").read_text(encoding="utf-8")
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "site.css").read_text(encoding="utf-8")
         self.assertIn(".project-filter-btn.is-active", css)
 
 
@@ -1211,6 +1211,67 @@ class P121AndP122DashboardCrudAndTimezoneRegressionTests(TestCase):
         self.assertEqual(analytics["today_clicks"], 1)
         self.assertEqual(analytics["peak_day_count"], 1)
         self.assertEqual(len(analytics["daily_trend"]), 14)
+
+
+class R1FoundationDesignSystemRegressionTests(TestCase):
+    """Redesign Step 1: Compiled Tailwind CSS, self-hosted WOFF2 fonts, no CDN/main.css, accessible base.html, component partials."""
+
+    def test_compiled_css_exists_under_budget_and_main_css_deleted(self):
+        import gzip
+
+        site_css = Path(settings.BASE_DIR) / "static" / "css" / "site.css"
+        main_css = Path(settings.BASE_DIR) / "static" / "css" / "main.css"
+
+        self.assertTrue(site_css.exists(), "Compiled static/css/site.css must exist")
+        self.assertFalse(main_css.exists(), "Legacy static/css/main.css must be deleted")
+
+        raw = site_css.read_bytes()
+        gz_size = len(gzip.compress(raw))
+        self.assertGreater(len(raw), 1000)
+        self.assertLess(gz_size, 30 * 1024, f"Gzipped CSS ({gz_size} B) exceeds 30 KB budget")
+
+    def test_self_hosted_woff2_fonts_and_component_partials_exist(self):
+        fonts_dir = Path(settings.BASE_DIR) / "static" / "fonts"
+        for font_name in ("inter-var-latin.woff2", "jetbrains-mono-var-latin.woff2"):
+            font_path = fonts_dir / font_name
+            self.assertTrue(font_path.exists(), f"Missing font {font_name}")
+            self.assertEqual(font_path.read_bytes()[:4], b"wOF2")
+
+        components_dir = Path(settings.BASE_DIR) / "templates" / "components"
+        expected_partials = (
+            "button.html",
+            "card_project.html",
+            "publication_item.html",
+            "section_header.html",
+            "tag.html",
+            "timeline_item.html",
+            "form_field.html",
+            "empty_state.html",
+            "icon.html",
+        )
+        for partial in expected_partials:
+            self.assertTrue((components_dir / partial).exists(), f"Missing component partial {partial}")
+
+    def test_all_public_and_auth_pages_render_without_cdn_scripts_and_with_a11y_landmarks(self):
+        http = Client()
+        for url_name in ("home", "projects", "research", "ai_lab", "contact", "dashboard_login"):
+            res = http.get(reverse(url_name))
+            self.assertEqual(res.status_code, 200, f"{url_name} returned {res.status_code}")
+            html = res.content.decode("utf-8")
+            self.assertNotIn("cdn.tailwindcss.com", html)
+            self.assertNotIn("fonts.googleapis.com", html)
+            self.assertNotIn("main.css", html)
+            self.assertIn("/static/css/site.css", html)
+            self.assertIn('href="#main-content"', html)
+            self.assertIn('id="main-content"', html)
+            self.assertIn('rel="canonical"', html)
+            self.assertIn("prefers-color-scheme: dark", html)
+            self.assertNotIn("floating-channels-dock", html)
+
+    def test_js_bundle_under_15kb_budget(self):
+        js_path = Path(settings.BASE_DIR) / "static" / "js" / "main.js"
+        self.assertLess(js_path.stat().st_size, 15 * 1024)
+
 
 
 

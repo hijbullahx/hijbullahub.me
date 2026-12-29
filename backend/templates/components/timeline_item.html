@@ -1,0 +1,19 @@
+{% comment %}
+Usage:
+{% include "components/timeline_item.html" with title=item.role organization=item.organization period=item.duration location=item.location description=item.description %}
+{% endcomment %}
+<div class="relative pl-6 pb-8 last:pb-0 border-l border-border">
+  <span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-bg border-2 border-accent" aria-hidden="true"></span>
+  <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1">
+    <h3 class="text-[17px] font-semibold text-text">{{ title }}</h3>
+    {% if period %}
+      <span class="text-xs font-mono text-muted shrink-0">{{ period }}</span>
+    {% endif %}
+  </div>
+  <p class="text-sm text-muted mt-0.5">
+    {{ organization }}{% if location %} &middot; {{ location }}{% endif %}
+  </p>
+  {% if description %}
+    <p class="text-sm text-muted mt-2 max-w-reading leading-relaxed">{{ description }}</p>
+  {% endif %}
+</div>
