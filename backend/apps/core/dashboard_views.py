@@ -1,5 +1,6 @@
 import json
 import datetime
+from collections import Counter
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
@@ -9,7 +10,6 @@ from django.contrib import messages
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Count
-from django.db.models.functions import TruncDate
 
 from apps.core.models import PageVisit
 from apps.hero.models import Hero
@@ -119,32 +119,43 @@ def dashboard_view(request):
     experience_list = Experience.objects.all().order_by("display_order", "-highlight", "-created_at")
     ai_list = AILab.objects.all().order_by("-created_at")
     research_list = Research.objects.all().order_by("-created_at")
+    achievements = Achievement.objects.all().order_by("-date", "-created_at")
     contacts = Contact.objects.all().order_by("-timestamp")
     hire_requests = HireRequest.objects.all().order_by("-created_at")
     feedbacks = Feedback.objects.all().order_by("-created_at")
     site_setting = SiteSetting.objects.first()
     contact_profiles = ContactProfile.objects.all().order_by("display_order", "id")
 
-    # ── Analytics Telemetry Aggregation (Privacy-safe, Zero browser prompts) ──
-    now = timezone.now()
+    # ── Analytics Telemetry Aggregation (Privacy-safe, MySQL timezone-table safe) ──
+    now = timezone.localtime(timezone.now())
     today = now.date()
+    start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    start_of_tomorrow = start_of_today + datetime.timedelta(days=1)
 
     total_clicks = PageVisit.objects.count()
-    today_clicks = PageVisit.objects.filter(timestamp__date=today).count()
+    today_clicks = PageVisit.objects.filter(
+        timestamp__gte=start_of_today,
+        timestamp__lt=start_of_tomorrow,
+    ).count()
     last_week_clicks = PageVisit.objects.filter(timestamp__gte=now - datetime.timedelta(days=7)).count()
     last_year_clicks = PageVisit.objects.filter(timestamp__gte=now - datetime.timedelta(days=365)).count()
 
-    # Peak traffic day
-    peak_row = (
-        PageVisit.objects
-        .annotate(date=TruncDate("timestamp"))
-        .values("date")
-        .annotate(count=Count("id"))
-        .order_by("-count", "-date")
-        .first()
+    # Aggregate daily counts in Python using localtime() so cPanel MySQL without
+    # loaded timezone tables never returns NULL from CONVERT_TZ / TruncDate.
+    all_visit_dates = Counter(
+        timezone.localtime(ts).date()
+        for ts in PageVisit.objects.values_list("timestamp", flat=True)
+        if ts is not None
     )
-    peak_day_formatted = peak_row["date"].strftime("%d %b %Y") if (peak_row and peak_row.get("date")) else "No data yet"
-    peak_day_count = peak_row["count"] if peak_row else 0
+    if all_visit_dates:
+        peak_date, peak_day_count = max(
+            all_visit_dates.items(),
+            key=lambda item: (item[1], item[0]),
+        )
+        peak_day_formatted = peak_date.strftime("%d %b %Y")
+    else:
+        peak_day_formatted = "No data yet"
+        peak_day_count = 0
 
     # Top location (Derived strictly from IP/headers - never requests browser GPS permission)
     top_loc_row = (
@@ -187,14 +198,7 @@ def dashboard_view(request):
 
     # 14-day daily chart data
     days_14_ago = today - datetime.timedelta(days=13)
-    daily_qs = (
-        PageVisit.objects.filter(timestamp__date__gte=days_14_ago)
-        .annotate(date=TruncDate("timestamp"))
-        .values("date")
-        .annotate(count=Count("id"))
-        .order_by("date")
-    )
-    daily_map = {row["date"]: row["count"] for row in daily_qs}
+    daily_map = {d: c for d, c in all_visit_dates.items() if d >= days_14_ago}
     max_daily = max(daily_map.values(), default=1) or 1
     daily_trend = []
     for i in range(14):
@@ -229,6 +233,7 @@ def dashboard_view(request):
         "experience_list": experience_list,
         "ai_list": ai_list,
         "research_list": research_list,
+        "achievements": achievements,
         "contacts": contacts,
         "hire_requests": hire_requests,
         "feedbacks": feedbacks,
@@ -391,6 +396,20 @@ def dashboard_add_ai_lab_view(request):
 @login_required(login_url="dashboard_login")
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
+def dashboard_edit_ai_lab_view(request, ai_id):
+    item = get_object_or_404(AILab, id=ai_id)
+    form = AILabForm(request.POST, request.FILES, instance=item)
+    if form.is_valid():
+        item = form.save()
+        messages.success(request, f"AI/ML experiment '{item.title}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return redirect("dashboard")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
 def dashboard_delete_ai_lab_view(request, ai_id):
     item = get_object_or_404(AILab, id=ai_id)
     title = item.title
@@ -415,11 +434,63 @@ def dashboard_add_research_view(request):
 @login_required(login_url="dashboard_login")
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
+def dashboard_edit_research_view(request, research_id):
+    item = get_object_or_404(Research, id=research_id)
+    form = ResearchForm(request.POST, request.FILES, instance=item)
+    if form.is_valid():
+        item = form.save()
+        messages.success(request, f"Research publication '{item.title}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return redirect("dashboard")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
 def dashboard_delete_research_view(request, research_id):
     item = get_object_or_404(Research, id=research_id)
     title = item.title
     item.delete()
     messages.success(request, f"Research publication '{title}' removed.")
+    return redirect("dashboard")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_add_achievement_view(request):
+    form = AchievementForm(request.POST, request.FILES)
+    if form.is_valid():
+        ach = form.save()
+        messages.success(request, f"Achievement '{ach.title}' added.")
+    else:
+        _flash_form_errors(request, form)
+    return redirect("dashboard")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_achievement_view(request, achievement_id):
+    ach = get_object_or_404(Achievement, id=achievement_id)
+    form = AchievementForm(request.POST, request.FILES, instance=ach)
+    if form.is_valid():
+        ach = form.save()
+        messages.success(request, f"Achievement '{ach.title}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return redirect("dashboard")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_delete_achievement_view(request, achievement_id):
+    ach = get_object_or_404(Achievement, id=achievement_id)
+    title = ach.title
+    ach.delete()
+    messages.success(request, f"Achievement '{title}' removed.")
     return redirect("dashboard")
 
 

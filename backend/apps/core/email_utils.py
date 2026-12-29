@@ -466,33 +466,36 @@ def send_monthly_analytics_report_email(to_email: str = None) -> bool:
     Compiles real-time 30-day analytics data from the live database
     and dispatches an executive HTML summary report to info@hijbullah.me.
     """
+    from collections import Counter
     from django.utils import timezone
     import datetime
     from django.db.models import Count
-    from django.db.models.functions import TruncDate
     from apps.core.models import PageVisit
     from apps.contact.models import Contact, Feedback
     from apps.hire.models import HireRequest
 
     target = to_email or ADMIN_EMAIL
-    now = timezone.now()
+    now = timezone.localtime(timezone.now())
     start_date = now - datetime.timedelta(days=30)
     month_name = now.strftime("%B %Y")
 
     # 1. Real Database Queries
-    monthly_visits = PageVisit.objects.filter(timestamp__gte=start_date).count()
+    monthly_qs = PageVisit.objects.filter(timestamp__gte=start_date)
+    monthly_visits = monthly_qs.count()
     total_visits = PageVisit.objects.count()
 
-    peak_row = (
-        PageVisit.objects.filter(timestamp__gte=start_date)
-        .annotate(date=TruncDate("timestamp"))
-        .values("date")
-        .annotate(count=Count("id"))
-        .order_by("-count", "-date")
-        .first()
+    # Group in Python with localtime() so cPanel MySQL without timezone tables never yields NULL
+    monthly_dates = Counter(
+        timezone.localtime(ts).date()
+        for ts in monthly_qs.values_list("timestamp", flat=True)
+        if ts is not None
     )
-    peak_day_str = peak_row["date"].strftime("%d %b %Y") if (peak_row and peak_row.get("date")) else "No peak day"
-    peak_count = peak_row["count"] if peak_row else 0
+    if monthly_dates:
+        peak_date, peak_count = max(monthly_dates.items(), key=lambda item: (item[1], item[0]))
+        peak_day_str = peak_date.strftime("%d %b %Y")
+    else:
+        peak_day_str = "No peak day"
+        peak_count = 0
 
     top_locations = list(
         PageVisit.objects.filter(timestamp__gte=start_date)

@@ -1132,6 +1132,88 @@ class P115ToP119ImapAndInboxEndpointsRegressionTests(TestCase):
             self.assertNotIn("\n", disp)
 
 
+class P121AndP122DashboardCrudAndTimezoneRegressionTests(TestCase):
+    """P1-21 & P1-22: AI Lab edit, Research edit, Achievements CRUD, and Asia/Dhaka timezone analytics."""
+
+    def setUp(self):
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="admin_p121",
+            email="admin_p121@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+        self.http.force_login(self.admin)
+
+    def test_ai_lab_and_research_edit_and_achievements_crud(self):
+        from apps.achievements.models import Achievement
+
+        # Edit AI Lab
+        ai = AILab.objects.create(title="Old Model", accuracy=80.0)
+        res_ai = self.http.post(
+            reverse("dashboard_edit_ai_lab", args=[ai.id]),
+            {"title": "YOLOv11 Attention", "model_name": "YOLOv11", "accuracy": "93.5", "status": "completed"},
+        )
+        self.assertEqual(res_ai.status_code, 302)
+        ai.refresh_from_db()
+        self.assertEqual(ai.title, "YOLOv11 Attention")
+        self.assertEqual(ai.accuracy, 93.5)
+        self.assertEqual(ai.status, "completed")
+
+        # Edit Research (including venue, year, doi, publication_type)
+        paper = Research.objects.create(title="Draft Paper", status="planning")
+        res_r = self.http.post(
+            reverse("dashboard_edit_research", args=[paper.id]),
+            {
+                "title": "Updated Paper",
+                "venue": "ICEFronT",
+                "year": "2026",
+                "doi": "10.1000/abc",
+                "publication_type": "presented",
+                "status": "published",
+            },
+        )
+        self.assertEqual(res_r.status_code, 302)
+        paper.refresh_from_db()
+        self.assertEqual(paper.title, "Updated Paper")
+        self.assertEqual(paper.venue, "ICEFronT")
+        self.assertEqual(paper.year, 2026)
+
+        # Achievements Add -> Edit -> Delete
+        add_ach = self.http.post(
+            reverse("dashboard_add_achievement"),
+            {"title": "Dean's Award", "issuer": "IUBAT", "date": "2026-05-01"},
+        )
+        self.assertEqual(add_ach.status_code, 302)
+        ach = Achievement.objects.get(title="Dean's Award")
+
+        edit_ach = self.http.post(
+            reverse("dashboard_edit_achievement", args=[ach.id]),
+            {"title": "Dean's Honors Award", "issuer": "IUBAT CSE", "date": "2026-05-15"},
+        )
+        self.assertEqual(edit_ach.status_code, 302)
+        ach.refresh_from_db()
+        self.assertEqual(ach.title, "Dean's Honors Award")
+
+        del_ach = self.http.post(reverse("dashboard_delete_achievement", args=[ach.id]))
+        self.assertEqual(del_ach.status_code, 302)
+        self.assertFalse(Achievement.objects.filter(id=ach.id).exists())
+
+    def test_timezone_is_asia_dhaka_and_dashboard_analytics_work_in_local_time(self):
+        from apps.core.models import PageVisit
+
+        self.assertEqual(settings.TIME_ZONE, "Asia/Dhaka")
+        PageVisit.objects.create(page="/", country="Bangladesh")
+
+        res = self.http.get(reverse("dashboard"))
+        self.assertEqual(res.status_code, 200)
+        analytics = res.context["analytics"]
+        self.assertEqual(analytics["today_clicks"], 1)
+        self.assertEqual(analytics["peak_day_count"], 1)
+        self.assertEqual(len(analytics["daily_trend"]), 14)
+
+
+
 
 
 

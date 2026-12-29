@@ -1508,8 +1508,8 @@
                                     {% endif %}
                                 </div>
 
-                                <div class="shrink-0 self-end sm:self-center">
-                                    <form action="{% url 'dashboard_delete_ai_lab' item.id %}" method="POST" onsubmit="return confirm('Delete AI experiment: {{ item.title }}?')">
+                                <div class="shrink-0 self-end sm:self-center flex items-center gap-2">
+                                    <form action="{% url 'dashboard_delete_ai_lab' item.id %}" method="POST" onsubmit="return confirm('Delete AI experiment: {{ item.title|escapejs }}?')">
                                         {% csrf_token %}
                                         <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-all cursor-pointer">
                                             Delete
@@ -1517,6 +1517,31 @@
                                     </form>
                                 </div>
                             </div>
+                            <details class="px-4 pb-4 -mt-2 rounded-b-xl bg-[#14171A] border border-t-0 border-white/[0.06]">
+                                <summary class="cursor-pointer py-2 text-xs font-mono text-teal-400 hover:text-teal-300 select-none">Edit Experiment</summary>
+                                <form action="{% url 'dashboard_edit_ai_lab' item.id %}" method="POST" class="space-y-3 pt-2">
+                                    {% csrf_token %}
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <input type="text" name="title" value="{{ item.title }}" required placeholder="Experiment Title" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="text" name="model_name" value="{{ item.model_name }}" placeholder="Model Name" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                        <input type="number" step="0.1" min="0" max="100" name="accuracy" value="{{ item.accuracy|default_if_none:'' }}" placeholder="Accuracy %" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="number" step="0.1" min="0" max="100" name="precision" value="{{ item.precision|default_if_none:'' }}" placeholder="Precision %" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="number" step="0.1" min="0" max="100" name="recall" value="{{ item.recall|default_if_none:'' }}" placeholder="Recall %" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="number" step="0.1" min="0" max="100" name="f1_score" value="{{ item.f1_score|default_if_none:'' }}" placeholder="F1 Score %" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <input type="url" name="link" value="{{ item.link }}" placeholder="Demo / Repo Link" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <select name="status" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                            <option value="active" {% if item.status == 'active' %}selected{% endif %}>Active</option>
+                                            <option value="completed" {% if item.status == 'completed' %}selected{% endif %}>Completed</option>
+                                            <option value="paused" {% if item.status == 'paused' %}selected{% endif %}>Paused</option>
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs cursor-pointer">Save Changes</button>
+                                </form>
+                            </details>
                             {% endfor %}
                         </div>
                         {% else %}
@@ -1574,9 +1599,38 @@
                                 <textarea name="abstract" rows="3" placeholder="Summary of scientific investigation, methodology, and primary outcomes..." class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all placeholder:text-slate-600"></textarea>
                             </div>
 
-                            <div>
-                                <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">DOI / Publication URL</label>
-                                <input type="url" name="paper_link" placeholder="https://doi.org/... or https://ieeexplore.ieee.org/..." class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all placeholder:text-slate-600">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">Venue</label>
+                                    <input type="text" name="venue" placeholder="e.g. IEEE PECCII, ICEFronT" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all placeholder:text-slate-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">Year</label>
+                                    <input type="number" name="year" min="1990" max="2100" placeholder="2026" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all placeholder:text-slate-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">Publication Type</label>
+                                    <select name="publication_type" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all">
+                                        <option value="">Select type</option>
+                                        <option value="conference">Conference paper</option>
+                                        <option value="journal">Journal article</option>
+                                        <option value="preprint">Preprint</option>
+                                        <option value="presented">Presented</option>
+                                        <option value="thesis">Thesis</option>
+                                        <option value="in-progress">In progress</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">DOI</label>
+                                    <input type="text" name="doi" placeholder="10.1109/..." class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all placeholder:text-slate-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1.5">Paper / Publication URL</label>
+                                    <input type="url" name="paper_link" placeholder="https://doi.org/... or https://ieeexplore.ieee.org/..." class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm focus:outline-none focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/30 transition-all placeholder:text-slate-600">
+                                </div>
                             </div>
 
                             <div>
@@ -1620,7 +1674,7 @@
                                 </div>
 
                                 <div class="shrink-0 self-end sm:self-center">
-                                    <form action="{% url 'dashboard_delete_research' r.id %}" method="POST" onsubmit="return confirm('Delete publication: {{ r.title }}?')">
+                                    <form action="{% url 'dashboard_delete_research' r.id %}" method="POST" onsubmit="return confirm('Delete publication: {{ r.title|escapejs }}?')">
                                         {% csrf_token %}
                                         <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-all cursor-pointer">
                                             Delete
@@ -1628,6 +1682,40 @@
                                     </form>
                                 </div>
                             </div>
+                            <details class="px-4 pb-4 -mt-2 rounded-b-xl bg-[#14171A] border border-t-0 border-white/[0.06]">
+                                <summary class="cursor-pointer py-2 text-xs font-mono text-teal-400 hover:text-teal-300 select-none">Edit Publication</summary>
+                                <form action="{% url 'dashboard_edit_research' r.id %}" method="POST" class="space-y-3 pt-2">
+                                    {% csrf_token %}
+                                    <input type="text" name="title" value="{{ r.title }}" required placeholder="Paper Title" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <input type="text" name="contributors" value="{{ r.contributors }}" placeholder="Contributors / Authors" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <select name="status" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                            <option value="published" {% if r.status == 'published' %}selected{% endif %}>Published</option>
+                                            <option value="active" {% if r.status == 'active' %}selected{% endif %}>Active</option>
+                                            <option value="planning" {% if r.status == 'planning' %}selected{% endif %}>Planning</option>
+                                        </select>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                        <input type="text" name="venue" value="{{ r.venue }}" placeholder="Venue" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="number" name="year" value="{{ r.year|default_if_none:'' }}" placeholder="Year" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <select name="publication_type" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                            <option value="">Type</option>
+                                            <option value="conference" {% if r.publication_type == 'conference' %}selected{% endif %}>Conference paper</option>
+                                            <option value="journal" {% if r.publication_type == 'journal' %}selected{% endif %}>Journal article</option>
+                                            <option value="preprint" {% if r.publication_type == 'preprint' %}selected{% endif %}>Preprint</option>
+                                            <option value="presented" {% if r.publication_type == 'presented' %}selected{% endif %}>Presented</option>
+                                            <option value="thesis" {% if r.publication_type == 'thesis' %}selected{% endif %}>Thesis</option>
+                                            <option value="in-progress" {% if r.publication_type == 'in-progress' %}selected{% endif %}>In progress</option>
+                                        </select>
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <input type="text" name="doi" value="{{ r.doi }}" placeholder="DOI" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="url" name="paper_link" value="{{ r.paper_link }}" placeholder="Paper URL" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                    </div>
+                                    <textarea name="abstract" rows="2" placeholder="Abstract" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">{{ r.abstract }}</textarea>
+                                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs cursor-pointer">Save Changes</button>
+                                </form>
+                            </details>
                             {% endfor %}
                         </div>
                         {% else %}
@@ -1635,6 +1723,72 @@
                             <p class="text-xs font-medium text-slate-400">No research publications registered yet</p>
                             <p class="text-[11px] text-slate-500 mt-0.5">Use the form above to record research papers and academic citations.</p>
                         </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ══════════════════════════════════════════════════════════════
+                     SECTION C: ACHIEVEMENTS & CERTIFICATIONS
+                ══════════════════════════════════════════════════════════════ -->
+                <div class="space-y-4 pt-4 border-t border-white/[0.08]">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+                            <h3 class="text-xs font-mono uppercase tracking-wider text-slate-300">Achievements &amp; Certifications</h3>
+                        </div>
+                        <span class="text-[11px] font-mono text-slate-500">{{ achievements|length }} recorded</span>
+                    </div>
+
+                    <div class="p-5 sm:p-6 rounded-2xl bg-[#111315] border border-white/[0.08] space-y-4">
+                        <h4 class="text-sm font-semibold text-white">Add Achievement</h4>
+                        <form action="{% url 'dashboard_add_achievement' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                            {% csrf_token %}
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input type="text" name="title" required placeholder="Achievement / Certification Title *" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm">
+                                <input type="text" name="issuer" placeholder="Issuer / Organization" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <input type="date" name="date" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm">
+                                <input type="url" name="certificate_link" placeholder="Certificate URL (optional)" class="w-full px-3.5 py-2.5 rounded-xl border border-white/[0.08] bg-[#171A1C] text-white text-sm">
+                            </div>
+                            <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs cursor-pointer">Add Achievement</button>
+                        </form>
+                    </div>
+
+                    <div class="p-5 sm:p-6 rounded-2xl bg-[#111315] border border-white/[0.08] space-y-3">
+                        <h4 class="text-sm font-semibold text-white">Recorded Achievements ({{ achievements|length }})</h4>
+                        {% if achievements %}
+                        <div class="space-y-3">
+                            {% for ach in achievements %}
+                            <div class="p-4 rounded-xl bg-[#171A1C] border border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <h5 class="text-sm font-semibold text-white">{{ ach.title }}</h5>
+                                    <p class="text-xs text-slate-400">{{ ach.issuer }}{% if ach.date %} &bull; {{ ach.date|date:"M Y" }}{% endif %}</p>
+                                </div>
+                                <form action="{% url 'dashboard_delete_achievement' ach.id %}" method="POST" onsubmit="return confirm('Delete achievement: {{ ach.title|escapejs }}?')">
+                                    {% csrf_token %}
+                                    <button type="submit" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 cursor-pointer">Delete</button>
+                                </form>
+                            </div>
+                            <details class="px-4 pb-4 -mt-2 rounded-b-xl bg-[#14171A] border border-t-0 border-white/[0.06]">
+                                <summary class="cursor-pointer py-2 text-xs font-mono text-teal-400 hover:text-teal-300 select-none">Edit Achievement</summary>
+                                <form action="{% url 'dashboard_edit_achievement' ach.id %}" method="POST" enctype="multipart/form-data" class="space-y-3 pt-2">
+                                    {% csrf_token %}
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <input type="text" name="title" value="{{ ach.title }}" required class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="text" name="issuer" value="{{ ach.issuer }}" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                    </div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <input type="date" name="date" value="{{ ach.date|date:'Y-m-d' }}" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                        <input type="url" name="certificate_link" value="{{ ach.certificate_link }}" class="w-full px-3 py-2 rounded-lg border border-white/[0.08] bg-[#171A1C] text-white text-xs">
+                                    </div>
+                                    <button type="submit" class="px-4 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs cursor-pointer">Save Changes</button>
+                                </form>
+                            </details>
+                            {% endfor %}
+                        </div>
+                        {% else %}
+                        <p class="text-xs text-slate-500 text-center py-4">No achievements recorded yet.</p>
                         {% endif %}
                     </div>
                 </div>
