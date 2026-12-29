@@ -22,9 +22,10 @@ class Tag(TimeStampedModel):
 
 class Project(TimeStampedModel):
     STATUS_CHOICES = [
-        ("ongoing", "Ongoing"),
+        ("live", "Live"),
+        ("ongoing", "In development"),
         ("completed", "Completed"),
-        ("research", "Research"),
+        ("archived", "Archived"),
     ]
 
     title = models.CharField(max_length=180)
@@ -33,9 +34,13 @@ class Project(TimeStampedModel):
     full_description = models.TextField(blank=True)
     problem_statement = models.TextField(blank=True)
     architecture_overview = models.TextField(blank=True)
+    role = models.CharField(max_length=120, blank=True, default="", help_text="Your role on this project")
+    year = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Year built or launched")
+    outcome = models.TextField(blank=True, default="", help_text="Measurable outcome or impact")
     tech_stack = models.ManyToManyField(Tag, related_name="projects", blank=True)
     github_link = models.URLField(blank=True)
     live_link = models.URLField(blank=True)
+    is_live = models.BooleanField(default=False, help_text="System is currently running live")
     demo_video_url = models.URLField(blank=True)
     research_direction = models.TextField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="ongoing", db_index=True)

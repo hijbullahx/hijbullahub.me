@@ -118,6 +118,15 @@ def contact_view(request):
     return render(request, "contact.html", context)
 
 
+def cv_redirect_view(request):
+    """Redirects /cv/ to the uploaded CV PDF if configured, otherwise to /contact/."""
+    site_setting = SiteSetting.objects.first()
+    if site_setting and site_setting.cv_file:
+        return redirect(site_setting.cv_file.url)
+    messages.info(request, "CV PDF has not been uploaded yet. Feel free to request a copy via email.")
+    return redirect("contact")
+
+
 @require_POST
 def submit_contact_view(request):
     if is_honeypot_filled(request):

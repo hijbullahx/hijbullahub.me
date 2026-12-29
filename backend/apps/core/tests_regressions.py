@@ -1273,6 +1273,135 @@ class R1FoundationDesignSystemRegressionTests(TestCase):
         self.assertLess(js_path.stat().st_size, 15 * 1024)
 
 
+class R2ModelsAndDataMigrationsRegressionTests(TestCase):
+    """Redesign Step 2: §6 model fields, CV PDF validator, /cv/ redirect, and reversible data migrations."""
+
+    def test_site_setting_fields_and_cv_pdf_validation_and_redirect(self):
+        from django.core.exceptions import ValidationError
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.site_settings.models import SiteSetting
+
+        field_names = {f.name for f in SiteSetting._meta.get_fields()}
+        for expected in (
+            "job_title", "subtitle", "summary", "availability", "location",
+            "cv_file", "github_url", "linkedin_url", "scholar_url", "orcid_url", "og_image",
+        ):
+            self.assertIn(expected, field_names)
+        self.assertNotIn("social_links", field_names)
+
+        # /cv/ redirects to /contact/ cleanly when no CV is uploaded
+        http = Client()
+        res_empty = http.get(reverse("cv"))
+        self.assertRedirects(res_empty, reverse("contact"))
+
+        # Reject fake PDF on full_clean()
+        bad_setting = SiteSetting(
+            site_title="Site",
+            cv_file=SimpleUploadedFile("cv.pdf", b"not a real pdf", content_type="application/pdf"),
+        )
+        with self.assertRaises(ValidationError):
+            bad_setting.full_clean()
+
+        # Accept genuine PDF and /cv/ redirects to its URL
+        valid_pdf = SimpleUploadedFile(
+            "hijbullah_cv.pdf",
+            b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF\n",
+            content_type="application/pdf",
+        )
+        setting = SiteSetting(site_title="Site", cv_file=valid_pdf)
+        setting.full_clean()
+        setting.save()
+        res_cv = http.get(reverse("cv"))
+        self.assertEqual(res_cv.status_code, 302)
+        self.assertEqual(res_cv.url, setting.cv_file.url)
+
+    def test_project_research_ailab_experience_contact_new_fields(self):
+        import datetime
+        from apps.experience.models import Experience
+
+        proj = Project.objects.create(
+            title="PyLibrary",
+            role="Lead Developer",
+            year=2025,
+            outcome="Used daily by the IUBAT library.",
+            is_live=True,
+            status="live",
+        )
+        self.assertEqual(proj.get_status_display(), "Live")
+        self.assertTrue(proj.is_live)
+
+        self.assertEqual(AILab._meta.verbose_name, "Experiment")
+        exp_ai = AILab.objects.create(title="YOLOv11", dataset_url="example.com/dataset")
+        self.assertEqual(exp_ai.dataset_url, "https://example.com/dataset")
+
+        exp = Experience.objects.create(
+            role="Research Assistant",
+            organization="IUBAT",
+            location="Dhaka",
+            employment_type="research",
+            start_date=datetime.date(2025, 1, 1),
+        )
+        self.assertEqual(exp.display_period, "Jan 2025 – Present")
+
+        c = Contact.objects.create(
+            name="Prof",
+            email="prof@uni.edu",
+            inquiry_type="research",
+            subject="Paper collab",
+            message="Interested",
+            budget="",
+            timeline="Q2 2026",
+        )
+        self.assertEqual(c.get_inquiry_type_display(), "Research collaboration")
+
+    def test_data_migrations_preserve_contributors_and_legacy_inquiries(self):
+        from importlib import import_module
+        from django.apps import apps
+
+        r_mig = import_module("apps.research.migrations.0007_migrate_contributors_to_authors")
+        p_mig = import_module("apps.projects.migrations.0007_migrate_project_status_and_is_live")
+        c_mig = import_module("apps.contact.migrations.0012_migrate_legacy_inquiries_to_contact")
+
+        paper = Research.objects.create(
+            title="QuickTap",
+            contributors="H. Rahman, S. A. H. Pranto, M. T. B. O. Hijbullah",
+            authors="",
+        )
+        r_mig.migrate_contributors_to_authors(apps, None)
+        paper.refresh_from_db()
+        self.assertEqual(paper.authors_list, ["H. Rahman", "S. A. H. Pranto", "M. T. B. O. Hijbullah"])
+
+        proj = Project.objects.create(title="Live App", live_link="https://example.com", is_live=False, status="ongoing")
+        p_mig.migrate_project_status_and_is_live(apps, None)
+        proj.refresh_from_db()
+        self.assertTrue(proj.is_live)
+
+        HireRequest.objects.create(
+            name="Client A",
+            email="clienta@example.com",
+            work_details="Build Django portal",
+            proposed_rate=30000,
+            currency="BDT",
+            rate_type="task",
+            duration="1 month",
+        )
+        ProjectAcquisition.objects.create(project=proj, email="buyer@example.com", phone="01700000000", message="License?")
+        ResearchContribution.objects.create(research=paper, email="collab@uni.edu", message="Can we extend dataset?")
+
+        c_mig.migrate_legacy_inquiries_to_contact(apps, None)
+        # Running twice must remain idempotent
+        c_mig.migrate_legacy_inquiries_to_contact(apps, None)
+
+        self.assertEqual(Contact.objects.filter(email="clienta@example.com", inquiry_type="freelance").count(), 1)
+        self.assertEqual(Contact.objects.filter(email="buyer@example.com", inquiry_type="freelance").count(), 1)
+        self.assertEqual(Contact.objects.filter(email="collab@uni.edu", inquiry_type="research").count(), 1)
+        # Legacy tables remain intact until Step 6
+        self.assertEqual(HireRequest.objects.count(), 1)
+        self.assertEqual(ProjectAcquisition.objects.count(), 1)
+        self.assertEqual(ResearchContribution.objects.count(), 1)
+
+
+
 
 
 

@@ -23,6 +23,7 @@ class AILab(TimeStampedModel):
     experiment_title = models.CharField(max_length=220, blank=True)
     model_name = models.CharField(max_length=140, blank=True)
     dataset_name = models.CharField(max_length=140, blank=True)
+    dataset_url = models.URLField(max_length=500, blank=True, default="", help_text="Link to dataset")
     
     # Metrics (stored as percentages 0–100)
     accuracy = models.FloatField(blank=True, null=True, validators=_METRIC_VALIDATORS)
@@ -36,6 +37,8 @@ class AILab(TimeStampedModel):
 
     class Meta:
         ordering = ["-created_at"]
+        verbose_name = "Experiment"
+        verbose_name_plural = "Experiments"
 
     def clean(self):
         errors = {}
@@ -49,6 +52,8 @@ class AILab(TimeStampedModel):
     def save(self, *args, **kwargs):
         if self.link and not self.link.startswith(("http://", "https://")):
             self.link = f"https://{self.link.strip()}"
+        if self.dataset_url and not self.dataset_url.startswith(("http://", "https://")):
+            self.dataset_url = f"https://{self.dataset_url.strip()}"
         self.clean()
         super().save(*args, **kwargs)
 

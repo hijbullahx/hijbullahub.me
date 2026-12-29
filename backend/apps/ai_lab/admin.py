@@ -6,29 +6,25 @@ from .models import AILab
 
 @admin.register(AILab)
 class AILabAdmin(admin.ModelAdmin):
-    list_display = ("experiment_title", "model_name", "dataset_name", "status", "accuracy_display", "created_at", "matrix_preview")
+    list_display = ("title", "model_name", "dataset_name", "status", "accuracy_display", "created_at", "matrix_preview")
     list_filter = ("status", "created_at")
-    search_fields = ("experiment_title", "model_name", "dataset_name", "performance_notes")
+    search_fields = ("title", "experiment_title", "model_name", "dataset_name", "performance_notes")
     list_per_page = 20
     date_hierarchy = "created_at"
     
     fieldsets = (
         ("Experiment Details", {
-            "fields": ("experiment_title", "model_name", "dataset_name", "status")
+            "fields": ("title", "experiment_title", "model_name", "dataset_name", "dataset_url", "link", "status")
         }),
-        ("Performance Metrics", {
+        ("Performance Metrics (0–100%)", {
             "fields": ("accuracy", "precision", "recall", "f1_score"),
-            "description": "Model performance metrics (0.0 to 1.0)"
-        }),
-        ("Additional Metrics", {
-            "fields": ("loss", "training_time", "epochs"),
-            "classes": ("collapse",)
+            "description": "Model performance metrics (0 to 100)"
         }),
         ("Visualizations", {
             "fields": ("confusion_matrix_image",),
         }),
         ("Notes", {
-            "fields": ("performance_notes",),
+            "fields": ("details", "performance_notes"),
             "classes": ("wide",)
         }),
         ("Metadata", {
@@ -40,8 +36,8 @@ class AILabAdmin(admin.ModelAdmin):
     readonly_fields = ("created_at", "updated_at")
     
     def accuracy_display(self, obj):
-        if obj.accuracy:
-            percentage = obj.accuracy * 100
+        if obj.accuracy is not None:
+            percentage = obj.accuracy
             if percentage >= 90:
                 color = "#10b981"  # Green
             elif percentage >= 70:
@@ -49,7 +45,7 @@ class AILabAdmin(admin.ModelAdmin):
             else:
                 color = "#f59e0b"  # Amber
             return format_html(
-                '<span style="color: {}; font-weight: bold;">{:.2f}%</span>', 
+                '<span style="color: {}; font-weight: bold;">{:.1f}%</span>', 
                 color, percentage
             )
         return "-"

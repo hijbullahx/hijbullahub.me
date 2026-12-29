@@ -10,6 +10,7 @@ from apps.core.page_views import (
     ai_lab_view,
     research_view,
     contact_view,
+    cv_redirect_view,
     submit_contact_view,
     submit_feedback_view,
     submit_hire_request_view,
@@ -72,6 +73,7 @@ urlpatterns = [
     path("ai-ml/", ai_lab_view, name="ai_lab"),
     path("research/", research_view, name="research"),
     path("contact/", contact_view, name="contact"),
+    path("cv/", cv_redirect_view, name="cv"),
 
     # Direct Form Submissions
     path("contact/submit/", submit_contact_view, name="submit_contact"),

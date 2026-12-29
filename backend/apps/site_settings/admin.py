@@ -10,16 +10,15 @@ class SiteSettingAdmin(admin.ModelAdmin):
     search_fields = ("site_title", "meta_description", "email", "github_username")
     
     fieldsets = (
-        ("Site Information", {
-            "fields": ("site_title", "meta_description"),
-            "description": "Basic site information and SEO"
+        ("Identity & Site Information", {
+            "fields": ("site_title", "job_title", "subtitle", "summary", "availability", "location", "meta_description"),
+            "description": "Consistent identity, role title, and SEO metadata"
         }),
-        ("Contact Details", {
-            "fields": ("email",),
+        ("Assets & Contact Details", {
+            "fields": ("email", "cv_file", "og_image"),
         }),
-        ("Social Media", {
-            "fields": ("github_username", "linkedin_url", "social_links"),
-            "description": "Social links stored as JSON"
+        ("Social & Academic Profiles", {
+            "fields": ("github_username", "github_url", "linkedin_url", "scholar_url", "orcid_url"),
         }),
         ("Metadata", {
             "fields": ("created_at", "updated_at"),

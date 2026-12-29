@@ -134,6 +134,10 @@ class ProjectForm(forms.ModelForm):
         fields = [
             "title",
             "status",
+            "role",
+            "year",
+            "outcome",
+            "is_live",
             "short_description",
             "full_description",
             "github_link",
@@ -210,11 +214,24 @@ class EducationForm(forms.ModelForm):
 
 
 class ExperienceForm(forms.ModelForm):
+    start_date = forms.DateField(required=False, input_formats=["%Y-%m-%d"])
+    end_date = forms.DateField(required=False, input_formats=["%Y-%m-%d"])
     logo = ValidatedImageField(field_label="Organization logo")
 
     class Meta:
         model = Experience
-        fields = ["role", "organization", "duration", "description", "highlight", "logo"]
+        fields = [
+            "role",
+            "organization",
+            "location",
+            "employment_type",
+            "start_date",
+            "end_date",
+            "duration",
+            "description",
+            "highlight",
+            "logo",
+        ]
 
 
 class AILabForm(forms.ModelForm):
@@ -226,6 +243,7 @@ class AILabForm(forms.ModelForm):
             "title",
             "model_name",
             "dataset_name",
+            "dataset_url",
             "link",
             "details",
             "accuracy",
@@ -255,6 +273,7 @@ class ResearchForm(forms.ModelForm):
         fields = [
             "title",
             "contributors",
+            "authors",
             "venue",
             "year",
             "doi",
@@ -304,6 +323,24 @@ class ContactProfileForm(forms.ModelForm):
 
 
 class SiteSettingForm(forms.ModelForm):
+    og_image = ValidatedImageField(field_label="OG image")
+
     class Meta:
         model = SiteSetting
-        fields = ["site_title", "email", "meta_description"]
+        fields = [
+            "site_title",
+            "job_title",
+            "subtitle",
+            "summary",
+            "availability",
+            "location",
+            "email",
+            "meta_description",
+            "cv_file",
+            "og_image",
+            "github_username",
+            "github_url",
+            "linkedin_url",
+            "scholar_url",
+            "orcid_url",
+        ]

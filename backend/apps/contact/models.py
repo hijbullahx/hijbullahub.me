@@ -6,10 +6,20 @@ from apps.core.models import TimeStampedModel
 
 
 class Contact(TimeStampedModel):
+    INQUIRY_TYPE_CHOICES = [
+        ("general", "General"),
+        ("job", "Job opportunity"),
+        ("freelance", "Freelance project"),
+        ("research", "Research collaboration"),
+    ]
+
     name = models.CharField(max_length=120)
     email = models.EmailField()
+    inquiry_type = models.CharField(max_length=20, choices=INQUIRY_TYPE_CHOICES, default="general")
     subject = models.CharField(max_length=200)
     message = models.TextField()
+    budget = models.CharField(max_length=120, blank=True, default="")
+    timeline = models.CharField(max_length=120, blank=True, default="")
     timestamp = models.DateTimeField(auto_now_add=True)
     is_read = models.BooleanField(default=False)
     admin_reply = models.TextField(blank=True, default="", help_text="Sent reply to sender")

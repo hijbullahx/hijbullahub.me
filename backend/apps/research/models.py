@@ -19,7 +19,8 @@ class Research(TimeStampedModel):
     ]
 
     title = models.CharField(max_length=220)
-    contributors = models.CharField(max_length=500, blank=True, help_text="Comma-separated list of contributors")
+    contributors = models.CharField(max_length=500, blank=True, help_text="Legacy comma-separated contributors")
+    authors = models.TextField(blank=True, default="", help_text="Ordered list of authors, one per line")
     venue = models.CharField(max_length=160, blank=True, default="", help_text="e.g. IEEE PECCII, ICEFronT")
     year = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Publication or presentation year")
     doi = models.CharField(max_length=120, blank=True, default="", help_text="e.g. 10.1109/PECCII70991.2026.11662010")
@@ -39,6 +40,14 @@ class Research(TimeStampedModel):
 
     class Meta:
         ordering = ["-created_at"]
+
+    @property
+    def authors_list(self) -> list:
+        if self.authors and self.authors.strip():
+            return [line.strip() for line in self.authors.splitlines() if line.strip()]
+        if self.contributors and self.contributors.strip():
+            return [name.strip() for name in self.contributors.split(",") if name.strip()]
+        return []
 
     @property
     def badge_label(self) -> str:

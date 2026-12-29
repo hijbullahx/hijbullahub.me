@@ -184,3 +184,19 @@ def validate_uploaded_document(file_obj, field_name="Document/Certificate", max_
         max_size=limit,
         label=field_name,
     )
+
+
+def validate_pdf_file(file_obj):
+    """Django model/form field validator enforcing a genuine PDF document (e.g. CV)."""
+    if not file_obj:
+        return
+    limit = getattr(settings, "MAX_DOCUMENT_UPLOAD_SIZE", DEFAULT_MAX_DOCUMENT_SIZE)
+    is_valid, err = validate_file_upload(
+        file_obj,
+        allowed_extensions={".pdf"},
+        allowed_content_types={"application/pdf"},
+        max_size=limit,
+        label="CV PDF",
+    )
+    if not is_valid:
+        raise ValidationError(err)

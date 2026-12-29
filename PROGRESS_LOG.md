@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 97 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 100 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -53,6 +53,7 @@ Test status: 97 tests passing (`manage.py check` clean, `manage.py check --deplo
 | Step | Date | Status | Summary |
 |------|------|--------|---------|
 | `Step 1 — Foundation` | 2026-12-29 | ✅ Done | Compiled Tailwind v3.4 standalone build (`tailwind.config.js`, `static/src/site.css` → `static/css/site.css`, 9.5 KB gzip), self-hosted Inter & JetBrains Mono WOFF2 fonts, removed Tailwind CDN & `main.css`, rebuilt accessible `base.html` (system-preference theme default, WCAG AA tokens, skip link, SEO/OG/JSON-LD blocks, clean header/footer, no floating dock), and created all 9 partials in `templates/components/`. |
+| `Step 2 — Models & Migrations` | 2026-12-29 | ✅ Done | Added §6 fields across `SiteSetting` (identity, validated PDF `cv_file`, social URLs, `og_image`, removed `social_links`), `Project` (`role`, `year`, `outcome`, `is_live`, updated status choices), `Research` (`authors` + `authors_list`), `AILab` (`verbose_name="Experiment"`, `dataset_url`), `Experience` (`start_date`, `end_date`, `location`, `employment_type`, `display_period`), and `Contact` (`inquiry_type`, `budget`, `timeline`), plus `/cv/` redirect and 3 idempotent reversible data migrations preserving all legacy records. |
 
 ---
 
@@ -65,6 +66,12 @@ Back up production MySQL before deploying and running `manage.py migrate`:
 4. `apps/education/migrations/0006_education_description.py` — Optional `TextField` (`description`).
 5. `apps/site_settings/migrations/0007_remove_sitesetting_click_sound_and_more.py` — Removes unused sound columns.
 6. `apps/hire/migrations/0003_hirerequest_currency.py` — Adds `currency` (`USD`/`BDT`, default `USD`).
+7. `apps/site_settings/migrations/0008_remove_sitesetting_social_links_and_more.py` — Identity, validated PDF `cv_file`, social URLs, `og_image`, removes `social_links`.
+8. `apps/projects/migrations/0006_project_is_live_project_outcome_project_role_and_more.py` + `0007_migrate_project_status_and_is_live.py` — Adds `role`, `year`, `outcome`, `is_live`, updates status labels, migrates legacy `research` status & `is_live`.
+9. `apps/research/migrations/0006_research_authors_alter_research_contributors.py` + `0007_migrate_contributors_to_authors.py` — Adds ordered `authors` and copies legacy `contributors` into `authors`.
+10. `apps/ai_lab/migrations/0004_alter_ailab_options_ailab_dataset_url.py` — Renames verbose name to `Experiment`, adds `dataset_url`.
+11. `apps/experience/migrations/0004_alter_experience_options_experience_employment_type_and_more.py` — Adds `start_date`, `end_date`, `location`, `employment_type`.
+12. `apps/contact/migrations/0011_contact_budget_contact_inquiry_type_contact_timeline.py` + `0012_migrate_legacy_inquiries_to_contact.py` — Adds `inquiry_type`, `budget`, `timeline` and copies legacy `HireRequest`/`ProjectAcquisition`/`ResearchContribution` into `Contact` (keeping legacy tables intact until Step 6).
 
 Also run `pip install -r backend/requirements.txt` on production to install `nh3`.
 
@@ -72,5 +79,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), and Redesign Step 1 (Foundation).
-- **Next step (awaiting owner confirmation):** Redesign **Step 2 — Models and migrations** (`REDESIGN_PLAN.md` §6: `SiteSetting`, `Project`, `Research`, `AILab`, `Experience`, `Contact` fields + safe data migrations for `contributors → authors` and `HireRequest`/`ProjectAcquisition`/`ResearchContribution → Contact`).
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), and Redesign Step 2 (Models & Migrations).
+- **Next step (awaiting owner confirmation):** Redesign **Step 2b — Customization layer (`REDESIGN_PLAN.md` §6A)**: `apps/core/defaults.py`, `SiteText` / `PageContent` / `HomeSection` / `NavItem` / `Highlight` / `InquiryType` / `EmailTemplate` models + `SiteSetting` brand/appearance fields (`brand_text`, `logo_image`, `default_theme`, `accent_color`, `footer_text`), `{% site_text %}` template tag, idempotent `manage.py seed_site_content` command + data migration, WCAG AA custom accent validator, caching, and invalidation signals.

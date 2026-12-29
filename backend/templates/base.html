@@ -81,7 +81,7 @@
         </button>
 
         {% block header_cta %}
-        <a href="{% url 'contact' %}" class="hidden sm:inline-flex btn-primary text-xs py-2 px-3">
+        <a href="{% url 'cv' %}" class="hidden sm:inline-flex btn-primary text-xs py-2 px-3">
           {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
           <span>Download CV</span>
         </a>
@@ -105,7 +105,7 @@
       <a href="{% url 'home' %}#about" class="block px-3 py-2 rounded-lg text-sm font-medium text-text hover:bg-surface">About</a>
       <a href="{% url 'contact' %}" class="block px-3 py-2 rounded-lg text-sm font-medium {% if request.resolver_match.url_name == 'contact' %}text-accent bg-surface{% else %}text-text hover:bg-surface{% endif %}">Contact</a>
       <div class="pt-2 border-t border-border">
-        <a href="{% url 'contact' %}" class="btn-primary w-full text-xs py-2">
+        <a href="{% url 'cv' %}" class="btn-primary w-full text-xs py-2">
           {% include "components/icon.html" with name="download" class="w-3.5 h-3.5" %}
           <span>Download CV</span>
         </a>
