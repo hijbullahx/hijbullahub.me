@@ -1,0 +1,110 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Research{% endblock %}
+{% block page_heading %}Research &amp; Publications{% endblock %}
+{% block view_on_site_url %}{% url 'research' %}{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Add publication or research item</h2>
+  <form action="{% url 'dashboard_add_research' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_research' %}">
+    {% include "components/form_field.html" with id="r_title" name="title" label="Title" required=True %}
+    {% include "components/form_field.html" with id="r_authors" name="authors" label="Authors (true order, one per line)" type="textarea" rows="3" placeholder="H. Rahman&#10;M. T. B. O. Hijbullah" %}
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      {% include "components/form_field.html" with id="r_venue" name="venue" label="Venue" placeholder="IEEE PECCII" %}
+      {% include "components/form_field.html" with id="r_year" name="year" label="Year" type="number" placeholder="2026" %}
+      <div class="space-y-1.5">
+        <label for="r_type" class="block text-sm font-medium text-text">Type</label>
+        <select id="r_type" name="publication_type" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="">Select type</option>
+          <option value="conference">Conference paper</option>
+          <option value="journal">Journal article</option>
+          <option value="preprint">Preprint</option>
+          <option value="presented">Presented</option>
+          <option value="thesis">Thesis</option>
+          <option value="in-progress">In progress</option>
+        </select>
+      </div>
+      <div class="space-y-1.5">
+        <label for="r_status" class="block text-sm font-medium text-text">Status</label>
+        <select id="r_status" name="status" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="published">Published</option>
+          <option value="active">Active</option>
+          <option value="planning">Planning</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="r_doi" name="doi" label="DOI" placeholder="10.1109/..." %}
+      {% include "components/form_field.html" with id="r_link" name="paper_link" label="Paper URL (optional)" type="url" %}
+    </div>
+    {% include "components/form_field.html" with id="r_abstract" name="abstract" label="Abstract" type="textarea" rows="3" %}
+    <div>
+      <label for="r_pdf" class="block text-sm font-medium text-text mb-1">Paper PDF (optional)</label>
+      <input id="r_pdf" type="file" name="pdf_upload" accept="application/pdf,.pdf" class="text-xs text-muted">
+    </div>
+    <button type="submit" class="btn-primary text-xs">Save publication</button>
+  </form>
+</section>
+
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">All research ({{ research_list|length }})</h2>
+  {% if research_list %}
+    <div class="divide-y divide-border">
+      {% for r in research_list %}
+        <div class="py-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-text">{{ r.title }}</p>
+              <p class="text-xs font-mono text-accent mt-0.5">{{ r.badge_label }}</p>
+            </div>
+            <form action="{% url 'dashboard_delete_research' r.id %}" method="POST" onsubmit="return confirm('Delete {{ r.title|escapejs }}?')">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_research' %}">
+              <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+            </form>
+          </div>
+          <details>
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit publication</summary>
+            <form action="{% url 'dashboard_edit_research' r.id %}" method="POST" enctype="multipart/form-data" class="mt-3 p-4 rounded-lg bg-bg border border-border space-y-3">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_research' %}">
+              <input type="text" name="title" value="{{ r.title }}" required class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+              <textarea name="authors" rows="3" placeholder="Authors (one per line)" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">{{ r.authors }}</textarea>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <input type="text" name="venue" value="{{ r.venue }}" placeholder="Venue" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="number" name="year" value="{{ r.year|default_if_none:'' }}" placeholder="Year" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <select name="publication_type" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                  <option value="">Type</option>
+                  <option value="conference" {% if r.publication_type == 'conference' %}selected{% endif %}>Conference paper</option>
+                  <option value="journal" {% if r.publication_type == 'journal' %}selected{% endif %}>Journal article</option>
+                  <option value="preprint" {% if r.publication_type == 'preprint' %}selected{% endif %}>Preprint</option>
+                  <option value="presented" {% if r.publication_type == 'presented' %}selected{% endif %}>Presented</option>
+                  <option value="thesis" {% if r.publication_type == 'thesis' %}selected{% endif %}>Thesis</option>
+                  <option value="in-progress" {% if r.publication_type == 'in-progress' %}selected{% endif %}>In progress</option>
+                </select>
+                <select name="status" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                  <option value="published" {% if r.status == 'published' %}selected{% endif %}>Published</option>
+                  <option value="active" {% if r.status == 'active' %}selected{% endif %}>Active</option>
+                  <option value="planning" {% if r.status == 'planning' %}selected{% endif %}>Planning</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" name="doi" value="{{ r.doi }}" placeholder="DOI" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="url" name="paper_link" value="{{ r.paper_link }}" placeholder="Paper URL" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+              </div>
+              <textarea name="abstract" rows="3" placeholder="Abstract" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">{{ r.abstract }}</textarea>
+              <input type="file" name="pdf_upload" accept="application/pdf,.pdf" class="text-xs text-muted">
+              <div><button type="submit" class="btn-primary text-xs">Save changes</button></div>
+            </form>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No publications recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

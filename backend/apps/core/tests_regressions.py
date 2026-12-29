@@ -118,7 +118,7 @@ class P02InboxXssRegressionTests(SimpleTestCase):
         self.assertNotIn("tracker.evil", cleaned)
 
     def test_dashboard_template_uses_sandboxed_iframe_srcdoc(self):
-        template_path = Path(settings.BASE_DIR) / "templates" / "dashboard" / "dashboard.html"
+        template_path = Path(settings.BASE_DIR) / "templates" / "dashboard" / "messages.html"
         html = template_path.read_text(encoding="utf-8")
 
         self.assertIn(
@@ -1013,7 +1013,7 @@ class P112ImageLimitAndWebpResizeRegressionTests(TestCase):
         hero.refresh_from_db()
         self.assertTrue(hero.profile_image.name.endswith(".webp"))
 
-        html = (Path(settings.BASE_DIR) / "templates" / "dashboard" / "dashboard.html").read_text(encoding="utf-8")
+        html = (Path(settings.BASE_DIR) / "templates" / "dashboard" / "base_dashboard.html").read_text(encoding="utf-8")
         self.assertNotIn("100 KB", html)
         self.assertNotIn("tinyjpg.com", html)
         self.assertIn("2 * 1024 * 1024", html)
@@ -1843,6 +1843,158 @@ class R6ContactUnifiedFormRegressionTests(TestCase):
         self.assertEqual(c.timeline, "")
         # Only admin alert sent when visitor auto-reply is disabled
         self.assertEqual(len(mail.outbox), 1)
+
+
+class R7DashboardSplitAndCustomizationRegressionTests(TestCase):
+    """Redesign Step 7 (§5.5 & §6A): Per-section dashboard pages, self-hosted Sortable, live edits & reset-to-default."""
+
+    def setUp(self):
+        cache.clear()
+        self.http = Client()
+        self.admin = User.objects.create_user(
+            username="admin_r7",
+            email="admin_r7@example.com",
+            password="StrongPassword!123",
+            is_staff=True,
+        )
+
+    def tearDown(self):
+        cache.clear()
+
+    def test_all_14_dashboard_sections_require_staff_and_render_without_cdn(self):
+        section_urls = (
+            "dashboard",
+            "dashboard_messages",
+            "dashboard_profile",
+            "dashboard_projects",
+            "dashboard_research",
+            "dashboard_experiments",
+            "dashboard_experience",
+            "dashboard_skills",
+            "dashboard_achievements",
+            "dashboard_testimonials",
+            "dashboard_channels",
+            "dashboard_pages",
+            "dashboard_appearance",
+            "dashboard_emails",
+        )
+        # Anonymous blocked on every section
+        for name in section_urls:
+            res = self.http.get(reverse(name))
+            self.assertEqual(res.status_code, 302, f"Anonymous allowed on {name}")
+            self.assertIn(reverse("dashboard_login"), res.url)
+
+        # Staff allowed on every section, zero external CDN scripts
+        self.http.force_login(self.admin)
+        for name in section_urls:
+            res = self.http.get(reverse(name))
+            self.assertEqual(res.status_code, 200, f"Staff failed on {name}")
+            html = res.content.decode("utf-8")
+            self.assertNotIn("cdn.jsdelivr.net", html)
+            self.assertNotIn("cdn.tailwindcss.com", html)
+            self.assertIn("/static/vendor/Sortable.min.js", html)
+
+        self.assertTrue((Path(settings.BASE_DIR) / "static" / "vendor" / "Sortable.min.js").exists())
+        self.assertFalse((Path(settings.BASE_DIR) / "templates" / "dashboard" / "dashboard.html").exists())
+
+    def test_dashboard_appearance_pages_emails_edits_apply_live_and_reset_to_default(self):
+        from apps.core.defaults import SITE_SETTING_DEFAULTS
+        from apps.core.models import EmailTemplate, HomeSection, NavItem, PageContent
+        from apps.site_settings.models import SiteSetting
+
+        self.http.force_login(self.admin)
+
+        # 1. Appearance: reject low-contrast custom hex, accept valid preset
+        bad_res = self.http.post(
+            reverse("dashboard_update_appearance"),
+            {
+                "brand_text": "Custom Brand",
+                "default_theme": "dark",
+                "accent_preset": "teal",
+                "accent_custom_hex": "#FFFF00",
+                "header_cta_label": "CV",
+                "header_cta_url": "/cv/",
+                "next": reverse("dashboard_appearance"),
+            },
+            follow=True,
+        )
+        self.assertTrue(any("WCAG AA" in str(m) for m in bad_res.context["messages"]))
+
+        ok_res = self.http.post(
+            reverse("dashboard_update_appearance"),
+            {
+                "brand_text": "Taher Engineering",
+                "default_theme": "system",
+                "accent_preset": "indigo",
+                "accent_custom_hex": "",
+                "header_cta_label": "Resume PDF",
+                "header_cta_url": "/cv/",
+                "footer_text": "Taher Engineering",
+                "privacy_note": "No cookies.",
+                "next": reverse("dashboard_appearance"),
+            },
+        )
+        self.assertRedirects(ok_res, reverse("dashboard_appearance"))
+
+        home_live = self.http.get(reverse("home"))
+        self.assertContains(home_live, "Taher Engineering")
+        self.assertContains(home_live, "Resume PDF")
+        self.assertContains(home_live, "#4338CA")
+
+        # 2. Reset appearance back to defaults
+        self.http.post(reverse("dashboard_reset_defaults", args=["appearance"]))
+        self.assertEqual(SiteSetting.objects.first().accent_preset, SITE_SETTING_DEFAULTS["accent_preset"])
+        self.assertEqual(SiteSetting.objects.first().brand_text, SITE_SETTING_DEFAULTS["brand_text"])
+
+        # 3. Edit PageContent & HomeSection & EmailTemplate
+        pg = PageContent.objects.get(key="projects")
+        self.http.post(
+            reverse("dashboard_edit_page_content", args=[pg.id]),
+            {"title": "Engineering Projects", "meta_description": "Desc", "heading": "Shipped Systems", "intro": "Live apps."},
+        )
+        self.assertContains(self.http.get(reverse("projects")), "Shipped Systems")
+
+        sec = HomeSection.objects.get(key="contact_cta")
+        self.http.post(
+            reverse("dashboard_edit_home_section", args=[sec.id]),
+            {"eyebrow": "Hire", "heading": "Let us build", "intro": "Reach out.", "cta_label": "Email me", "cta_url": "/contact/", "is_visible": "on", "item_limit": "1"},
+        )
+        self.assertContains(self.http.get(reverse("home")), "Let us build")
+
+        tpl = EmailTemplate.objects.get(key="contact_general")
+        self.http.post(
+            reverse("dashboard_edit_email_template", args=[tpl.id]),
+            {"subject": "Custom Subject — {owner_name}", "body_text": "Hi {name}!", "is_enabled": "on"},
+        )
+        tpl.refresh_from_db()
+        self.assertEqual(tpl.subject, "Custom Subject — {owner_name}")
+
+        # 4. Section form with `next` redirects back to its own section page
+        proj_res = self.http.post(
+            reverse("dashboard_add_project"),
+            {
+                "title": "Dashboard Redirect Test",
+                "short_description": "Testing per-section redirect.",
+                "status": "completed",
+                "next": reverse("dashboard_projects"),
+            },
+        )
+        self.assertRedirects(proj_res, reverse("dashboard_projects"))
+
+        # 5. Reorder API supports home_sections and nav_items
+        import json as _json
+
+        sec_ids = list(HomeSection.objects.order_by("display_order").values_list("id", flat=True))
+        reversed_ids = list(reversed(sec_ids))
+        reorder_res = self.http.post(
+            reverse("dashboard_reorder", args=["home_sections"]),
+            data=_json.dumps({"order": reversed_ids}),
+            content_type="application/json",
+        )
+        self.assertEqual(reorder_res.status_code, 200)
+        self.assertEqual(HomeSection.objects.get(id=reversed_ids[0]).display_order, 0)
+
+
 
 
 

@@ -11,7 +11,17 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.db.models import Count
 
-from apps.core.models import PageVisit
+from apps.core.models import (
+    EmailTemplate,
+    Highlight,
+    HomeSection,
+    InquiryType,
+    NavItem,
+    PageContent,
+    PageVisit,
+    SiteText,
+)
+from apps.core.site_content import reset_group_to_defaults
 from apps.hero.models import Hero
 from apps.about.models import About
 from apps.skills.models import Skill
@@ -19,7 +29,7 @@ from apps.education.models import Education
 from apps.experience.models import Experience
 from apps.achievements.models import Achievement
 from apps.contact.models import Contact, ContactProfile, Feedback
-from apps.projects.models import Project, Tag, ProjectAcquisition
+from apps.projects.models import Project, ProjectImage, Tag, ProjectAcquisition
 from apps.ai_lab.models import AILab
 from apps.research.models import Research
 from apps.hire.models import HireRequest
@@ -30,13 +40,23 @@ from apps.core.dashboard_forms import (
     AboutForm,
     AchievementForm,
     AILabForm,
+    AppearanceForm,
     ContactProfileForm,
     EducationForm,
+    EmailSettingsForm,
+    EmailTemplateForm,
     ExperienceForm,
     HeroForm,
+    HighlightForm,
+    HomeSectionForm,
+    InquiryTypeForm,
+    NavItemForm,
+    PageContentForm,
     ProjectForm,
+    ProjectImageForm,
     ResearchForm,
     SiteSettingForm,
+    SiteTextForm,
     SkillForm,
 )
 
@@ -46,6 +66,24 @@ def _flash_form_errors(request, form):
         label = "" if field == "__all__" else f"{field.replace('_', ' ').capitalize()}: "
         for err in errs:
             messages.error(request, f"{label}{err}")
+
+
+def _dash_redirect(request, fallback="dashboard"):
+    next_url = (request.POST.get("next") or "").strip()
+    if next_url and url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(next_url)
+    return redirect(fallback)
+
+
+def _dash_base_context(active_section):
+    return {
+        "active_section": active_section,
+        "unread_contacts_count": Contact.objects.filter(is_read=False).count(),
+    }
 
 
 def dashboard_login_view(request):
@@ -107,41 +145,22 @@ def dashboard_send_monthly_report_view(request):
 @login_required(login_url="dashboard_login")
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 def dashboard_view(request):
-    if not request.user.is_staff:
-        messages.error(request, "Administrative clearance required.")
-        return redirect("dashboard_login")
-
-    hero = Hero.objects.filter(is_active=True).first()
-    about = About.objects.first()
-    skills = Skill.objects.all().order_by("display_order", "name")
-    projects = Project.objects.all().order_by("display_order", "-created_at")
-    education_list = Education.objects.all().order_by("display_order", "-end_date")
-    experience_list = Experience.objects.all().order_by("display_order", "-highlight", "-created_at")
-    ai_list = AILab.objects.all().order_by("-created_at")
-    research_list = Research.objects.all().order_by("-created_at")
-    achievements = Achievement.objects.all().order_by("-date", "-created_at")
-    contacts = Contact.objects.all().order_by("-timestamp")
-    hire_requests = HireRequest.objects.all().order_by("-created_at")
-    feedbacks = Feedback.objects.all().order_by("-created_at")
-    site_setting = SiteSetting.objects.first()
-    contact_profiles = ContactProfile.objects.all().order_by("display_order", "id")
-
-    # ── Analytics Telemetry Aggregation (Privacy-safe, MySQL timezone-table safe) ──
+    """Lightweight Dashboard Overview (page views, unique visitors, unread messages, quick links)."""
     now = timezone.localtime(timezone.now())
     today = now.date()
     start_of_today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     start_of_tomorrow = start_of_today + datetime.timedelta(days=1)
+    start_30 = start_of_today - datetime.timedelta(days=29)
 
     total_clicks = PageVisit.objects.count()
     today_clicks = PageVisit.objects.filter(
         timestamp__gte=start_of_today,
         timestamp__lt=start_of_tomorrow,
     ).count()
-    last_week_clicks = PageVisit.objects.filter(timestamp__gte=now - datetime.timedelta(days=7)).count()
-    last_year_clicks = PageVisit.objects.filter(timestamp__gte=now - datetime.timedelta(days=365)).count()
+    qs_30 = PageVisit.objects.filter(timestamp__gte=start_30)
+    last_30_days = qs_30.count()
+    unique_visitors_30d = qs_30.exclude(ip_address="").values("ip_address").distinct().count()
 
-    # Aggregate daily counts in Python using localtime() so cPanel MySQL without
-    # loaded timezone tables never returns NULL from CONVERT_TZ / TruncDate.
     all_visit_dates = Counter(
         timezone.localtime(ts).date()
         for ts in PageVisit.objects.values_list("timestamp", flat=True)
@@ -157,46 +176,10 @@ def dashboard_view(request):
         peak_day_formatted = "No data yet"
         peak_day_count = 0
 
-    # Top location (Derived strictly from IP/headers - never requests browser GPS permission)
-    top_loc_row = (
-        PageVisit.objects
-        .exclude(country__in=["", "Unknown", None])
-        .values("country")
-        .annotate(count=Count("id"))
-        .order_by("-count")
-        .first()
-    )
-    if top_loc_row:
-        top_location = top_loc_row["country"]
-        top_location_count = top_loc_row["count"]
-    else:
-        first_loc = PageVisit.objects.values("country").annotate(count=Count("id")).order_by("-count").first()
-        top_location = "Local / Direct" if (first_loc and first_loc["country"] in ["Unknown", "Local / Direct", ""]) else (first_loc["country"] if first_loc else "Direct / Unspecified")
-        top_location_count = first_loc["count"] if first_loc else 0
-
-    # Top locations breakdown
-    top_locations_list = list(
-        PageVisit.objects
-        .values("country")
-        .annotate(count=Count("id"))
-        .order_by("-count")[:5]
-    )
-    for loc in top_locations_list:
-        if loc["country"] in ["", "Unknown"]:
-            loc["country_display"] = "Local / Direct"
-        else:
-            loc["country_display"] = loc["country"]
-        loc["percentage"] = round((loc["count"] / total_clicks * 100), 1) if total_clicks > 0 else 0
-
-    # Top pages visited
     top_pages = list(
-        PageVisit.objects
-        .values("page")
-        .annotate(count=Count("id"))
-        .order_by("-count")[:6]
+        PageVisit.objects.values("page").annotate(count=Count("id")).order_by("-count")[:6]
     )
 
-    # 14-day daily chart data
     days_14_ago = today - datetime.timedelta(days=13)
     daily_map = {d: c for d, c in all_visit_dates.items() if d >= days_14_ago}
     max_daily = max(daily_map.values(), default=1) or 1
@@ -207,48 +190,167 @@ def dashboard_view(request):
         daily_trend.append({
             "date_str": d.strftime("%d %b"),
             "count": c,
-            "height_percent": max(8, int((c / max_daily) * 100)) if c > 0 else 4
+            "height_percent": max(8, int((c / max_daily) * 100)) if c > 0 else 4,
         })
 
-    analytics = {
-        "total_clicks": total_clicks,
-        "today_clicks": today_clicks,
-        "last_week_clicks": last_week_clicks,
-        "last_year_clicks": last_year_clicks,
-        "peak_day_formatted": peak_day_formatted,
-        "peak_day_count": peak_day_count,
-        "top_location": top_location,
-        "top_location_count": top_location_count,
-        "top_locations_list": top_locations_list,
-        "top_pages": top_pages,
-        "daily_trend": daily_trend,
-    }
-
     context = {
-        "hero": hero,
-        "about": about,
-        "skills": skills,
-        "projects": projects,
-        "education_list": education_list,
-        "experience_list": experience_list,
-        "ai_list": ai_list,
-        "research_list": research_list,
-        "achievements": achievements,
-        "contacts": contacts,
-        "hire_requests": hire_requests,
-        "feedbacks": feedbacks,
-        "site_setting": site_setting,
-        "contact_profiles": contact_profiles,
-        "projects_count": projects.count(),
-        "contacts_count": contacts.count(),
-        "unread_contacts_count": contacts.filter(is_read=False).count(),
-        "hire_count": hire_requests.count(),
-        "feedbacks_count": feedbacks.count(),
-        "research_count": research_list.count(),
-        "ai_count": ai_list.count(),
-        "analytics": analytics,
+        **_dash_base_context("overview"),
+        "projects_count": Project.objects.count(),
+        "contacts_count": Contact.objects.count(),
+        "research_count": Research.objects.count(),
+        "ai_count": AILab.objects.count(),
+        "analytics": {
+            "total_clicks": total_clicks,
+            "today_clicks": today_clicks,
+            "last_30_days": last_30_days,
+            "unique_visitors_30d": unique_visitors_30d,
+            "peak_day_formatted": peak_day_formatted,
+            "peak_day_count": peak_day_count,
+            "top_pages": top_pages,
+            "daily_trend": daily_trend,
+        },
     }
-    return render(request, "dashboard/dashboard.html", context)
+    return render(request, "dashboard/overview.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_messages_view(request):
+    context = {
+        **_dash_base_context("messages"),
+        "contacts": Contact.objects.all().order_by("-timestamp"),
+        "hire_requests": HireRequest.objects.all().order_by("-created_at"),
+    }
+    return render(request, "dashboard/messages.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_profile_view(request):
+    context = {
+        **_dash_base_context("profile"),
+        "hero": Hero.objects.filter(is_active=True).first(),
+        "about": About.objects.first(),
+        "site_setting": SiteSetting.objects.first(),
+    }
+    return render(request, "dashboard/profile.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_projects_view(request):
+    context = {
+        **_dash_base_context("projects"),
+        "projects": Project.objects.all().prefetch_related("tech_stack", "images").order_by("display_order", "-created_at"),
+    }
+    return render(request, "dashboard/projects.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_research_view(request):
+    context = {
+        **_dash_base_context("research"),
+        "research_list": Research.objects.all().order_by("-year", "-created_at"),
+    }
+    return render(request, "dashboard/research.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_experiments_view(request):
+    context = {
+        **_dash_base_context("experiments"),
+        "ai_list": AILab.objects.all().order_by("-created_at"),
+    }
+    return render(request, "dashboard/experiments.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_experience_view(request):
+    context = {
+        **_dash_base_context("experience"),
+        "experience_list": Experience.objects.all().order_by("-start_date", "display_order", "-created_at"),
+        "education_list": Education.objects.all().order_by("display_order", "-end_date"),
+    }
+    return render(request, "dashboard/experience.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_skills_view(request):
+    context = {
+        **_dash_base_context("skills"),
+        "skills": Skill.objects.all().order_by("display_order", "category", "name"),
+    }
+    return render(request, "dashboard/skills.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_achievements_view(request):
+    context = {
+        **_dash_base_context("achievements"),
+        "achievements": Achievement.objects.all().order_by("-date", "-created_at"),
+    }
+    return render(request, "dashboard/achievements.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_testimonials_view(request):
+    context = {
+        **_dash_base_context("testimonials"),
+        "feedbacks": Feedback.objects.all().order_by("display_order", "-created_at"),
+    }
+    return render(request, "dashboard/testimonials.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_channels_view(request):
+    context = {
+        **_dash_base_context("channels"),
+        "contact_profiles": ContactProfile.objects.all().order_by("display_order", "id"),
+    }
+    return render(request, "dashboard/channels.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_pages_view(request):
+    context = {
+        **_dash_base_context("pages"),
+        "page_contents": PageContent.objects.all().order_by("key"),
+        "home_sections": HomeSection.objects.all().order_by("display_order", "id"),
+        "highlights": Highlight.objects.all().order_by("display_order", "id"),
+        "inquiry_types": InquiryType.objects.all().order_by("display_order", "id"),
+        "site_texts": SiteText.objects.all().order_by("key"),
+    }
+    return render(request, "dashboard/pages.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_appearance_view(request):
+    context = {
+        **_dash_base_context("appearance"),
+        "site_setting": SiteSetting.objects.first(),
+        "nav_items": NavItem.objects.all().order_by("display_order", "id"),
+    }
+    return render(request, "dashboard/appearance.html", context)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+def dashboard_emails_view(request):
+    context = {
+        **_dash_base_context("emails"),
+        "site_setting": SiteSetting.objects.first(),
+        "email_templates": EmailTemplate.objects.all().order_by("key"),
+    }
+    return render(request, "dashboard/emails.html", context)
 
 
 @login_required(login_url="dashboard_login")
@@ -265,7 +367,7 @@ def dashboard_update_hero_view(request):
         messages.success(request, "Hero section updated successfully.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -279,7 +381,7 @@ def dashboard_update_about_view(request):
         messages.success(request, "About information updated successfully.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -292,7 +394,7 @@ def dashboard_add_skill_view(request):
         messages.success(request, f"Skill '{skill.name}' added successfully.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -303,7 +405,7 @@ def dashboard_delete_skill_view(request, skill_id):
     name = skill.name
     skill.delete()
     messages.success(request, f"Skill '{name}' deleted.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -316,7 +418,7 @@ def dashboard_add_project_view(request):
         messages.success(request, f"Project '{project.title}' deployed to showcase.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -327,7 +429,7 @@ def dashboard_delete_project_view(request, project_id):
     title = project.title
     project.delete()
     messages.success(request, f"Project '{title}' removed.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -342,7 +444,7 @@ def dashboard_add_education_view(request):
         messages.success(request, f"Academic credential '{edu.degree_name}' added.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -353,7 +455,7 @@ def dashboard_delete_education_view(request, education_id):
     name = edu.degree_name
     edu.delete()
     messages.success(request, f"Academic credential '{name}' removed.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -366,7 +468,7 @@ def dashboard_add_experience_view(request):
         messages.success(request, f"Work experience '{exp.role}' added.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -377,7 +479,7 @@ def dashboard_delete_experience_view(request, experience_id):
     role = exp.role
     exp.delete()
     messages.success(request, f"Work experience '{role}' removed.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -390,7 +492,7 @@ def dashboard_add_ai_lab_view(request):
         messages.success(request, f"AI/ML experiment '{item.title}' registered.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -404,7 +506,7 @@ def dashboard_edit_ai_lab_view(request, ai_id):
         messages.success(request, f"AI/ML experiment '{item.title}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -415,7 +517,7 @@ def dashboard_delete_ai_lab_view(request, ai_id):
     title = item.title
     item.delete()
     messages.success(request, f"AI/ML experiment '{title}' removed.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -428,7 +530,7 @@ def dashboard_add_research_view(request):
         messages.success(request, f"Research paper '{item.title}' registered.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -442,7 +544,7 @@ def dashboard_edit_research_view(request, research_id):
         messages.success(request, f"Research publication '{item.title}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -453,7 +555,7 @@ def dashboard_delete_research_view(request, research_id):
     title = item.title
     item.delete()
     messages.success(request, f"Research publication '{title}' removed.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -466,7 +568,7 @@ def dashboard_add_achievement_view(request):
         messages.success(request, f"Achievement '{ach.title}' added.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -480,7 +582,7 @@ def dashboard_edit_achievement_view(request, achievement_id):
         messages.success(request, f"Achievement '{ach.title}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -491,7 +593,7 @@ def dashboard_delete_achievement_view(request, achievement_id):
     title = ach.title
     ach.delete()
     messages.success(request, f"Achievement '{title}' removed.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -501,7 +603,7 @@ def dashboard_delete_contact_view(request, contact_id):
     contact = get_object_or_404(Contact, id=contact_id)
     contact.delete()
     messages.success(request, "Transmission deleted.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -509,13 +611,177 @@ def dashboard_delete_contact_view(request, contact_id):
 @require_POST
 def dashboard_update_settings_view(request):
     setting = SiteSetting.objects.first() or SiteSetting()
-    form = SiteSettingForm(request.POST, instance=setting)
+    form = SiteSettingForm(request.POST, request.FILES, instance=setting)
     if form.is_valid():
         form.save()
-        messages.success(request, "Global site configuration updated.")
+        messages.success(request, "Site identity and configuration updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_update_appearance_view(request):
+    setting = SiteSetting.objects.first() or SiteSetting()
+    form = AppearanceForm(request.POST, request.FILES, instance=setting)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Appearance settings saved.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_appearance")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_update_email_settings_view(request):
+    setting = SiteSetting.objects.first() or SiteSetting()
+    form = EmailSettingsForm(request.POST, instance=setting)
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Email notification settings saved.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_emails")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_page_content_view(request, page_id):
+    page = get_object_or_404(PageContent, id=page_id)
+    form = PageContentForm(request.POST, request.FILES, instance=page)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"{page.get_key_display()} page updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_pages")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_home_section_view(request, section_id):
+    section = get_object_or_404(HomeSection, id=section_id)
+    form = HomeSectionForm(request.POST, instance=section)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Home section '{section.get_key_display()}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_pages")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_nav_item_view(request, nav_id):
+    nav = get_object_or_404(NavItem, id=nav_id)
+    form = NavItemForm(request.POST, instance=nav)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Navigation item '{nav.label}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_appearance")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_highlight_view(request, highlight_id):
+    item = get_object_or_404(Highlight, id=highlight_id)
+    form = HighlightForm(request.POST, instance=item)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Highlight '{item.label}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_pages")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_inquiry_type_view(request, type_id):
+    item = get_object_or_404(InquiryType, id=type_id)
+    form = InquiryTypeForm(request.POST, instance=item)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Inquiry type '{item.label}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_pages")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_email_template_view(request, template_id):
+    tpl = get_object_or_404(EmailTemplate, id=template_id)
+    form = EmailTemplateForm(request.POST, instance=tpl)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Email template '{tpl.key}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_emails")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_site_text_view(request, text_id):
+    st = get_object_or_404(SiteText, id=text_id)
+    form = SiteTextForm(request.POST, instance=st)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Label '{st.key}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_pages")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_reset_defaults_view(request, group_name):
+    try:
+        reset_group_to_defaults(group_name)
+        messages.success(request, f"Reset '{group_name}' to defaults.")
+    except ValueError as err:
+        messages.error(request, str(err))
+    return _dash_redirect(request)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_add_project_image_view(request, project_id):
+    project = get_object_or_404(Project, id=project_id)
+    form = ProjectImageForm(request.POST, request.FILES)
+    if form.is_valid():
+        img = form.save(commit=False)
+        img.project = project
+        img.save()
+        messages.success(request, f"Screenshot added to '{project.title}'.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_projects")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_delete_project_image_view(request, image_id):
+    img = get_object_or_404(ProjectImage, id=image_id)
+    img.delete()
+    messages.success(request, "Screenshot removed.")
+    return _dash_redirect(request, fallback="dashboard_projects")
 
 
 @login_required(login_url="dashboard_login")
@@ -530,7 +796,7 @@ def dashboard_toggle_feedback_view(request, feedback_id):
         messages.success(request, f"Review from '{feedback.name}' is now {status_text}.")
     except Exception as e:
         messages.error(request, f"Failed to update review visibility: {str(e)}")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -550,7 +816,7 @@ def dashboard_reply_feedback_view(request, feedback_id):
         messages.success(request, f"Reply and display order saved for review by '{feedback.name}'.")
     except Exception as e:
         messages.error(request, f"Failed to save reply: {str(e)}")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -564,7 +830,7 @@ def dashboard_delete_feedback_view(request, feedback_id):
         messages.success(request, f"Review from '{name}' permanently deleted.")
     except Exception as e:
         messages.error(request, f"Failed to delete review: {str(e)}")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 # ── Drag-and-Drop Reorder API ──────────────────────────────────────────────────
@@ -587,6 +853,8 @@ def dashboard_reorder_view(request, item_type):
             "education": Education,
             "experience": Experience,
             "channels": ContactProfile,
+            "home_sections": HomeSection,
+            "nav_items": NavItem,
         }
 
         model = model_map.get(item_type)
@@ -596,7 +864,11 @@ def dashboard_reorder_view(request, item_type):
         for index, item_id in enumerate(order_ids):
             model.objects.filter(id=item_id).update(display_order=index)
 
-        return JsonResponse({"status": "success", "message": f"{item_type.capitalize()} sequence updated successfully."})
+        if item_type in ("home_sections", "nav_items", "channels"):
+            from apps.core.site_content import invalidate_site_content_cache
+            invalidate_site_content_cache()
+
+        return JsonResponse({"status": "success", "message": f"{item_type.capitalize()} order updated."})
     except Exception as e:
         return JsonResponse({"status": "error", "message": str(e)}, status=500)
 
@@ -613,7 +885,7 @@ def dashboard_edit_skill_view(request, skill_id):
         messages.success(request, f"Skill '{skill.name}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -627,7 +899,7 @@ def dashboard_edit_project_view(request, project_id):
         messages.success(request, f"Project '{project.title}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -641,7 +913,7 @@ def dashboard_edit_education_view(request, education_id):
         messages.success(request, f"Academic credential '{edu.degree_name}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -655,7 +927,7 @@ def dashboard_edit_experience_view(request, experience_id):
         messages.success(request, f"Work experience '{exp.role}' updated.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -664,7 +936,7 @@ def dashboard_edit_experience_view(request, experience_id):
 def dashboard_reply_hire_view(request, hire_id):
     if not request.user.is_staff:
         messages.error(request, "Administrative clearance required.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     hire = get_object_or_404(HireRequest, id=hire_id)
     summary = " ".join((hire.work_details or "").split())[:60]
@@ -675,7 +947,7 @@ def dashboard_reply_hire_view(request, hire_id):
 
     if not message:
         messages.error(request, "Reply message body cannot be empty.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     rate_info = hire.formatted_rate
     sent = send_proposal_custom_reply(
@@ -702,7 +974,7 @@ def dashboard_reply_hire_view(request, hire_id):
     else:
         messages.warning(request, f"Reply saved in database, but system email dispatch encountered an issue. Check SMTP logs.")
 
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -711,13 +983,13 @@ def dashboard_reply_hire_view(request, hire_id):
 def dashboard_delete_hire_view(request, hire_id):
     if not request.user.is_staff:
         messages.error(request, "Administrative clearance required.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     hire = get_object_or_404(HireRequest, id=hire_id)
     client_name = hire.name
     hire.delete()
     messages.success(request, f"Hire proposal from '{client_name}' permanently deleted.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -726,7 +998,7 @@ def dashboard_delete_hire_view(request, hire_id):
 def dashboard_reply_contact_view(request, contact_id):
     if not request.user.is_staff:
         messages.error(request, "Administrative clearance required.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     contact = get_object_or_404(Contact, id=contact_id)
     subject = request.POST.get("subject", "").strip() or f"Re: {contact.subject}"
@@ -734,7 +1006,7 @@ def dashboard_reply_contact_view(request, contact_id):
 
     if not message:
         messages.error(request, "Reply message body cannot be empty.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     sent = send_contact_custom_reply(
         name=contact.name,
@@ -755,7 +1027,7 @@ def dashboard_reply_contact_view(request, contact_id):
     else:
         messages.warning(request, f"Reply saved, but system email dispatch encountered an issue. Check SMTP logs.")
 
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 # ── Professional Channels (ContactProfile) Handlers ───────────────────────────
@@ -769,7 +1041,7 @@ def dashboard_add_contact_profile_view(request):
         messages.success(request, f"Professional channel '{profile.title}' added successfully.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -783,7 +1055,7 @@ def dashboard_edit_contact_profile_view(request, profile_id):
         messages.success(request, f"Professional channel '{profile.title}' updated successfully.")
     else:
         _flash_form_errors(request, form)
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")
@@ -802,7 +1074,7 @@ def dashboard_delete_contact_profile_view(request, profile_id):
     except Exception:
         pass
     messages.success(request, f"Professional channel '{title}' deleted successfully.")
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 # ── Direct Outbound Email System ──────────────────────────────────────────────
@@ -817,7 +1089,7 @@ def dashboard_send_direct_mail_view(request):
     """
     if not request.user.is_staff:
         messages.error(request, "Administrative clearance required.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     to_email = request.POST.get("to_email", "").strip()
     recipient_name = request.POST.get("recipient_name", "").strip()
@@ -826,11 +1098,11 @@ def dashboard_send_direct_mail_view(request):
 
     if not to_email or not subject or not message:
         messages.error(request, "Recipient email, subject, and message are required.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     if "@" not in to_email or "." not in to_email:
         messages.error(request, f"'{to_email}' is not a valid email address.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     # Process and validate attachments
     attachments = request.FILES.getlist("attachments")
@@ -839,7 +1111,7 @@ def dashboard_send_direct_mail_view(request):
 
     if total_attachment_size > MAX_TOTAL_SIZE:
         messages.error(request, "Total file attachment size exceeds 25MB limit. Please attach smaller files.")
-        return redirect("dashboard")
+        return _dash_redirect(request)
 
     sent = send_direct_custom_email(
         to_email=to_email,
@@ -881,7 +1153,7 @@ def dashboard_send_direct_mail_view(request):
             f"Failed to dispatch email to <{to_email}>{err_hint}. Please verify SMTP server settings."
         )
 
-    return redirect("dashboard")
+    return _dash_redirect(request)
 
 
 @login_required(login_url="dashboard_login")

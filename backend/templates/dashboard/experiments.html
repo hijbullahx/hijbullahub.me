@@ -1,0 +1,98 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Experiments{% endblock %}
+{% block page_heading %}Experiments{% endblock %}
+{% block view_on_site_url %}{% url 'research' %}#experiments{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Add experiment</h2>
+  <form action="{% url 'dashboard_add_ai_lab' %}" method="POST" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_experiments' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="e_title" name="title" label="Experiment title" required=True %}
+      {% include "components/form_field.html" with id="e_model" name="model_name" label="Model architecture" placeholder="YOLOv11 + CBAM" %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="e_ds" name="dataset_name" label="Dataset" placeholder="BD-Traffic" %}
+      {% include "components/form_field.html" with id="e_ds_url" name="dataset_url" label="Dataset URL (optional)" type="url" %}
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {% include "components/form_field.html" with id="e_acc" name="accuracy" label="Accuracy (0–100)" type="number" %}
+      {% include "components/form_field.html" with id="e_f1" name="f1_score" label="F1 score (0–100)" type="number" %}
+      {% include "components/form_field.html" with id="e_prec" name="precision" label="Precision (0–100)" type="number" %}
+      {% include "components/form_field.html" with id="e_rec" name="recall" label="Recall (0–100)" type="number" %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="e_link" name="link" label="Code / Demo URL" type="url" %}
+      <div class="space-y-1.5">
+        <label for="e_status" class="block text-sm font-medium text-text">Status</label>
+        <select id="e_status" name="status" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="active">Active</option>
+          <option value="completed">Completed</option>
+          <option value="paused">Paused</option>
+        </select>
+      </div>
+    </div>
+    <button type="submit" class="btn-primary text-xs">Add experiment</button>
+  </form>
+</section>
+
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">All experiments ({{ ai_list|length }})</h2>
+  {% if ai_list %}
+    <div class="divide-y divide-border">
+      {% for item in ai_list %}
+        <div class="py-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-text">{{ item.title }}</p>
+              <p class="text-xs font-mono text-muted">
+                {% if item.model_name %}{{ item.model_name }} · {% endif %}
+                {% if item.accuracy is not None %}Acc {{ item.accuracy|floatformat:1 }}%{% endif %}
+                {% if item.f1_score is not None %} · F1 {{ item.f1_score|floatformat:1 }}%{% endif %}
+              </p>
+            </div>
+            <form action="{% url 'dashboard_delete_ai_lab' item.id %}" method="POST" onsubmit="return confirm('Delete {{ item.title|escapejs }}?')">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_experiments' %}">
+              <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+            </form>
+          </div>
+          <details>
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit experiment</summary>
+            <form action="{% url 'dashboard_edit_ai_lab' item.id %}" method="POST" class="mt-3 p-4 rounded-lg bg-bg border border-border space-y-3">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_experiments' %}">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="text" name="title" value="{{ item.title }}" required class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="text" name="model_name" value="{{ item.model_name }}" placeholder="Model name" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="text" name="dataset_name" value="{{ item.dataset_name }}" placeholder="Dataset" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="url" name="dataset_url" value="{{ item.dataset_url }}" placeholder="Dataset URL" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <input type="number" step="0.1" min="0" max="100" name="accuracy" value="{{ item.accuracy|default_if_none:'' }}" placeholder="Accuracy" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="number" step="0.1" min="0" max="100" name="f1_score" value="{{ item.f1_score|default_if_none:'' }}" placeholder="F1" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="number" step="0.1" min="0" max="100" name="precision" value="{{ item.precision|default_if_none:'' }}" placeholder="Precision" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="number" step="0.1" min="0" max="100" name="recall" value="{{ item.recall|default_if_none:'' }}" placeholder="Recall" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input type="url" name="link" value="{{ item.link }}" placeholder="Link" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <select name="status" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                  <option value="active" {% if item.status == 'active' %}selected{% endif %}>Active</option>
+                  <option value="completed" {% if item.status == 'completed' %}selected{% endif %}>Completed</option>
+                  <option value="paused" {% if item.status == 'paused' %}selected{% endif %}>Paused</option>
+                </select>
+              </div>
+              <button type="submit" class="btn-primary text-xs">Save changes</button>
+            </form>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No experiments recorded yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

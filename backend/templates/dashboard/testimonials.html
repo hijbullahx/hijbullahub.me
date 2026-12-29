@@ -1,0 +1,55 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Testimonials{% endblock %}
+{% block page_heading %}Testimonials{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Reviews &amp; endorsements ({{ feedbacks|length }})</h2>
+  {% if feedbacks %}
+    <div class="divide-y divide-border">
+      {% for fb in feedbacks %}
+        <div class="py-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-text">
+                {{ fb.name }}{% if fb.profession %} <span class="text-xs font-normal text-muted">· {{ fb.profession }}</span>{% endif %}
+              </p>
+              <p class="text-xs font-mono {% if fb.is_visible %}text-accent{% else %}text-muted{% endif %} mt-0.5">
+                {% if fb.is_visible %}Approved (public){% else %}Hidden (pending approval){% endif %} · Order {{ fb.display_order }}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <form action="{% url 'dashboard_toggle_feedback' fb.id %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
+                <button type="submit" class="btn-secondary text-xs py-1 px-2.5">{% if fb.is_visible %}Hide{% else %}Approve{% endif %}</button>
+              </form>
+              <form action="{% url 'dashboard_delete_feedback' fb.id %}" method="POST" onsubmit="return confirm('Delete testimonial from {{ fb.name|escapejs }}?')">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
+                <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+              </form>
+            </div>
+          </div>
+          <p class="text-sm text-muted">{{ fb.comment }}</p>
+          <details>
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Reply &amp; reorder</summary>
+            <form action="{% url 'dashboard_reply_feedback' fb.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-2">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
+              <textarea name="admin_reply" rows="2" placeholder="Optional public reply" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ fb.admin_reply|default:'' }}</textarea>
+              <div class="flex items-center gap-3">
+                <input type="number" name="display_order" value="{{ fb.display_order }}" class="w-24 px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <button type="submit" class="btn-primary text-xs">Save</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No testimonials yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

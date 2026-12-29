@@ -1,0 +1,113 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Appearance{% endblock %}
+{% block page_heading %}Appearance &amp; Navigation{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold text-text">Brand, theme &amp; accent colour</h2>
+      <p class="text-xs text-muted">Changes apply immediately without rebuilding CSS or redeploying.</p>
+    </div>
+    <form action="{% url 'dashboard_reset_defaults' 'appearance' %}" method="POST" onsubmit="return confirm('Reset brand, theme, and accent colour to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_appearance' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+
+  <form action="{% url 'dashboard_update_appearance' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_appearance' %}">
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="ap_brand" name="brand_text" label="Header brand text" value=site_setting.brand_text maxlength="120" %}
+      <div class="space-y-1.5">
+        <label for="ap_theme" class="block text-sm font-medium text-text">Default theme</label>
+        <select id="ap_theme" name="default_theme" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="system" {% if site_setting.default_theme == 'system' %}selected{% endif %}>System preference</option>
+          <option value="light" {% if site_setting.default_theme == 'light' %}selected{% endif %}>Light</option>
+          <option value="dark" {% if site_setting.default_theme == 'dark' %}selected{% endif %}>Dark</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="space-y-1.5">
+        <label for="ap_preset" class="block text-sm font-medium text-text">Accent colour preset (WCAG AA verified)</label>
+        <select id="ap_preset" name="accent_preset" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="teal" {% if site_setting.accent_preset == 'teal' %}selected{% endif %}>Teal (Default)</option>
+          <option value="blue" {% if site_setting.accent_preset == 'blue' %}selected{% endif %}>Blue</option>
+          <option value="indigo" {% if site_setting.accent_preset == 'indigo' %}selected{% endif %}>Indigo</option>
+          <option value="emerald" {% if site_setting.accent_preset == 'emerald' %}selected{% endif %}>Emerald</option>
+          <option value="slate" {% if site_setting.accent_preset == 'slate' %}selected{% endif %}>Slate</option>
+        </select>
+      </div>
+      {% include "components/form_field.html" with id="ap_hex" name="accent_custom_hex" label="Optional custom hex (validated ≥ 4.5:1)" value=site_setting.accent_custom_hex maxlength="7" placeholder="#0F766E" %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="ap_cta_lbl" name="header_cta_label" label="Header CTA label" value=site_setting.header_cta_label maxlength="40" %}
+      {% include "components/form_field.html" with id="ap_cta_url" name="header_cta_url" label="Header CTA target URL" value=site_setting.header_cta_url maxlength="200" %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="ap_footer" name="footer_text" label="Footer name / text" value=site_setting.footer_text maxlength="200" %}
+      {% include "components/form_field.html" with id="ap_privacy" name="privacy_note" label="Footer analytics privacy note" value=site_setting.privacy_note maxlength="240" %}
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+      <div>
+        <label for="ap_logo" class="block text-xs font-medium text-text mb-1">Logo image (optional)</label>
+        <input id="ap_logo" type="file" name="logo_image" accept="image/*" class="dash-image-input text-xs text-muted">
+        <div class="dash-file-status text-xs mt-1"></div>
+      </div>
+      <div>
+        <label for="ap_fav" class="block text-xs font-medium text-text mb-1">Favicon image (optional)</label>
+        <input id="ap_fav" type="file" name="favicon_image" accept="image/*" class="dash-image-input text-xs text-muted">
+        <div class="dash-file-status text-xs mt-1"></div>
+      </div>
+      <div>
+        <label for="ap_og" class="block text-xs font-medium text-text mb-1">Default OG image (1200×630)</label>
+        <input id="ap_og" type="file" name="og_image" accept="image/*" class="dash-image-input text-xs text-muted">
+        <div class="dash-file-status text-xs mt-1"></div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn-primary text-xs">Save appearance</button>
+  </form>
+</section>
+
+<!-- Navigation Items -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold text-text">Header navigation</h2>
+      <p class="text-xs text-muted">Drag ⋮⋮ to reorder nav links.</p>
+    </div>
+    <form action="{% url 'dashboard_reset_defaults' 'nav' %}" method="POST" onsubmit="return confirm('Reset navigation items to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_appearance' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+
+  <div data-sortable-type="nav_items" class="divide-y divide-border">
+    {% for nav in nav_items %}
+      <div data-item-id="{{ nav.id }}" class="py-3">
+        <form action="{% url 'dashboard_edit_nav_item' nav.id %}" method="POST" class="flex flex-wrap items-center gap-3">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'dashboard_appearance' %}">
+          <span class="drag-handle cursor-grab text-muted font-mono">⋮⋮</span>
+          <input type="text" name="label" value="{{ nav.label }}" required class="w-40 px-3 py-1.5 text-sm rounded-lg bg-bg border border-border text-text">
+          <input type="text" name="url_name" value="{{ nav.url_name }}" placeholder="URL name (e.g. projects)" class="w-36 px-3 py-1.5 text-xs font-mono rounded-lg bg-bg border border-border text-text">
+          <input type="text" name="url" value="{{ nav.url }}" placeholder="or path (e.g. /#about)" class="flex-1 min-w-[140px] px-3 py-1.5 text-xs font-mono rounded-lg bg-bg border border-border text-text">
+          <label class="inline-flex items-center gap-1.5 text-xs text-text"><input type="checkbox" name="is_visible" {% if nav.is_visible %}checked{% endif %}> Visible</label>
+          <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Save</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

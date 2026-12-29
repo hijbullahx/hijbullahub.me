@@ -1,0 +1,154 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Projects{% endblock %}
+{% block page_heading %}Projects{% endblock %}
+{% block view_on_site_url %}{% url 'projects' %}{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Add project</h2>
+  <form action="{% url 'dashboard_add_project' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_projects' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% include "components/form_field.html" with id="p_title" name="title" label="Title" required=True %}
+      <div class="space-y-1.5">
+        <label for="p_status" class="block text-sm font-medium text-text">Status</label>
+        <select id="p_status" name="status" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="live">Live</option>
+          <option value="ongoing" selected>In development</option>
+          <option value="completed">Completed</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+      {% include "components/form_field.html" with id="p_year" name="year" label="Year" type="number" placeholder="2026" %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="p_role" name="role" label="Your role" placeholder="e.g. Lead Backend Developer" %}
+      {% include "components/form_field.html" with id="p_tags" name="tech_stack" label="Tech stack (comma-separated)" placeholder="Python, Django, MySQL" %}
+    </div>
+    {% include "components/form_field.html" with id="p_short" name="short_description" label="One-line summary" maxlength="300" %}
+    {% include "components/form_field.html" with id="p_problem" name="problem_statement" label="Problem" type="textarea" rows="2" %}
+    {% include "components/form_field.html" with id="p_full" name="full_description" label="What I built" type="textarea" rows="3" %}
+    {% include "components/form_field.html" with id="p_arch" name="architecture_overview" label="Architecture (one point per line)" type="textarea" rows="2" %}
+    {% include "components/form_field.html" with id="p_outcome" name="outcome" label="Outcome / impact" type="textarea" rows="2" %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="p_live" name="live_link" label="Live URL" type="url" %}
+      {% include "components/form_field.html" with id="p_github" name="github_link" label="Source code URL" type="url" %}
+    </div>
+    <div class="flex flex-wrap items-center gap-6">
+      <div>
+        <label for="p_img" class="block text-sm font-medium text-text mb-1">Cover image (1600×900 recommended, max 2 MB, auto-WebP)</label>
+        <input id="p_img" type="file" name="featured_image" accept="image/*" class="dash-image-input text-xs text-muted">
+        <div class="dash-file-status text-xs mt-1"></div>
+      </div>
+      <label class="inline-flex items-center gap-2 text-sm text-text"><input type="checkbox" name="featured"> Featured on home</label>
+      <label class="inline-flex items-center gap-2 text-sm text-text"><input type="checkbox" name="is_live"> Running live</label>
+    </div>
+    <button type="submit" class="btn-primary text-xs">Add project</button>
+  </form>
+</section>
+
+<section class="surface-card p-6 space-y-4">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-text">All projects ({{ projects|length }})</h2>
+    <span class="text-xs font-mono text-muted">Drag ⋮⋮ to reorder</span>
+  </div>
+
+  {% if projects %}
+    <div data-sortable-type="projects" class="divide-y divide-border">
+      {% for p in projects %}
+        <div data-item-id="{{ p.id }}" class="py-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="drag-handle cursor-grab text-muted font-mono select-none" aria-hidden="true">⋮⋮</span>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-text truncate">{{ p.title }}</p>
+                <p class="text-xs font-mono text-muted">{{ p.get_status_display }}{% if p.year %} · {{ p.year }}{% endif %}{% if p.featured %} · Featured{% endif %}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <a href="{% url 'project_detail' p.slug %}" target="_blank" class="btn-ghost text-xs py-1 px-2">View ↗</a>
+              <form action="{% url 'dashboard_delete_project' p.id %}" method="POST" onsubmit="return confirm('Delete project {{ p.title|escapejs }}?')">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_projects' %}">
+                <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+              </form>
+            </div>
+          </div>
+
+          <details>
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit project &amp; gallery ({{ p.images.count }} screenshots)</summary>
+            <div class="mt-3 p-4 rounded-lg bg-bg border border-border space-y-4">
+              <form action="{% url 'dashboard_edit_project' p.id %}" method="POST" enctype="multipart/form-data" class="space-y-3">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_projects' %}">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input type="text" name="title" value="{{ p.title }}" required class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                  <select name="status" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                    <option value="live" {% if p.status == 'live' %}selected{% endif %}>Live</option>
+                    <option value="ongoing" {% if p.status == 'ongoing' %}selected{% endif %}>In development</option>
+                    <option value="completed" {% if p.status == 'completed' %}selected{% endif %}>Completed</option>
+                    <option value="archived" {% if p.status == 'archived' %}selected{% endif %}>Archived</option>
+                  </select>
+                  <input type="number" name="year" value="{{ p.year|default_if_none:'' }}" placeholder="Year" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input type="text" name="role" value="{{ p.role }}" placeholder="Role" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                  <input type="text" name="tech_stack" value="{% for t in p.tech_stack.all %}{{ t.name }}{% if not forloop.last %}, {% endif %}{% endfor %}" placeholder="Tags (comma-separated; clear to remove)" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                </div>
+                <input type="text" name="short_description" value="{{ p.short_description }}" placeholder="One-line summary" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                <textarea name="problem_statement" rows="2" placeholder="Problem" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">{{ p.problem_statement }}</textarea>
+                <textarea name="full_description" rows="3" placeholder="What I built" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">{{ p.full_description }}</textarea>
+                <textarea name="architecture_overview" rows="2" placeholder="Architecture" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">{{ p.architecture_overview }}</textarea>
+                <textarea name="outcome" rows="2" placeholder="Outcome / impact" class="w-full px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">{{ p.outcome }}</textarea>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input type="url" name="live_link" value="{{ p.live_link }}" placeholder="Live URL" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                  <input type="url" name="github_link" value="{{ p.github_link }}" placeholder="GitHub URL" class="px-3 py-2 text-sm rounded-lg bg-surface border border-border text-text">
+                </div>
+                <div class="flex flex-wrap items-center gap-4">
+                  <div>
+                    <input type="file" name="featured_image" accept="image/*" class="dash-image-input text-xs text-muted">
+                    <div class="dash-file-status text-xs mt-1"></div>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs text-text"><input type="checkbox" name="featured" {% if p.featured %}checked{% endif %}> Featured</label>
+                  <label class="inline-flex items-center gap-2 text-xs text-text"><input type="checkbox" name="is_live" {% if p.is_live %}checked{% endif %}> Running live</label>
+                </div>
+                <button type="submit" class="btn-primary text-xs">Save changes</button>
+              </form>
+
+              <!-- Gallery Images -->
+              <div class="pt-3 border-t border-border space-y-2">
+                <p class="text-xs font-mono text-muted">Gallery screenshots</p>
+                {% if p.images.all %}
+                  <div class="flex flex-wrap gap-3">
+                    {% for img in p.images.all %}
+                      <div class="border border-border rounded-lg p-1.5 bg-surface flex items-center gap-2">
+                        <img src="{{ img.image.url }}" alt="{{ img.caption|default:p.title }}" class="w-16 h-10 object-cover rounded">
+                        <form action="{% url 'dashboard_delete_project_image' img.id %}" method="POST">
+                          {% csrf_token %}
+                          <input type="hidden" name="next" value="{% url 'dashboard_projects' %}">
+                          <button type="submit" class="text-xs text-rose-600 dark:text-rose-400 px-1">Remove</button>
+                        </form>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% endif %}
+                <form action="{% url 'dashboard_add_project_image' p.id %}" method="POST" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                  {% csrf_token %}
+                  <input type="hidden" name="next" value="{% url 'dashboard_projects' %}">
+                  <input type="file" name="image" accept="image/*" required class="dash-image-input text-xs text-muted">
+                  <input type="text" name="caption" placeholder="Caption (optional)" class="px-2.5 py-1.5 text-xs rounded-lg bg-surface border border-border text-text">
+                  <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Add screenshot</button>
+                </form>
+              </div>
+            </div>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No projects yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Overview{% endblock %}
+{% block page_heading %}Overview{% endblock %}
+
+{% block content %}
+<!-- Key Metrics -->
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+  <div class="surface-card p-5">
+    <p class="text-xs font-mono text-muted">Page views (30d)</p>
+    <p class="text-2xl font-semibold text-text mt-1">{{ analytics.last_30_days }}</p>
+  </div>
+  <div class="surface-card p-5">
+    <p class="text-xs font-mono text-muted">Unique visitors (30d)</p>
+    <p class="text-2xl font-semibold text-text mt-1">{{ analytics.unique_visitors_30d }}</p>
+  </div>
+  <div class="surface-card p-5">
+    <p class="text-xs font-mono text-muted">Today's page views</p>
+    <p class="text-2xl font-semibold text-text mt-1">{{ analytics.today_clicks }}</p>
+  </div>
+  <div class="surface-card p-5">
+    <p class="text-xs font-mono text-muted">Unread messages</p>
+    <p class="text-2xl font-semibold text-accent mt-1">{{ unread_contacts_count }}</p>
+  </div>
+</section>
+
+<!-- 14-day Trend -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold text-text">Page views — last 14 days</h2>
+      <p class="text-xs text-muted">Total all-time: {{ analytics.total_clicks }} &middot; Peak day: {{ analytics.peak_day_formatted }} ({{ analytics.peak_day_count }})</p>
+    </div>
+    <button type="button" id="send-monthly-report-btn" class="btn-secondary text-xs py-1.5 px-3">Email 30-day report</button>
+  </div>
+
+  <div class="h-36 flex items-end gap-1.5 pt-2">
+    {% for day in analytics.daily_trend %}
+      <div class="flex-1 flex flex-col items-center gap-1 min-w-0">
+        <div class="w-full rounded-t bg-accent/80" style="height: {{ day.height_percent }}%" title="{{ day.date_str }}: {{ day.count }} page views"></div>
+        <span class="text-[10px] font-mono text-muted truncate w-full text-center">{{ day.date_str|slice:":6" }}</span>
+      </div>
+    {% endfor %}
+  </div>
+  <p id="monthly-report-status" class="text-xs text-muted hidden"></p>
+</section>
+
+<!-- Top Pages & Quick Links -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+  <section class="surface-card p-6 space-y-3">
+    <h2 class="text-base font-semibold text-text">Top pages</h2>
+    {% if analytics.top_pages %}
+      <ul class="divide-y divide-border text-sm">
+        {% for row in analytics.top_pages %}
+          <li class="py-2 flex items-center justify-between">
+            <span class="font-mono text-xs text-text">{{ row.page }}</span>
+            <span class="font-mono text-xs text-muted">{{ row.count }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="text-xs text-muted">No visits recorded yet.</p>
+    {% endif %}
+  </section>
+
+  <section class="surface-card p-6 space-y-3">
+    <h2 class="text-base font-semibold text-text">Quick links</h2>
+    <div class="grid grid-cols-2 gap-2.5 text-sm">
+      <a href="{% url 'dashboard_projects' %}" class="btn-secondary justify-between"><span>Projects</span><span class="font-mono text-xs text-muted">{{ projects_count }}</span></a>
+      <a href="{% url 'dashboard_research' %}" class="btn-secondary justify-between"><span>Research</span><span class="font-mono text-xs text-muted">{{ research_count }}</span></a>
+      <a href="{% url 'dashboard_experiments' %}" class="btn-secondary justify-between"><span>Experiments</span><span class="font-mono text-xs text-muted">{{ ai_count }}</span></a>
+      <a href="{% url 'dashboard_messages' %}" class="btn-secondary justify-between"><span>Messages</span><span class="font-mono text-xs text-muted">{{ contacts_count }}</span></a>
+      <a href="{% url 'dashboard_pages' %}" class="btn-secondary justify-between"><span>Pages &amp; Sections</span><span>&rarr;</span></a>
+      <a href="{% url 'dashboard_appearance' %}" class="btn-secondary justify-between"><span>Appearance</span><span>&rarr;</span></a>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    var btn = document.getElementById('send-monthly-report-btn');
+    var statusEl = document.getElementById('monthly-report-status');
+    if (!btn || !statusEl) return;
+    btn.addEventListener('click', function() {
+      btn.disabled = true;
+      statusEl.classList.remove('hidden');
+      statusEl.textContent = 'Sending report...';
+      var m = document.cookie.match(/(^| )csrftoken=([^;]+)/);
+      fetch('{% url "dashboard_send_monthly_report" %}', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': m ? decodeURIComponent(m[2]) : '' }
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        statusEl.textContent = d.message || 'Done.';
+      }).catch(function() {
+        statusEl.textContent = 'Request failed.';
+      }).finally(function() { btn.disabled = false; });
+    });
+  })();
+</script>
+{% endblock %}

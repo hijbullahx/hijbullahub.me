@@ -1,0 +1,87 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Profile &amp; Identity{% endblock %}
+{% block page_heading %}Profile &amp; Identity{% endblock %}
+
+{% block content %}
+<!-- Hero Profile -->
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Hero &amp; Portrait</h2>
+  <form action="{% url 'dashboard_update_hero' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_profile' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="hero_name" name="name" label="Full name" value=hero.name required=True maxlength="120" %}
+      {% include "components/form_field.html" with id="hero_tagline" name="tagline" label="Tagline" value=hero.tagline maxlength="255" %}
+    </div>
+    {% include "components/form_field.html" with id="hero_bio" name="short_bio" label="Short bio" type="textarea" rows="3" value=hero.short_bio %}
+    <div class="flex flex-wrap items-center gap-4">
+      {% if hero and hero.profile_image %}
+        <img src="{{ hero.profile_image.url }}" alt="Current portrait" width="64" height="64" class="w-16 h-16 rounded-lg object-cover border border-border">
+      {% endif %}
+      <div>
+        <label for="hero_img" class="block text-sm font-medium text-text mb-1">Profile photo (800×800 recommended, max 2 MB, auto-WebP)</label>
+        <input id="hero_img" type="file" name="profile_image" accept="image/*" class="dash-image-input text-xs text-muted">
+        <div class="dash-file-status text-xs mt-1"></div>
+      </div>
+    </div>
+    <button type="submit" class="btn-primary text-xs">Save hero</button>
+  </form>
+</section>
+
+<!-- Site Identity, CV & Social URLs -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-text">Unified Identity, CV &amp; Links</h2>
+    <form action="{% url 'dashboard_reset_defaults' 'identity' %}" method="POST" onsubmit="return confirm('Reset identity text fields to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_profile' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+
+  <form action="{% url 'dashboard_update_settings' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_profile' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="id_site_title" name="site_title" label="Site owner name" value=site_setting.site_title maxlength="120" %}
+      {% include "components/form_field.html" with id="id_job_title" name="job_title" label="Unified job title (used everywhere)" value=site_setting.job_title maxlength="120" %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="id_subtitle" name="subtitle" label="Subtitle" value=site_setting.subtitle maxlength="160" %}
+      {% include "components/form_field.html" with id="id_location" name="location" label="Location" value=site_setting.location maxlength="120" %}
+    </div>
+    {% include "components/form_field.html" with id="id_summary" name="summary" label="One-sentence summary (≤ 300 chars)" type="textarea" rows="2" value=site_setting.summary maxlength="300" %}
+    {% include "components/form_field.html" with id="id_availability" name="availability" label="Availability line (plain text)" value=site_setting.availability maxlength="200" %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="id_email" name="email" label="Public email" type="email" value=site_setting.email %}
+      {% include "components/form_field.html" with id="id_meta_desc" name="meta_description" label="Default meta description" value=site_setting.meta_description maxlength="155" %}
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="id_github_url" name="github_url" label="GitHub URL" type="url" value=site_setting.github_url %}
+      {% include "components/form_field.html" with id="id_linkedin_url" name="linkedin_url" label="LinkedIn URL" type="url" value=site_setting.linkedin_url %}
+      {% include "components/form_field.html" with id="id_scholar_url" name="scholar_url" label="Google Scholar URL" type="url" value=site_setting.scholar_url %}
+      {% include "components/form_field.html" with id="id_orcid_url" name="orcid_url" label="ORCID URL" type="url" value=site_setting.orcid_url %}
+    </div>
+    <div>
+      <label for="id_cv_file" class="block text-sm font-medium text-text mb-1">
+        CV PDF {% if site_setting and site_setting.cv_file %}(<a href="{{ site_setting.cv_file.url }}" target="_blank" class="text-accent underline">current PDF</a>){% endif %}
+      </label>
+      <input id="id_cv_file" type="file" name="cv_file" accept="application/pdf,.pdf" class="text-xs text-muted">
+    </div>
+    <button type="submit" class="btn-primary text-xs">Save identity</button>
+  </form>
+</section>
+
+<!-- About Section -->
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">About &amp; Currently</h2>
+  <form action="{% url 'dashboard_update_about' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_profile' %}">
+    {% include "components/form_field.html" with id="about_bio" name="long_bio" label="About bio (1–2 short paragraphs)" type="textarea" rows="4" value=about.long_bio %}
+    {% include "components/form_field.html" with id="about_currently" name="mission_statement" label="Currently (one bullet per line)" type="textarea" rows="3" value=about.mission_statement %}
+    <button type="submit" class="btn-primary text-xs">Save about</button>
+  </form>
+</section>
+{% endblock %}

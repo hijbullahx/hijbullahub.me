@@ -1,0 +1,192 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} — Portfolio Admin</title>
+  <link rel="preload" href="{% static 'fonts/inter-var-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <script>
+    (function() {
+      try {
+        var saved = localStorage.getItem('portfolio_theme');
+        var preferDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'light' || saved === 'dark') ? saved : (preferDark ? 'dark' : 'light');
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-bg text-text min-h-screen font-sans antialiased">
+  <a href="#dash-main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] btn-primary">Skip to content</a>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Left Sidebar -->
+    <aside class="w-full lg:w-64 shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-surface flex flex-col">
+      <div class="h-16 px-5 flex items-center justify-between border-b border-border">
+        <a href="{% url 'dashboard' %}" class="font-semibold text-sm tracking-tight text-text hover:text-accent transition-colors truncate">
+          Portfolio Dashboard
+        </a>
+        <button type="button" id="dash-sidebar-toggle" class="lg:hidden w-8 h-8 rounded-lg border border-border bg-bg text-text inline-flex items-center justify-center" aria-label="Toggle sidebar" aria-expanded="false">
+          {% include "components/icon.html" with name="menu" class="w-4 h-4" %}
+        </button>
+      </div>
+
+      <nav id="dash-sidebar-nav" class="hidden lg:flex flex-col gap-0.5 p-3 text-sm flex-1 overflow-y-auto" aria-label="Dashboard sections">
+        <p class="px-3 pt-2 pb-1 text-[11px] font-mono uppercase tracking-wider text-muted">Overview</p>
+        <a href="{% url 'dashboard' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'overview' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Overview</a>
+        <a href="{% url 'dashboard_messages' %}" class="px-3 py-2 rounded-lg transition-colors flex items-center justify-between {% if active_section == 'messages' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">
+          <span>Messages &amp; Mailbox</span>
+          {% if unread_contacts_count %}
+            <span class="px-1.5 py-0.5 rounded text-[11px] font-mono bg-accent text-accent-fg">{{ unread_contacts_count }}</span>
+          {% endif %}
+        </a>
+
+        <p class="px-3 pt-4 pb-1 text-[11px] font-mono uppercase tracking-wider text-muted">Content</p>
+        <a href="{% url 'dashboard_profile' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'profile' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Profile &amp; Identity</a>
+        <a href="{% url 'dashboard_projects' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'projects' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Projects</a>
+        <a href="{% url 'dashboard_research' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'research' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Research</a>
+        <a href="{% url 'dashboard_experiments' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'experiments' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Experiments</a>
+        <a href="{% url 'dashboard_experience' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'experience' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Experience &amp; Education</a>
+        <a href="{% url 'dashboard_skills' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'skills' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Skills</a>
+        <a href="{% url 'dashboard_achievements' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'achievements' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Achievements</a>
+        <a href="{% url 'dashboard_testimonials' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'testimonials' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Testimonials</a>
+        <a href="{% url 'dashboard_channels' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'channels' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Channels</a>
+
+        <p class="px-3 pt-4 pb-1 text-[11px] font-mono uppercase tracking-wider text-muted">Site Customization</p>
+        <a href="{% url 'dashboard_pages' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'pages' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Pages &amp; Sections</a>
+        <a href="{% url 'dashboard_appearance' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'appearance' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Appearance</a>
+        <a href="{% url 'dashboard_emails' %}" class="px-3 py-2 rounded-lg transition-colors {% if active_section == 'emails' %}bg-bg text-accent font-semibold border border-border{% else %}text-muted hover:text-text hover:bg-bg/60{% endif %}">Emails</a>
+      </nav>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 min-w-0 flex flex-col">
+      <!-- Top Bar -->
+      <header class="h-16 px-4 sm:px-6 lg:px-8 border-b border-border bg-bg flex items-center justify-between gap-4">
+        <h1 class="text-base sm:text-lg font-semibold text-text truncate">{% block page_heading %}Overview{% endblock %}</h1>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <a href="{% block view_on_site_url %}{% url 'home' %}{% endblock %}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-1.5 px-3">
+            <span>View on site</span>
+            {% include "components/icon.html" with name="external" class="w-3.5 h-3.5" %}
+          </a>
+
+          <button type="button" class="theme-toggle-btn w-8 h-8 rounded-lg bg-surface border border-border hover:border-accent text-muted hover:text-text transition-colors inline-flex items-center justify-center" aria-label="Toggle color theme">
+            <span class="theme-icon-sun hidden">{% include "components/icon.html" with name="sun" class="w-4 h-4" %}</span>
+            <span class="theme-icon-moon hidden">{% include "components/icon.html" with name="moon" class="w-4 h-4" %}</span>
+          </button>
+
+          <form action="{% url 'dashboard_logout' %}" method="POST" class="inline">
+            {% csrf_token %}
+            <button type="submit" class="btn-ghost text-xs py-1.5 px-2.5 text-rose-600 dark:text-rose-400">Sign out</button>
+          </form>
+        </div>
+      </header>
+
+      <!-- Flash Messages -->
+      {% if messages %}
+        <div class="px-4 sm:px-6 lg:px-8 pt-4 space-y-2" role="status" aria-live="polite">
+          {% for message in messages %}
+            <div class="px-4 py-3 rounded-lg border text-sm flex items-center justify-between gap-3 {% if message.tags == 'success' %}bg-surface border-accent text-text{% elif message.tags == 'error' %}bg-surface border-rose-500 text-rose-700 dark:text-rose-300{% else %}bg-surface border-border text-text{% endif %}">
+              <span>{{ message }}</span>
+              <button type="button" onclick="this.parentElement.remove()" class="text-muted hover:text-text p-1" aria-label="Dismiss notification">
+                {% include "components/icon.html" with name="close" class="w-4 h-4" %}
+              </button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <main id="dash-main" tabindex="-1" class="flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl w-full space-y-8 outline-none">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Self-hosted Sortable.js (no CDN) -->
+  <script src="{% static 'vendor/Sortable.min.js' %}"></script>
+  <script src="{% static 'js/main.js' %}"></script>
+  <script>
+    (function() {
+      // Mobile sidebar toggle
+      var toggle = document.getElementById('dash-sidebar-toggle');
+      var nav = document.getElementById('dash-sidebar-nav');
+      if (toggle && nav) {
+        toggle.addEventListener('click', function() {
+          var isHidden = nav.classList.contains('hidden');
+          nav.classList.toggle('hidden', !isHidden);
+          nav.classList.toggle('flex', isHidden);
+          toggle.setAttribute('aria-expanded', String(isHidden));
+        });
+      }
+
+      // Unified 2 MB image upload validation (auto-resized to <=1600px WebP server-side)
+      var MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+      document.querySelectorAll('.dash-image-input').forEach(function(input) {
+        input.addEventListener('change', function() {
+          var statusDiv = this.parentElement ? this.parentElement.querySelector('.dash-file-status') : null;
+          if (!this.files || !this.files[0]) {
+            if (statusDiv) statusDiv.textContent = '';
+            return;
+          }
+          var file = this.files[0];
+          var label = file.size >= 1024 * 1024 ? (file.size / (1024 * 1024)).toFixed(2) + ' MB' : (file.size / 1024).toFixed(1) + ' KB';
+          if (file.size > MAX_IMAGE_BYTES) {
+            if (statusDiv) {
+              statusDiv.textContent = label + ' exceeds the 2 MB image limit. Please choose a smaller file.';
+              statusDiv.className = 'dash-file-status text-xs mt-1 text-rose-600 dark:text-rose-400 font-medium';
+            }
+            this.value = '';
+          } else if (statusDiv) {
+            statusDiv.textContent = label + ' ready (auto-optimized to WebP on save)';
+            statusDiv.className = 'dash-file-status text-xs mt-1 text-accent font-mono';
+          }
+        });
+      });
+
+      // Drag-and-drop reorder lists powered by self-hosted Sortable
+      function getCookie(name) {
+        var match = document.cookie.match(new RegExp('(^| )' + name + '=([^;]+)'));
+        return match ? decodeURIComponent(match[2]) : '';
+      }
+      if (window.Sortable) {
+        document.querySelectorAll('[data-sortable-type]').forEach(function(container) {
+          var itemType = container.getAttribute('data-sortable-type');
+          new Sortable(container, {
+            animation: 150,
+            handle: '.drag-handle',
+            onEnd: function() {
+              var ids = Array.from(container.querySelectorAll('[data-item-id]')).map(function(el) {
+                return Number(el.getAttribute('data-item-id'));
+              });
+              fetch('/dashboard/reorder/' + encodeURIComponent(itemType) + '/', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify({ order: ids })
+              }).catch(function() {});
+            }
+          });
+        });
+      }
+
+      // Live character counters for bounded fields
+      document.querySelectorAll('[data-char-counter]').forEach(function(input) {
+        var maxLen = input.getAttribute('maxlength');
+        var counterId = input.getAttribute('data-char-counter');
+        var counterEl = document.getElementById(counterId);
+        if (!maxLen || !counterEl) return;
+        function update() { counterEl.textContent = input.value.length + ' / ' + maxLen; }
+        update();
+        input.addEventListener('input', update);
+      });
+    })();
+  </script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

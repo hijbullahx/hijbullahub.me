@@ -5,11 +5,20 @@ from apps.about.models import About
 from apps.achievements.models import Achievement
 from apps.ai_lab.models import AILab
 from apps.contact.models import ContactProfile
+from apps.core.models import (
+    EmailTemplate,
+    Highlight,
+    HomeSection,
+    InquiryType,
+    NavItem,
+    PageContent,
+    SiteText,
+)
 from apps.core.validators import optimize_uploaded_image, validate_uploaded_document, validate_uploaded_image
 from apps.education.models import Education
 from apps.experience.models import Experience
 from apps.hero.models import Hero
-from apps.projects.models import Project, Tag
+from apps.projects.models import Project, ProjectImage, Tag
 from apps.research.models import Research
 from apps.site_settings.models import SiteSetting
 from apps.skills.models import Skill
@@ -140,6 +149,8 @@ class ProjectForm(forms.ModelForm):
             "is_live",
             "short_description",
             "full_description",
+            "problem_statement",
+            "architecture_overview",
             "github_link",
             "live_link",
             "demo_video_url",
@@ -344,3 +355,87 @@ class SiteSettingForm(forms.ModelForm):
             "scholar_url",
             "orcid_url",
         ]
+
+
+class AppearanceForm(forms.ModelForm):
+    logo_image = ValidatedImageField(field_label="Logo image")
+    favicon_image = ValidatedImageField(field_label="Favicon image")
+    og_image = ValidatedImageField(field_label="OG image")
+
+    class Meta:
+        model = SiteSetting
+        fields = [
+            "brand_text",
+            "logo_image",
+            "favicon_image",
+            "og_image",
+            "default_theme",
+            "accent_preset",
+            "accent_custom_hex",
+            "header_cta_label",
+            "header_cta_url",
+            "footer_text",
+            "privacy_note",
+        ]
+
+
+class EmailSettingsForm(forms.ModelForm):
+    class Meta:
+        model = SiteSetting
+        fields = [
+            "notify_admin_on_contact",
+            "send_visitor_autoreply",
+            "email_signature_title",
+        ]
+
+
+class PageContentForm(forms.ModelForm):
+    og_image = ValidatedImageField(field_label="Page OG image")
+
+    class Meta:
+        model = PageContent
+        fields = ["title", "meta_description", "heading", "intro", "og_image"]
+
+
+class HomeSectionForm(forms.ModelForm):
+    class Meta:
+        model = HomeSection
+        fields = ["eyebrow", "heading", "intro", "cta_label", "cta_url", "is_visible", "item_limit"]
+
+
+class NavItemForm(forms.ModelForm):
+    class Meta:
+        model = NavItem
+        fields = ["label", "url_name", "url", "is_visible"]
+
+
+class HighlightForm(forms.ModelForm):
+    class Meta:
+        model = Highlight
+        fields = ["label", "source", "manual_value", "is_visible"]
+
+
+class InquiryTypeForm(forms.ModelForm):
+    class Meta:
+        model = InquiryType
+        fields = ["label", "show_budget_fields", "is_active"]
+
+
+class EmailTemplateForm(forms.ModelForm):
+    class Meta:
+        model = EmailTemplate
+        fields = ["subject", "body_text", "is_enabled"]
+
+
+class SiteTextForm(forms.ModelForm):
+    class Meta:
+        model = SiteText
+        fields = ["value"]
+
+
+class ProjectImageForm(forms.ModelForm):
+    image = ValidatedImageField(field_label="Project screenshot", required=True)
+
+    class Meta:
+        model = ProjectImage
+        fields = ["image", "caption"]

@@ -1,0 +1,90 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Channels{% endblock %}
+{% block page_heading %}Contact Channels{% endblock %}
+{% block view_on_site_url %}{% url 'contact' %}{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Add contact channel</h2>
+  <form action="{% url 'dashboard_add_contact_profile' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_channels' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {% include "components/form_field.html" with id="ch_title" name="title" label="Label" required=True placeholder="GitHub / WhatsApp" %}
+      <div class="space-y-1.5">
+        <label for="ch_icon" class="block text-sm font-medium text-text">Type</label>
+        <select id="ch_icon" name="icon_type" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <option value="gmail">Email</option>
+          <option value="github">GitHub</option>
+          <option value="linkedin">LinkedIn</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="phone">Phone</option>
+          <option value="telegram">Telegram</option>
+          <option value="twitter">Twitter / X</option>
+          <option value="website">Website</option>
+          <option value="custom">Custom</option>
+        </select>
+      </div>
+      {% include "components/form_field.html" with id="ch_link" name="link" label="URL, email, or phone" required=True placeholder="https://..." %}
+    </div>
+    <label class="inline-flex items-center gap-2 text-sm text-text"><input type="checkbox" name="is_active" checked> Show publicly on Contact page</label>
+    <div><button type="submit" class="btn-primary text-xs">Add channel</button></div>
+  </form>
+</section>
+
+<section class="surface-card p-6 space-y-4">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-text">Configured channels ({{ contact_profiles|length }})</h2>
+    <span class="text-xs font-mono text-muted">Drag ⋮⋮ to reorder</span>
+  </div>
+  {% if contact_profiles %}
+    <div data-sortable-type="channels" class="divide-y divide-border">
+      {% for ch in contact_profiles %}
+        <div data-item-id="{{ ch.id }}" class="py-3 space-y-2">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="drag-handle cursor-grab text-muted font-mono">⋮⋮</span>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-text truncate">{{ ch.title }} <span class="text-xs font-mono text-muted">({{ ch.icon_type }})</span></p>
+                <p class="text-xs font-mono text-muted truncate">{{ ch.link }} · {% if ch.is_active %}Active{% else %}Hidden{% endif %}</p>
+              </div>
+            </div>
+            <form action="{% url 'dashboard_delete_contact_profile' ch.id %}" method="POST" onsubmit="return confirm('Delete {{ ch.title|escapejs }}?')">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_channels' %}">
+              <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+            </form>
+          </div>
+          <details>
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit</summary>
+            <form action="{% url 'dashboard_edit_contact_profile' ch.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-2">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_channels' %}">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input type="text" name="title" value="{{ ch.title }}" required class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="text" name="link" value="{{ ch.link }}" required class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <select name="icon_type" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                  <option value="gmail" {% if ch.icon_type == 'gmail' %}selected{% endif %}>Email</option>
+                  <option value="github" {% if ch.icon_type == 'github' %}selected{% endif %}>GitHub</option>
+                  <option value="linkedin" {% if ch.icon_type == 'linkedin' %}selected{% endif %}>LinkedIn</option>
+                  <option value="whatsapp" {% if ch.icon_type == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+                  <option value="phone" {% if ch.icon_type == 'phone' %}selected{% endif %}>Phone</option>
+                  <option value="telegram" {% if ch.icon_type == 'telegram' %}selected{% endif %}>Telegram</option>
+                  <option value="twitter" {% if ch.icon_type == 'twitter' %}selected{% endif %}>Twitter / X</option>
+                  <option value="website" {% if ch.icon_type == 'website' %}selected{% endif %}>Website</option>
+                  <option value="custom" {% if ch.icon_type == 'custom' %}selected{% endif %}>Custom</option>
+                </select>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs text-text"><input type="checkbox" name="is_active" {% if ch.is_active %}checked{% endif %}> Active</label>
+              <div><button type="submit" class="btn-primary text-xs">Save changes</button></div>
+            </form>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No contact channels configured yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

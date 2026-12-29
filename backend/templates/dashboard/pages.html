@@ -1,0 +1,179 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Pages &amp; Sections{% endblock %}
+{% block page_heading %}Pages, Home Sections &amp; Copy{% endblock %}
+
+{% block content %}
+<!-- Per-Page SEO, Heading & Intro -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold text-text">Pages &amp; SEO</h2>
+      <p class="text-xs text-muted">Page title, meta description (≤ 155 chars), heading, intro, and OG image.</p>
+    </div>
+    <form action="{% url 'dashboard_reset_defaults' 'pages' %}" method="POST" onsubmit="return confirm('Reset all page titles and intros to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+
+  <div class="divide-y divide-border">
+    {% for pg in page_contents %}
+      <form action="{% url 'dashboard_edit_page_content' pg.id %}" method="POST" enctype="multipart/form-data" class="py-4 space-y-3">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-text">{{ pg.get_key_display }} page</h3>
+          <span id="meta-counter-{{ pg.id }}" class="text-xs font-mono text-muted"></span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="text" name="title" value="{{ pg.title }}" maxlength="120" placeholder="Page <title>" class="px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+          <input type="text" name="heading" value="{{ pg.heading }}" maxlength="160" placeholder="Page H1 heading" class="px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+        </div>
+        <input type="text" name="meta_description" value="{{ pg.meta_description }}" maxlength="155" data-char-counter="meta-counter-{{ pg.id }}" placeholder="Meta description (≤ 155 chars)" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+        <textarea name="intro" rows="2" placeholder="Intro paragraph" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">{{ pg.intro }}</textarea>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <input type="file" name="og_image" accept="image/*" class="dash-image-input text-xs text-muted">
+          <button type="submit" class="btn-primary text-xs">Save {{ pg.get_key_display }}</button>
+        </div>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Home Sections (Order, Visibility, Copy) -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-base font-semibold text-text">Home page sections</h2>
+      <p class="text-xs text-muted">Drag ⋮⋮ to reorder sections. Hero cannot be hidden.</p>
+    </div>
+    <form action="{% url 'dashboard_reset_defaults' 'home_sections' %}" method="POST" onsubmit="return confirm('Reset home sections to default order and copy?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+
+  <div data-sortable-type="home_sections" class="divide-y divide-border">
+    {% for sec in home_sections %}
+      <div data-item-id="{{ sec.id }}" class="py-3 space-y-2">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="drag-handle cursor-grab text-muted font-mono">⋮⋮</span>
+            <span class="text-sm font-semibold text-text">{{ sec.get_key_display }}</span>
+            <span class="text-xs font-mono text-muted">{{ sec.heading }}</span>
+          </div>
+          <span class="text-xs font-mono {% if sec.is_visible %}text-accent{% else %}text-muted{% endif %}">{% if sec.is_visible %}Visible{% else %}Hidden{% endif %}</span>
+        </div>
+        <details>
+          <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit section copy &amp; visibility</summary>
+          <form action="{% url 'dashboard_edit_home_section' sec.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-2">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" name="eyebrow" value="{{ sec.eyebrow }}" placeholder="Eyebrow" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+              <input type="text" name="heading" value="{{ sec.heading }}" placeholder="Heading" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+              <input type="text" name="cta_label" value="{{ sec.cta_label }}" placeholder="CTA button label" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+              <input type="text" name="cta_url" value="{{ sec.cta_url }}" placeholder="CTA URL" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+            </div>
+            <textarea name="intro" rows="2" placeholder="Intro" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ sec.intro }}</textarea>
+            <div class="flex flex-wrap items-center gap-4">
+              <label class="inline-flex items-center gap-2 text-xs text-text">
+                Item limit <input type="number" name="item_limit" min="1" max="50" value="{{ sec.item_limit }}" class="w-16 px-2 py-1 text-xs rounded bg-surface border border-border text-text">
+              </label>
+              {% if sec.key != 'hero' %}
+                <label class="inline-flex items-center gap-2 text-xs text-text"><input type="checkbox" name="is_visible" {% if sec.is_visible %}checked{% endif %}> Visible</label>
+              {% else %}
+                <input type="hidden" name="is_visible" value="on">
+                <span class="text-xs text-muted">Always visible</span>
+              {% endif %}
+              <button type="submit" class="btn-primary text-xs ml-auto">Save section</button>
+            </div>
+          </form>
+        </details>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Highlights Strip -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-text">Highlights strip</h2>
+    <form action="{% url 'dashboard_reset_defaults' 'highlights' %}" method="POST" onsubmit="return confirm('Reset highlights to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+  <div class="divide-y divide-border">
+    {% for h in highlights %}
+      <form action="{% url 'dashboard_edit_highlight' h.id %}" method="POST" class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+        <input type="text" name="label" value="{{ h.label }}" required class="sm:col-span-4 px-3 py-1.5 text-sm rounded-lg bg-bg border border-border text-text">
+        <select name="source" class="sm:col-span-3 px-2.5 py-1.5 text-xs rounded-lg bg-bg border border-border text-text">
+          <option value="published_papers" {% if h.source == 'published_papers' %}selected{% endif %}>Published papers (auto)</option>
+          <option value="live_projects" {% if h.source == 'live_projects' %}selected{% endif %}>Live projects (auto)</option>
+          <option value="total_projects" {% if h.source == 'total_projects' %}selected{% endif %}>Total projects (auto)</option>
+          <option value="years_experience" {% if h.source == 'years_experience' %}selected{% endif %}>Years experience (auto)</option>
+          <option value="manual" {% if h.source == 'manual' %}selected{% endif %}>Manual value</option>
+        </select>
+        <input type="text" name="manual_value" value="{{ h.manual_value }}" placeholder="Manual value" class="sm:col-span-2 px-2.5 py-1.5 text-xs rounded-lg bg-bg border border-border text-text">
+        <label class="sm:col-span-1 inline-flex items-center gap-1 text-xs text-text"><input type="checkbox" name="is_visible" {% if h.is_visible %}checked{% endif %}> On</label>
+        <button type="submit" class="sm:col-span-2 btn-secondary text-xs py-1.5">Save</button>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Contact Inquiry Types -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-text">Contact inquiry types</h2>
+    <form action="{% url 'dashboard_reset_defaults' 'inquiry_types' %}" method="POST" onsubmit="return confirm('Reset inquiry types to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+  <div class="divide-y divide-border">
+    {% for it in inquiry_types %}
+      <form action="{% url 'dashboard_edit_inquiry_type' it.id %}" method="POST" class="py-3 flex flex-wrap items-center gap-3">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+        <span class="font-mono text-xs text-muted w-24">{{ it.key }}</span>
+        <input type="text" name="label" value="{{ it.label }}" required class="flex-1 min-w-[180px] px-3 py-1.5 text-sm rounded-lg bg-bg border border-border text-text">
+        <label class="inline-flex items-center gap-1.5 text-xs text-text"><input type="checkbox" name="show_budget_fields" {% if it.show_budget_fields %}checked{% endif %}> Budget fields</label>
+        <label class="inline-flex items-center gap-1.5 text-xs text-text"><input type="checkbox" name="is_active" {% if it.is_active %}checked{% endif %}> Active</label>
+        <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Save</button>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Editable Site Texts -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-text">Site labels &amp; messages</h2>
+    <form action="{% url 'dashboard_reset_defaults' 'site_texts' %}" method="POST" onsubmit="return confirm('Reset all site labels and messages to defaults?')">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+      <button type="submit" class="btn-ghost text-xs">Reset to default</button>
+    </form>
+  </div>
+  <div class="divide-y divide-border">
+    {% for st in site_texts %}
+      <form action="{% url 'dashboard_edit_site_text' st.id %}" method="POST" class="py-2.5 flex flex-wrap items-center gap-3">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'dashboard_pages' %}">
+        <span class="font-mono text-xs text-muted w-56 truncate" title="{{ st.key }}">{{ st.key }}</span>
+        <input type="text" name="value" value="{{ st.value }}" class="flex-1 min-w-[200px] px-3 py-1.5 text-sm rounded-lg bg-bg border border-border text-text">
+        <button type="submit" class="btn-secondary text-xs py-1.5 px-3">Save</button>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,216 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Messages &amp; Mailbox{% endblock %}
+{% block page_heading %}Messages &amp; Mailbox{% endblock %}
+{% block view_on_site_url %}{% url 'contact' %}{% endblock %}
+
+{% block content %}
+<!-- Site Contact Messages -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-text">Site messages ({{ contacts|length }})</h2>
+  </div>
+
+  {% if contacts %}
+    <div class="divide-y divide-border">
+      {% for c in contacts %}
+        <div class="py-4 space-y-2">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-text">
+                {{ c.name }}
+                <span class="font-mono text-xs font-normal text-muted">&lt;{{ c.email }}&gt;</span>
+              </p>
+              <p class="text-xs font-mono text-accent mt-0.5">
+                {{ c.get_inquiry_type_display }} &middot; {{ c.subject }}
+                {% if c.budget %} &middot; Budget: {{ c.budget }}{% endif %}
+                {% if c.timeline %} &middot; Timeline: {{ c.timeline }}{% endif %}
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono text-muted">{{ c.timestamp|date:"M d, Y H:i" }}</span>
+              <form action="{% url 'dashboard_delete_contact' c.id %}" method="POST" onsubmit="return confirm('Delete message from {{ c.name|escapejs }}?')">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+                <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+              </form>
+            </div>
+          </div>
+
+          <p class="text-sm text-muted whitespace-pre-line">{{ c.message }}</p>
+
+          {% if c.admin_reply %}
+            <p class="text-xs text-muted border-l-2 border-accent pl-3">Replied: {{ c.admin_reply }}</p>
+          {% endif %}
+
+          <details class="pt-1">
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Reply via email</summary>
+            <form action="{% url 'dashboard_reply_contact' c.id %}" method="POST" class="mt-3 space-y-3">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+              <input type="text" name="subject" value="Re: {{ c.subject }}" class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text">
+              <textarea name="message" rows="3" required placeholder="Write your reply..." class="w-full px-3 py-2 text-sm rounded-lg bg-bg border border-border text-text"></textarea>
+              <button type="submit" class="btn-primary text-xs">Send reply</button>
+            </form>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No contact messages yet.</p>
+  {% endif %}
+</section>
+
+<!-- Send Direct Email -->
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Send email</h2>
+  <form action="{% url 'dashboard_send_direct_mail' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_messages' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="dm_to" name="to_email" label="Recipient email" type="email" required=True placeholder="recipient@example.com" %}
+      {% include "components/form_field.html" with id="dm_name" name="recipient_name" label="Recipient name (optional)" type="text" placeholder="Name" %}
+    </div>
+    {% include "components/form_field.html" with id="dm_subject" name="subject" label="Subject" type="text" required=True placeholder="Email subject" %}
+    {% include "components/form_field.html" with id="dm_message" name="message" label="Message" type="textarea" rows="4" required=True placeholder="Write your message..." %}
+    <div>
+      <label for="dm_attachments" class="block text-sm font-medium text-text mb-1">Attachments (optional, max 25 MB total)</label>
+      <input id="dm_attachments" type="file" name="attachments" multiple class="text-xs text-muted">
+    </div>
+    <button type="submit" class="btn-primary text-xs">Send email</button>
+  </form>
+</section>
+
+<!-- IMAP Mailbox (Sandboxed HTML Iframe per P0-2) -->
+<section class="surface-card p-6 space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-base font-semibold text-text">Mailbox (IMAP)</h2>
+    <div class="flex items-center gap-2">
+      <input type="search" id="inbox-search-input" placeholder="Search sender or subject..." class="px-3 py-1.5 text-xs rounded-lg bg-bg border border-border text-text">
+      <button type="button" id="inbox-refresh-btn" class="btn-secondary text-xs py-1.5 px-3">Load mailbox</button>
+    </div>
+  </div>
+
+  <p id="inbox-status" class="text-xs text-muted">Click "Load mailbox" to fetch recent emails via IMAP.</p>
+  <div id="inbox-list" class="divide-y divide-border"></div>
+
+  <div id="inbox-detail-panel" class="hidden pt-4 border-t border-border space-y-3">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h3 id="inbox-detail-subject" class="text-base font-semibold text-text"></h3>
+        <p id="inbox-detail-meta" class="text-xs font-mono text-muted mt-0.5"></p>
+      </div>
+      <button type="button" id="inbox-delete-btn" class="btn-ghost text-xs text-rose-600 dark:text-rose-400">Delete from server</button>
+    </div>
+    <div id="inbox-detail-attachments" class="flex flex-wrap gap-2"></div>
+    <pre id="inbox-detail-body-text" class="hidden text-xs font-mono whitespace-pre-wrap p-4 rounded-lg bg-bg border border-border text-text"></pre>
+    <iframe id="inbox-detail-body-html" sandbox="" referrerpolicy="no-referrer" class="hidden w-full h-[520px] rounded-lg border border-border bg-white" title="Email HTML preview"></iframe>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    var refreshBtn = document.getElementById('inbox-refresh-btn');
+    var searchInput = document.getElementById('inbox-search-input');
+    var statusEl = document.getElementById('inbox-status');
+    var listEl = document.getElementById('inbox-list');
+    var detailPanel = document.getElementById('inbox-detail-panel');
+    var subjectEl = document.getElementById('inbox-detail-subject');
+    var metaEl = document.getElementById('inbox-detail-meta');
+    var textEl = document.getElementById('inbox-detail-body-text');
+    var htmlContainer = document.getElementById('inbox-detail-body-html');
+    var attEl = document.getElementById('inbox-detail-attachments');
+    var deleteBtn = document.getElementById('inbox-delete-btn');
+    var activeUid = null;
+
+    function loadInbox() {
+      var q = searchInput ? searchInput.value.trim() : '';
+      statusEl.textContent = 'Loading messages...';
+      fetch('/dashboard/inbox/?limit=25&q=' + encodeURIComponent(q))
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.success) {
+            statusEl.textContent = 'Error: ' + (data.error || 'Could not connect to IMAP.');
+            return;
+          }
+          statusEl.textContent = 'Showing ' + data.messages.length + ' of ' + data.total + ' messages in ' + data.mailbox;
+          listEl.innerHTML = '';
+          data.messages.forEach(function(m) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left py-2.5 px-2 hover:bg-bg/70 flex items-center justify-between gap-3 text-sm';
+            var left = document.createElement('span');
+            left.className = m.is_unread ? 'font-semibold text-text truncate' : 'text-muted truncate';
+            left.textContent = (m.from_name || m.from_email) + ' — ' + m.subject;
+            var right = document.createElement('span');
+            right.className = 'text-xs font-mono text-muted shrink-0';
+            right.textContent = m.date_display || '';
+            btn.appendChild(left);
+            btn.appendChild(right);
+            btn.addEventListener('click', function() { openMessage(m.uid); });
+            listEl.appendChild(btn);
+          });
+        })
+        .catch(function() { statusEl.textContent = 'Failed to fetch mailbox.'; });
+    }
+
+    function openMessage(uid) {
+      activeUid = uid;
+      detailPanel.classList.remove('hidden');
+      subjectEl.textContent = 'Loading...';
+      metaEl.textContent = '';
+      textEl.classList.add('hidden');
+      htmlContainer.classList.add('hidden');
+      attEl.innerHTML = '';
+
+      fetch('/dashboard/inbox/message/' + encodeURIComponent(uid) + '/')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.success || !data.message) {
+            subjectEl.textContent = data.error || 'Message unavailable.';
+            return;
+          }
+          var msg = data.message;
+          subjectEl.textContent = msg.subject || '(No Subject)';
+          metaEl.textContent = (msg.from_raw || '') + ' • ' + (msg.date_display || '');
+
+          (msg.attachments || []).forEach(function(att) {
+            var a = document.createElement('a');
+            a.href = '/dashboard/inbox/message/' + encodeURIComponent(uid) + '/attachment/' + att.index + '/';
+            a.className = 'btn-secondary text-xs py-1 px-2.5';
+            a.textContent = att.filename + ' (' + att.size_display + ')';
+            attEl.appendChild(a);
+          });
+
+          if (msg.html_body) {
+            htmlContainer.srcdoc = msg.html_body;
+            htmlContainer.classList.remove('hidden');
+          } else {
+            textEl.textContent = msg.text_body || '(Empty message)';
+            textEl.classList.remove('hidden');
+          }
+        });
+    }
+
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', function() {
+        if (!activeUid || !confirm('Delete this email from the mail server?')) return;
+        var m = document.cookie.match(/(^| )csrftoken=([^;]+)/);
+        fetch('/dashboard/inbox/message/' + encodeURIComponent(activeUid) + '/delete/', {
+          method: 'POST',
+          headers: { 'X-CSRFToken': m ? decodeURIComponent(m[2]) : '' }
+        }).then(function(r) { return r.json(); }).then(function(d) {
+          if (d.success) {
+            detailPanel.classList.add('hidden');
+            loadInbox();
+          }
+        });
+      });
+    }
+
+    if (refreshBtn) refreshBtn.addEventListener('click', loadInbox);
+  })();
+</script>
+{% endblock %}

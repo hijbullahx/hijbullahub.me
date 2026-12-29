@@ -1,0 +1,56 @@
+{% extends "dashboard/base_dashboard.html" %}
+
+{% block title %}Skills{% endblock %}
+{% block page_heading %}Skills{% endblock %}
+
+{% block content %}
+<section class="surface-card p-6 space-y-4">
+  <h2 class="text-base font-semibold text-text">Add skill</h2>
+  <form action="{% url 'dashboard_add_skill' %}" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_skills' %}">
+    {% include "components/form_field.html" with id="sk_name" name="name" label="Skill name" required=True placeholder="Python" %}
+    {% include "components/form_field.html" with id="sk_cat" name="category" label="Category" required=True placeholder="Languages / Backend / AI & CV" %}
+    <div><button type="submit" class="btn-primary text-xs w-full sm:w-auto">Add skill</button></div>
+  </form>
+</section>
+
+<section class="surface-card p-6 space-y-4">
+  <div class="flex items-center justify-between">
+    <h2 class="text-base font-semibold text-text">All skills ({{ skills|length }})</h2>
+    <span class="text-xs font-mono text-muted">Drag ⋮⋮ to reorder</span>
+  </div>
+  {% if skills %}
+    <div data-sortable-type="skills" class="divide-y divide-border">
+      {% for s in skills %}
+        <div data-item-id="{{ s.id }}" class="py-3 space-y-2">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="drag-handle cursor-grab text-muted font-mono">⋮⋮</span>
+              <span class="text-sm font-medium text-text">{{ s.name }}</span>
+              <span class="text-xs font-mono text-muted">{{ s.category }}</span>
+            </div>
+            <form action="{% url 'dashboard_delete_skill' s.id %}" method="POST" onsubmit="return confirm('Delete {{ s.name|escapejs }}?')">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_skills' %}">
+              <button type="submit" class="btn-ghost text-xs py-1 px-2 text-rose-600 dark:text-rose-400">Delete</button>
+            </form>
+          </div>
+          <details>
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit</summary>
+            <form action="{% url 'dashboard_edit_skill' s.id %}" method="POST" class="mt-2 flex flex-wrap gap-2">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{% url 'dashboard_skills' %}">
+              <input type="text" name="name" value="{{ s.name }}" required class="px-3 py-1.5 text-sm rounded-lg bg-bg border border-border text-text">
+              <input type="text" name="category" value="{{ s.category }}" required class="px-3 py-1.5 text-sm rounded-lg bg-bg border border-border text-text">
+              <button type="submit" class="btn-primary text-xs">Save</button>
+            </form>
+          </details>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="text-sm text-muted">No skills added yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

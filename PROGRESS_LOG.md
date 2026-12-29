@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Branch: `main` (synced with `dev` and pushed to `origin`)
-Test status: 113 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
+Test status: 115 tests passing (`manage.py check` clean, `manage.py check --deploy` clean, `makemigrations --check --dry-run` clean)
 
 ---
 
@@ -59,6 +59,7 @@ Test status: 113 tests passing (`manage.py check` clean, `manage.py check --depl
 | `Step 4 — Projects List & Detail (§5.2)` | 2026-12-29 | ✅ Done | Added `/projects/<slug>/` (`project_detail_view` + `project_detail.html`) with role/year/status/tags, Live/Code/Demo buttons, auto-hiding Problem/What I built/Architecture/Outcome blocks, screenshot gallery, Next project link, per-page OG tags, and JSON-LD `SoftwareSourceCode`/`CreativeWork`; rewrote `/projects/` with exact count, filter chips, live search, uniform `card_project.html` cards, and removed all inline & acquisition modals. |
 | `Step 5 — Research & Experiments (§5.3)` | 2026-12-29 | ✅ Done | Rewrote `/research/` with academic citation publications (bold owner name in true author order, data-driven badges, DOI/PDF links, native `<details>` abstracts, `ScholarlyArticle` JSON-LD), Presented/Ongoing section, and merged compact `#experiments` table with `floatformat:1` metrics; added 301 permanent redirect `/ai-ml/` → `/research/#experiments`, removed `ai_lab.html` and all contribution/collaboration modals. |
 | `Step 6 — Contact Page (§5.4)` | 2026-12-29 | ✅ Done | Rewrote `/contact/` with direct channels (copyable email, social links, active-only phone) and one unified form backed by editable `InquiryType` (with conditional plain-text `budget` & `timeline` fields), honeypot, rate limiting, and inline success state (`?sent=1`); wired `send_transmission_acknowledgment` to HTML-escaped `EmailTemplate` + unified `SiteSetting.job_title` email header/signature + notification toggles; removed Hire drawer. |
+| `Step 7 — Dashboard Split (§5.5 & §6A)` | 2026-12-29 | ✅ Done | Replaced monolithic `dashboard.html` with standalone `dashboard/base_dashboard.html` (left sidebar, self-hosted `Sortable.min.js`, 2 MB upload validator, POST-only logout, "View on site ↗") and 14 focused per-section pages (Overview, Messages & IMAP Inbox with sandboxed `srcdoc` iframe, Profile, Projects + Gallery, Research, Experiments, Experience & Education, Skills, Achievements, Testimonials, Channels, Pages & Home Sections, Appearance with WCAG AA accent validation, and Emails); all forms return to their own section via validated `next` redirects and support "Reset to default". |
 
 ---
 
@@ -86,5 +87,5 @@ Also run `pip install -r backend/requirements.txt` on production to install `nh3
 
 ## Next Up
 
-- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), Step 5 (Research & Experiments §5.3), and Step 6 (Contact Page §5.4).
-- **Next step (awaiting owner confirmation):** Redesign **Step 7 — Dashboard Split into Per-Section Pages (`REDESIGN_PLAN.md` §5.5 & §6A)** — separate `templates/dashboard/base_dashboard.html` with left sidebar, self-hosted `Sortable.min.js`, dedicated URLs for Overview, Inbox (Messages + IMAP), Profile, Projects, Research, Experiments, Experience & Education, Skills, Achievements, Testimonials, Channels, plus the new **Pages**, **Appearance** (accent colour with WCAG validation, default theme, brand/logo, nav/footer), and **Emails** (`EmailTemplate` + toggles) screens — all with Django `ModelForm`s, "Reset to default", and "View on site ↗".
+- **Completed:** Phase 0 (8/8), Phase 1 (22/22), Redesign Step 1 (Foundation), Step 2 (Models & Migrations), Step 2b (Customization Layer §6A), Step 3 (Home Page §5.1), Step 4 (Projects List & Detail §5.2), Step 5 (Research & Experiments §5.3), Step 6 (Contact Page §5.4), and Step 7 (Dashboard Split §5.5 & §6A).
+- **Next step (awaiting owner confirmation):** Redesign **Step 8 — SEO, Sharing & Accessibility Pass (`REDESIGN_PLAN.md` §8 + `FIX_AND_UPDATE_PLAN.md` P2-10)** — `/sitemap.xml` (`django.contrib.sitemaps`), `/robots.txt` (disallow `/dashboard/` & `/django-admin/`), `Person` JSON-LD on home page, default `og_image`, one `<h1>` per page + `<label for>` / `aria-label` + focus-return audit, §6A.4 check for hardcoded public copy, and `CompressedManifestStaticFilesStorage` (`P2-10`).
