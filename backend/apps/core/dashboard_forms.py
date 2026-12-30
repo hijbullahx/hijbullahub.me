@@ -4,7 +4,7 @@ from django.utils import timezone
 from apps.about.models import About
 from apps.achievements.models import Achievement
 from apps.ai_lab.models import AILab
-from apps.contact.models import ContactProfile
+from apps.contact.models import ContactProfile, Feedback
 from apps.core.models import (
     EmailTemplate,
     Highlight,
@@ -452,3 +452,12 @@ class ProjectImageForm(forms.ModelForm):
     class Meta:
         model = ProjectImage
         fields = ["image", "caption"]
+
+
+class FeedbackForm(forms.ModelForm):
+    name = forms.CharField(max_length=120, required=True)
+    comment = forms.CharField(max_length=3000, required=True, widget=forms.Textarea)
+
+    class Meta:
+        model = Feedback
+        fields = ["name", "profession", "email", "comment", "admin_reply", "display_order", "is_visible"]

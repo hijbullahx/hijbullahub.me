@@ -618,15 +618,30 @@ def submit_contact_view(request):
     return redirect(success_url)
 
 
+def endorse_view(request):
+    """Unlisted, shareable endorsement/testimonial submission page (pending admin approval)."""
+    bundle = get_site_content_bundle()
+    hero = bundle.get("global_hero")
+    site_setting = bundle.get("global_site_setting")
+
+    context = {
+        "display_owner_name": _resolve_display_owner_name(hero, site_setting),
+        "sent_success": request.GET.get("sent") == "1",
+    }
+    return render(request, "endorse.html", context)
+
+
 @require_POST
 def submit_feedback_view(request):
+    target = _safe_redirect_target(request, fallback="home")
+
     if is_honeypot_filled(request):
         messages.success(request, "Thank you! Your review has been submitted successfully.")
-        return redirect("home")
+        return redirect(target)
 
     if is_rate_limited(request, "submit_feedback", limit=5, window_seconds=600):
         messages.error(request, "Too many submissions. Please wait a few minutes and try again.")
-        return redirect("home")
+        return redirect(target)
 
     name = request.POST.get("name", "").strip()[:120]
     email = request.POST.get("email", "").strip()[:254]
@@ -643,11 +658,11 @@ def submit_feedback_view(request):
 
     if not name or not comment:
         messages.error(request, "Name and review comment are required.")
-        return redirect("home")
+        return redirect(target)
 
     if email and not is_valid_email(email):
         messages.error(request, "Please provide a valid email address.")
-        return redirect("home")
+        return redirect(target)
 
     Feedback.objects.create(
         name=name,
@@ -669,7 +684,7 @@ def submit_feedback_view(request):
     )
 
     messages.success(request, "Thank you! Your review has been submitted successfully.")
-    return redirect("home")
+    return redirect(target)
 
 
 def _safe_redirect_target(request, fallback="home"):

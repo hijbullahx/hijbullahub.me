@@ -2,6 +2,7 @@ import json
 import datetime
 from collections import Counter
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.http import JsonResponse
 from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
 from django.contrib.auth.decorators import login_required, user_passes_test
@@ -47,6 +48,7 @@ from apps.core.dashboard_forms import (
     EmailSettingsForm,
     EmailTemplateForm,
     ExperienceForm,
+    FeedbackForm,
     HeroForm,
     HighlightForm,
     HomeSectionForm,
@@ -423,6 +425,7 @@ def dashboard_testimonials_view(request):
     context = {
         **_dash_base_context("testimonials"),
         "feedbacks": Feedback.objects.all().order_by("display_order", "-created_at"),
+        "endorse_url": request.build_absolute_uri(reverse("endorse")),
     }
     return render(request, "dashboard/testimonials.html", context)
 
@@ -917,6 +920,33 @@ def dashboard_toggle_feedback_view(request, feedback_id):
     except Exception as e:
         messages.error(request, f"Failed to update review visibility: {str(e)}")
     return _dash_redirect(request)
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_add_feedback_view(request):
+    form = FeedbackForm(request.POST)
+    if form.is_valid():
+        fb = form.save()
+        messages.success(request, f"Endorsement from '{fb.name}' added.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_testimonials")
+
+
+@login_required(login_url="dashboard_login")
+@user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
+@require_POST
+def dashboard_edit_feedback_view(request, feedback_id):
+    fb = get_object_or_404(Feedback, id=feedback_id)
+    form = FeedbackForm(request.POST, instance=fb)
+    if form.is_valid():
+        form.save()
+        messages.success(request, f"Endorsement from '{fb.name}' updated.")
+    else:
+        _flash_form_errors(request, form)
+    return _dash_redirect(request, fallback="dashboard_testimonials")
 
 
 @login_required(login_url="dashboard_login")

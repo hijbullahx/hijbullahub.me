@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Endorse {{ display_owner_name }} — Portfolio{% endblock %}
+{% block meta_description %}Share a brief endorsement or recommendation for {{ display_owner_name }}.{% endblock %}
+{% block extra_css %}
+  <meta name="robots" content="noindex, nofollow">
+{% endblock %}
+
+{% block content %}
+<section class="section-block">
+  <div class="site-container max-w-2xl">
+    <div class="space-y-3 mb-8">
+      <h1 class="font-serif text-display font-semibold text-text">Share an endorsement</h1>
+      <p class="text-base text-muted leading-relaxed">
+        Thank you for taking a moment to write a brief recommendation or note about working with <strong class="font-semibold text-text">{{ display_owner_name }}</strong>. Submissions are reviewed before appearing on the portfolio.
+      </p>
+    </div>
+
+    {% if sent_success %}
+      <div class="surface-card p-6 border-accent space-y-3">
+        <h2 class="text-base font-semibold text-text">Thank you for your endorsement</h2>
+        <p class="text-sm text-muted leading-relaxed">
+          Your note has been received and will appear on the portfolio once reviewed.
+        </p>
+        <div class="pt-1">
+          <a href="{% url 'home' %}" class="btn-secondary text-xs">Return to portfolio</a>
+        </div>
+      </div>
+    {% else %}
+      <form action="{% url 'submit_feedback' %}" method="POST" class="surface-card p-6 sm:p-8 space-y-5">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'endorse' %}?sent=1">
+        <div class="hidden" aria-hidden="true">
+          <label for="endorse_website">Website</label>
+          <input id="endorse_website" type="text" name="website" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {% include "components/form_field.html" with id="e_name" name="name" label="Your name" required=True maxlength="120" placeholder="Dr. Jane Doe" %}
+          {% include "components/form_field.html" with id="e_profession" name="profession" label="Role &amp; affiliation" required=True maxlength="120" placeholder="Professor, Dept. of CSE, IUBAT" %}
+        </div>
+
+        {% include "components/form_field.html" with id="e_email" name="email" label="Email (optional, never shown publicly)" type="email" maxlength="254" placeholder="jane@university.edu" %}
+
+        {% include "components/form_field.html" with id="e_comment" name="comment" label="Endorsement / recommendation" type="textarea" rows="5" required=True maxlength="3000" placeholder="Share a few sentences about our research, engineering work, or collaboration." %}
+
+        <div class="flex items-center justify-between gap-4 pt-1">
+          <p class="text-xs text-muted">Your email is kept private and never displayed.</p>
+          <button type="submit" class="btn-primary text-xs">Submit endorsement</button>
+        </div>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

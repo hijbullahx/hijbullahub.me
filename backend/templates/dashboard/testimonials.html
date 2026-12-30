@@ -1,9 +1,51 @@
 {% extends "dashboard/base_dashboard.html" %}
 
 {% block title %}Testimonials{% endblock %}
-{% block page_heading %}Testimonials{% endblock %}
+{% block page_heading %}Testimonials &amp; Endorsements{% endblock %}
 
 {% block content %}
+<!-- Shareable Private Endorsement Link -->
+<section class="surface-card p-6 space-y-3">
+  <div>
+    <h2 class="text-base font-semibold text-text">Shareable endorsement link</h2>
+    <p class="text-xs text-muted mt-0.5">
+      This page is unlisted (not in navigation or search engines). Share it with professors, supervisors, colleagues, or clients — submissions arrive below as <span class="font-mono">Pending approval</span> until you click <span class="font-mono">Approve</span>.
+    </p>
+  </div>
+  <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+    <input type="text" id="endorse-share-url" readonly value="{{ endorse_url }}" class="flex-1 px-3 py-2 text-xs font-mono rounded-lg bg-bg border border-border text-text">
+    <button type="button" id="copy-endorse-url-btn" class="btn-secondary text-xs py-2 px-3 shrink-0">Copy link</button>
+    <a href="{% url 'endorse' %}" target="_blank" rel="noopener noreferrer" class="btn-ghost text-xs py-2 px-3 shrink-0">Open page &rarr;</a>
+  </div>
+</section>
+
+<!-- Add Endorsement Manually -->
+<section class="surface-card p-6 space-y-4">
+  <div>
+    <h2 class="text-base font-semibold text-text">Add endorsement / testimonial</h2>
+    <p class="text-xs text-muted mt-0.5">Add a real recommendation received via email, LinkedIn, or reference letter. Approved entries appear on the Home page.</p>
+  </div>
+  <form action="{% url 'dashboard_add_feedback' %}" method="POST" class="space-y-4">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {% include "components/form_field.html" with id="f_name" name="name" label="Author name" required=True maxlength="120" placeholder="Dr. Supervisor Name" %}
+      {% include "components/form_field.html" with id="f_profession" name="profession" label="Role &amp; affiliation" maxlength="120" placeholder="Associate Professor, CSE, IUBAT" %}
+    </div>
+    {% include "components/form_field.html" with id="f_comment" name="comment" label="Quote / endorsement" type="textarea" rows="3" required=True maxlength="3000" %}
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+      {% include "components/form_field.html" with id="f_email" name="email" label="Email (optional, private)" type="email" maxlength="254" %}
+      {% include "components/form_field.html" with id="f_order" name="display_order" label="Display order" type="number" value="0" %}
+      <label class="inline-flex items-center gap-2 text-xs text-text pb-2">
+        <input type="checkbox" name="is_visible" checked class="rounded border-border text-accent">
+        <span>Approve &amp; show on Home</span>
+      </label>
+    </div>
+    <button type="submit" class="btn-primary text-xs">Add endorsement</button>
+  </form>
+</section>
+
+<!-- Existing Reviews & Endorsements -->
 <section class="surface-card p-6 space-y-4">
   <h2 class="text-base font-semibold text-text">Reviews &amp; endorsements ({{ feedbacks|length }})</h2>
   {% if feedbacks %}
@@ -33,15 +75,32 @@
             </div>
           </div>
           <p class="text-sm text-muted">{{ fb.comment }}</p>
+          {% if fb.admin_reply %}
+            <p class="text-xs text-muted border-l-2 border-accent pl-3">Reply: {{ fb.admin_reply }}</p>
+          {% endif %}
           <details>
-            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Reply &amp; reorder</summary>
-            <form action="{% url 'dashboard_reply_feedback' fb.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-2">
+            <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit, reply &amp; reorder</summary>
+            <form action="{% url 'dashboard_edit_feedback' fb.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-3">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input type="text" name="name" value="{{ fb.name }}" required maxlength="120" placeholder="Author name" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+                <input type="text" name="profession" value="{{ fb.profession }}" maxlength="120" placeholder="Role &amp; affiliation" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
+              </div>
+              <textarea name="comment" rows="3" required maxlength="3000" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ fb.comment }}</textarea>
               <textarea name="admin_reply" rows="2" placeholder="Optional public reply" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ fb.admin_reply|default:'' }}</textarea>
-              <div class="flex items-center gap-3">
-                <input type="number" name="display_order" value="{{ fb.display_order }}" class="w-24 px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
-                <button type="submit" class="btn-primary text-xs">Save</button>
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-4">
+                  <label class="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <span>Order</span>
+                    <input type="number" name="display_order" value="{{ fb.display_order }}" class="w-20 px-2.5 py-1 text-sm rounded-lg bg-surface border border-border text-text">
+                  </label>
+                  <label class="inline-flex items-center gap-2 text-xs text-text">
+                    <input type="checkbox" name="is_visible" {% if fb.is_visible %}checked{% endif %} class="rounded border-border text-accent">
+                    <span>Approved (public)</span>
+                  </label>
+                </div>
+                <button type="submit" class="btn-primary text-xs">Save changes</button>
               </div>
             </form>
           </details>
@@ -52,4 +111,28 @@
     <p class="text-sm text-muted">No testimonials yet.</p>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function() {
+    var btn = document.getElementById('copy-endorse-url-btn');
+    var input = document.getElementById('endorse-share-url');
+    if (!btn || !input) return;
+    btn.addEventListener('click', function() {
+      var val = input.value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).then(function() {
+          btn.textContent = 'Copied!';
+          setTimeout(function() { btn.textContent = 'Copy link'; }, 1800);
+        });
+      } else {
+        input.select();
+        document.execCommand('copy');
+        btn.textContent = 'Copied!';
+        setTimeout(function() { btn.textContent = 'Copy link'; }, 1800);
+      }
+    });
+  })();
+</script>
 {% endblock %}

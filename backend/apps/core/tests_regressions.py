@@ -2925,6 +2925,63 @@ class UpdatesAndHonorsTests(TestCase):
         self.assertIn("https://github.com/hijbullahx", html)
         self.assertIn("h-full flex-1 flex flex-col justify-end", html)
 
+    def test_endorse_page_and_dashboard_testimonial_add_edit_flow(self):
+        from apps.contact.models import Feedback
+
+        # Unlisted /endorse/ page renders with noindex and submits pending approval
+        res = self.http.get(reverse("endorse"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn('content="noindex, nofollow"', html)
+
+        sub = self.http.post(
+            reverse("submit_feedback"),
+            {
+                "name": "Dr. A. Rahman",
+                "profession": "Professor, CSE, IUBAT",
+                "email": "rahman@example.edu",
+                "comment": "Strong research discipline and reliable systems engineering.",
+                "next": f"{reverse('endorse')}?sent=1",
+            },
+        )
+        self.assertRedirects(sub, f"{reverse('endorse')}?sent=1")
+        fb = Feedback.objects.get(name="Dr. A. Rahman")
+        self.assertFalse(fb.is_visible)
+
+        # Dashboard add & edit testimonial
+        self.http.force_login(self.admin)
+        add_res = self.http.post(
+            reverse("dashboard_add_feedback"),
+            {
+                "name": "S. Karim",
+                "profession": "Tech Lead",
+                "comment": "Delivered production Django systems ahead of schedule.",
+                "display_order": "1",
+                "is_visible": "on",
+                "next": reverse("dashboard_testimonials"),
+            },
+        )
+        self.assertRedirects(add_res, reverse("dashboard_testimonials"))
+        added = Feedback.objects.get(name="S. Karim")
+        self.assertTrue(added.is_visible)
+
+        edit_res = self.http.post(
+            reverse("dashboard_edit_feedback", args=[added.id]),
+            {
+                "name": "S. Karim",
+                "profession": "Principal Engineer",
+                "comment": "Delivered production Django systems ahead of schedule.",
+                "admin_reply": "Thank you!",
+                "display_order": "0",
+                "is_visible": "on",
+                "next": reverse("dashboard_testimonials"),
+            },
+        )
+        self.assertRedirects(edit_res, reverse("dashboard_testimonials"))
+        added.refresh_from_db()
+        self.assertEqual(added.profession, "Principal Engineer")
+        self.assertEqual(added.admin_reply, "Thank you!")
+
 
 
 
