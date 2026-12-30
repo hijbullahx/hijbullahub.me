@@ -280,9 +280,19 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {% for fb in feedbacks %}
                 <figure class="surface-card p-5 sm:p-6 flex flex-col justify-between gap-4">
-                  <blockquote class="text-sm text-text leading-relaxed">
-                    &ldquo;{{ fb.comment }}&rdquo;
-                  </blockquote>
+                  {% if fb.comment %}
+                    <blockquote class="text-sm text-text leading-relaxed">
+                      &ldquo;{{ fb.comment }}&rdquo;
+                    </blockquote>
+                  {% elif fb.document %}
+                    <div class="space-y-2">
+                      <p class="text-xs font-mono uppercase tracking-wider text-muted">Letter of appreciation / recognition</p>
+                      <a href="{{ fb.document.url }}" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-1.5 px-3 inline-flex items-center gap-1.5">
+                        <span>View letter</span>
+                        {% include "components/icon.html" with name="external" class="w-3.5 h-3.5" %}
+                      </a>
+                    </div>
+                  {% endif %}
                   <figcaption class="pt-3 border-t border-border">
                     <div class="flex items-start justify-between gap-2">
                       <div>
@@ -291,7 +301,7 @@
                           <p class="text-xs text-muted">{{ fb.profession }}</p>
                         {% endif %}
                       </div>
-                      {% if fb.document %}
+                      {% if fb.document and fb.comment %}
                         <a href="{{ fb.document.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline shrink-0">
                           <span>View letter</span>
                           {% include "components/icon.html" with name="external" class="w-3 h-3" %}

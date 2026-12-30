@@ -457,9 +457,21 @@ class ProjectImageForm(forms.ModelForm):
 
 class FeedbackForm(forms.ModelForm):
     name = forms.CharField(max_length=120, required=True)
-    comment = forms.CharField(max_length=3000, required=True, widget=forms.Textarea)
+    comment = forms.CharField(max_length=3000, required=False, widget=forms.Textarea)
     document = ValidatedDocumentField(field_label="Appreciation or recognition letter")
 
     class Meta:
         model = Feedback
         fields = ["name", "profession", "email", "comment", "document", "admin_reply", "display_order", "is_visible"]
+
+    def clean(self):
+        cleaned = super().clean()
+        comment = (cleaned.get("comment") or "").strip()
+        cleaned["comment"] = comment
+        has_new_doc = bool(cleaned.get("document"))
+        has_existing_doc = bool(self.instance and self.instance.pk and self.instance.document)
+        clearing_doc = self.data.get("clear_document") == "on"
+        has_doc = has_new_doc or (has_existing_doc and not clearing_doc)
+        if not comment and not has_doc:
+            raise forms.ValidationError("Please provide either a quote/endorsement or upload a letter (PDF or image).")
+        return cleaned

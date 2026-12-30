@@ -3031,6 +3031,36 @@ class UpdatesAndHonorsTests(TestCase):
         self.assertIn("View letter", home_html)
         self.assertIn("View certificate / letter", updates_html)
 
+        # Document-only endorsement (empty quote) is accepted cleanly
+        res_doc_only = self.http.post(
+            reverse("dashboard_add_feedback"),
+            {
+                "name": "Director, IT Office",
+                "profession": "IUBAT",
+                "comment": "",
+                "display_order": "1",
+                "is_visible": "on",
+                "document": SimpleUploadedFile("letter_only.pdf", pdf_bytes, content_type="application/pdf"),
+                "next": reverse("dashboard_testimonials"),
+            },
+        )
+        self.assertRedirects(res_doc_only, reverse("dashboard_testimonials"))
+        self.assertTrue(Feedback.objects.filter(name="Director, IT Office", comment="").exists())
+
+        # Empty quote AND no document is rejected
+        res_empty = self.http.post(
+            reverse("dashboard_add_feedback"),
+            {
+                "name": "Empty Entry",
+                "comment": "",
+                "display_order": "2",
+                "next": reverse("dashboard_testimonials"),
+            },
+            follow=True,
+        )
+        self.assertFalse(Feedback.objects.filter(name="Empty Entry").exists())
+        self.assertTrue(any("quote/endorsement" in str(m).lower() for m in res_empty.context["messages"]))
+
 
 
 
