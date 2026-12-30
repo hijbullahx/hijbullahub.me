@@ -172,8 +172,9 @@ def resolve_ip_location(ip, request=None):
 
     if request:
         cf_country = (request.META.get("HTTP_CF_IPCOUNTRY") or "").strip().upper()
+        cf_city = (request.META.get("HTTP_CF_IPCITY") or "").strip()
         if cf_country and cf_country not in ("XX", "T1"):
-            return cf_country, ""
+            return cf_country, cf_city
 
     return "Unknown", ""
 

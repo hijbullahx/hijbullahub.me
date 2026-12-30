@@ -2905,6 +2905,26 @@ class UpdatesAndHonorsTests(TestCase):
         self.assertRedirects(del_res, reverse("dashboard_achievements"))
         self.assertFalse(NewsItem.objects.filter(id=item.id).exists())
 
+    def test_dashboard_overview_renders_location_referrer_stats_and_bar_chart_height(self):
+        from apps.core.models import PageVisit
+
+        PageVisit.objects.create(
+            page="home",
+            country="Bangladesh",
+            city="Dhaka",
+            referrer="https://github.com/hijbullahx",
+            ip_address="abc123def4567890",
+        )
+        self.http.force_login(self.admin)
+        res = self.http.get(reverse("dashboard"))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode("utf-8")
+        self.assertIn("Visitor locations", html)
+        self.assertIn("Dhaka, Bangladesh", html)
+        self.assertIn("Top referrers", html)
+        self.assertIn("https://github.com/hijbullahx", html)
+        self.assertIn("h-full flex-1 flex flex-col justify-end", html)
+
 
 
 

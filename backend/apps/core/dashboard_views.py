@@ -182,6 +182,31 @@ def dashboard_view(request):
         PageVisit.objects.values("page").annotate(count=Count("id")).order_by("-count")[:6]
     )
 
+    raw_locations = list(
+        PageVisit.objects.exclude(country="")
+        .values("country", "city")
+        .annotate(count=Count("id"))
+        .order_by("-count")[:8]
+    )
+    loc_denom = total_page_views or 1
+    top_locations = [
+        {
+            "label": f"{row['city']}, {row['country']}" if row.get("city") else row["country"],
+            "country": row["country"],
+            "city": row.get("city") or "",
+            "count": row["count"],
+            "percent": max(4, int((row["count"] / loc_denom) * 100)),
+        }
+        for row in raw_locations
+    ]
+
+    top_referrers = list(
+        PageVisit.objects.exclude(referrer="")
+        .values("referrer")
+        .annotate(count=Count("id"))
+        .order_by("-count")[:6]
+    )
+
     days_14_ago = today - datetime.timedelta(days=13)
     daily_map = {d: c for d, c in all_visit_dates.items() if d >= days_14_ago}
     max_daily = max(daily_map.values(), default=1) or 1
@@ -209,6 +234,8 @@ def dashboard_view(request):
             "peak_day_formatted": peak_day_formatted,
             "peak_day_count": peak_day_count,
             "top_pages": top_pages,
+            "top_locations": top_locations,
+            "top_referrers": top_referrers,
             "daily_trend": daily_trend,
         },
     }
