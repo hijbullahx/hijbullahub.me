@@ -701,7 +701,10 @@ def dashboard_edit_achievement_view(request, achievement_id):
     ach = get_object_or_404(Achievement, id=achievement_id)
     form = AchievementForm(request.POST, request.FILES, instance=ach)
     if form.is_valid():
-        ach = form.save()
+        ach = form.save(commit=False)
+        if request.POST.get("clear_certificate_file") == "on" and "certificate_file" not in request.FILES:
+            ach.certificate_file = None
+        ach.save()
         messages.success(request, f"Achievement '{ach.title}' updated.")
     else:
         _flash_form_errors(request, form)
@@ -926,7 +929,7 @@ def dashboard_toggle_feedback_view(request, feedback_id):
 @user_passes_test(lambda u: u.is_staff, login_url="dashboard_login")
 @require_POST
 def dashboard_add_feedback_view(request):
-    form = FeedbackForm(request.POST)
+    form = FeedbackForm(request.POST, request.FILES)
     if form.is_valid():
         fb = form.save()
         messages.success(request, f"Endorsement from '{fb.name}' added.")
@@ -940,9 +943,12 @@ def dashboard_add_feedback_view(request):
 @require_POST
 def dashboard_edit_feedback_view(request, feedback_id):
     fb = get_object_or_404(Feedback, id=feedback_id)
-    form = FeedbackForm(request.POST, instance=fb)
+    form = FeedbackForm(request.POST, request.FILES, instance=fb)
     if form.is_valid():
-        form.save()
+        fb = form.save(commit=False)
+        if request.POST.get("clear_document") == "on" and "document" not in request.FILES:
+            fb.document = None
+        fb.save()
         messages.success(request, f"Endorsement from '{fb.name}' updated.")
     else:
         _flash_form_errors(request, form)

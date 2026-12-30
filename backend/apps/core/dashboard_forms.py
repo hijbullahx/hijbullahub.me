@@ -308,10 +308,11 @@ class ResearchForm(forms.ModelForm):
 class AchievementForm(forms.ModelForm):
     date = forms.DateField(required=False, input_formats=["%Y-%m-%d"])
     badge_image = ValidatedImageField(field_label="Achievement badge")
+    certificate_file = ValidatedDocumentField(field_label="Certificate or recognition letter")
 
     class Meta:
         model = Achievement
-        fields = ["title", "issuer", "date", "certificate_link", "badge_image"]
+        fields = ["title", "issuer", "date", "certificate_link", "certificate_file", "badge_image"]
 
 
 class ContactProfileForm(forms.ModelForm):
@@ -457,7 +458,8 @@ class ProjectImageForm(forms.ModelForm):
 class FeedbackForm(forms.ModelForm):
     name = forms.CharField(max_length=120, required=True)
     comment = forms.CharField(max_length=3000, required=True, widget=forms.Textarea)
+    document = ValidatedDocumentField(field_label="Appreciation or recognition letter")
 
     class Meta:
         model = Feedback
-        fields = ["name", "profession", "email", "comment", "admin_reply", "display_order", "is_visible"]
+        fields = ["name", "profession", "email", "comment", "document", "admin_reply", "display_order", "is_visible"]

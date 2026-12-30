@@ -2982,6 +2982,55 @@ class UpdatesAndHonorsTests(TestCase):
         self.assertEqual(added.profession, "Principal Engineer")
         self.assertEqual(added.admin_reply, "Thank you!")
 
+    def test_letter_pdf_upload_on_testimonial_and_achievement_with_privacy_warnings(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from apps.achievements.models import Achievement
+        from apps.contact.models import Feedback
+
+        self.http.force_login(self.admin)
+
+        # Dashboard pages display clear confidential LoR / privacy warnings
+        t_page = self.http.get(reverse("dashboard_testimonials")).content.decode("utf-8")
+        a_page = self.http.get(reverse("dashboard_achievements")).content.decode("utf-8")
+        self.assertIn("Do not upload confidential MSc/PhD Letters of Recommendation", t_page)
+        self.assertIn("Do not upload confidential reference letters", a_page)
+
+        pdf_bytes = b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n"
+        res_fb = self.http.post(
+            reverse("dashboard_add_feedback"),
+            {
+                "name": "Prof. K. Hasan",
+                "profession": "Chair, CSE",
+                "comment": "Outstanding academic dedication.",
+                "display_order": "0",
+                "is_visible": "on",
+                "document": SimpleUploadedFile("appreciation.pdf", pdf_bytes, content_type="application/pdf"),
+                "next": reverse("dashboard_testimonials"),
+            },
+        )
+        self.assertRedirects(res_fb, reverse("dashboard_testimonials"))
+        fb = Feedback.objects.get(name="Prof. K. Hasan")
+        self.assertTrue(bool(fb.document))
+
+        res_ach = self.http.post(
+            reverse("dashboard_add_achievement"),
+            {
+                "title": "Best Research Recognition",
+                "issuer": "IUBAT",
+                "certificate_file": SimpleUploadedFile("recognition.pdf", pdf_bytes, content_type="application/pdf"),
+                "next": reverse("dashboard_achievements"),
+            },
+        )
+        self.assertRedirects(res_ach, reverse("dashboard_achievements"))
+        ach = Achievement.objects.get(title="Best Research Recognition")
+        self.assertTrue(bool(ach.certificate_file))
+
+        # Public pages surface the attached letters
+        home_html = self.http.get(reverse("home")).content.decode("utf-8")
+        updates_html = self.http.get(reverse("updates")).content.decode("utf-8")
+        self.assertIn("View letter", home_html)
+        self.assertIn("View certificate / letter", updates_html)
+
 
 
 

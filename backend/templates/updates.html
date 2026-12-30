@@ -79,12 +79,20 @@
                 {% if ach.issuer %}
                   <p class="text-xs text-muted">{{ ach.issuer }}</p>
                 {% endif %}
-                {% if ach.certificate_link %}
-                  <div class="pt-1">
-                    <a href="{{ ach.certificate_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline">
-                      <span>Verify credential</span>
-                      {% include "components/icon.html" with name="external" class="w-3 h-3" %}
-                    </a>
+                {% if ach.certificate_link or ach.certificate_file %}
+                  <div class="pt-1 flex flex-wrap items-center gap-3">
+                    {% if ach.certificate_link %}
+                      <a href="{{ ach.certificate_link }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline">
+                        <span>Verify credential</span>
+                        {% include "components/icon.html" with name="external" class="w-3 h-3" %}
+                      </a>
+                    {% endif %}
+                    {% if ach.certificate_file %}
+                      <a href="{{ ach.certificate_file.url }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-mono text-accent hover:underline">
+                        <span>View certificate / letter</span>
+                        {% include "components/icon.html" with name="external" class="w-3 h-3" %}
+                      </a>
+                    {% endif %}
                   </div>
                 {% endif %}
               </div>

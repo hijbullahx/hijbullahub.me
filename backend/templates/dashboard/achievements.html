@@ -104,10 +104,19 @@
       {% include "components/form_field.html" with id="a_date" name="date" label="Date" type="date" %}
       {% include "components/form_field.html" with id="a_link" name="certificate_link" label="Certificate / Verification URL" type="url" %}
     </div>
-    <div>
-      <label for="a_img" class="block text-sm font-medium text-text mb-1">Badge image (optional, max 2 MB)</label>
-      <input id="a_img" type="file" name="badge_image" accept="image/*" class="dash-image-input text-xs text-muted">
-      <div class="dash-file-status text-xs mt-1"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="a_cert_file" class="block text-sm font-medium text-text mb-1">Certificate / recognition letter (optional PDF or image, max 5 MB)</label>
+        <input id="a_cert_file" type="file" name="certificate_file" accept=".pdf,image/*" class="text-xs text-muted">
+      </div>
+      <div>
+        <label for="a_img" class="block text-sm font-medium text-text mb-1">Badge image (optional, max 2 MB)</label>
+        <input id="a_img" type="file" name="badge_image" accept="image/*" class="dash-image-input text-xs text-muted">
+        <div class="dash-file-status text-xs mt-1"></div>
+      </div>
+    </div>
+    <div class="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs text-text leading-relaxed">
+      <strong class="font-semibold">Public visibility note:</strong> Uploaded certificates and recognition letters are publicly viewable on <span class="font-mono">/updates/#honors</span>. Do not upload confidential reference letters (LoRs), national IDs, or documents containing private contact details.
     </div>
     <button type="submit" class="btn-primary text-xs">Add honor / achievement</button>
   </form>
@@ -141,10 +150,25 @@
                 <input type="date" name="date" value="{{ ach.date|date:'Y-m-d' }}" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
                 <input type="url" name="certificate_link" value="{{ ach.certificate_link }}" placeholder="Certificate URL" class="px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">
               </div>
-              <div>
-                <label class="block text-xs text-muted mb-1">Replace badge image (optional, max 2 MB)</label>
-                <input type="file" name="badge_image" accept="image/*" class="dash-image-input text-xs text-muted">
-                <div class="dash-file-status text-xs mt-1"></div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <label class="block text-xs text-muted">Replace certificate / letter (PDF or image, max 5 MB)</label>
+                  <input type="file" name="certificate_file" accept=".pdf,image/*" class="text-xs text-muted">
+                  {% if ach.certificate_file %}
+                    <div class="flex items-center gap-3 pt-0.5">
+                      <a href="{{ ach.certificate_file.url }}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-accent hover:underline">Current file &rarr;</a>
+                      <label class="inline-flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400">
+                        <input type="checkbox" name="clear_certificate_file" class="rounded border-border">
+                        <span>Remove file</span>
+                      </label>
+                    </div>
+                  {% endif %}
+                </div>
+                <div>
+                  <label class="block text-xs text-muted mb-1">Replace badge image (optional, max 2 MB)</label>
+                  <input type="file" name="badge_image" accept="image/*" class="dash-image-input text-xs text-muted">
+                  <div class="dash-file-status text-xs mt-1"></div>
+                </div>
               </div>
               <button type="submit" class="btn-primary text-xs">Save changes</button>
             </form>

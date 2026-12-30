@@ -25,7 +25,7 @@
     <h2 class="text-base font-semibold text-text">Add endorsement / testimonial</h2>
     <p class="text-xs text-muted mt-0.5">Add a real recommendation received via email, LinkedIn, or reference letter. Approved entries appear on the Home page.</p>
   </div>
-  <form action="{% url 'dashboard_add_feedback' %}" method="POST" class="space-y-4">
+  <form action="{% url 'dashboard_add_feedback' %}" method="POST" enctype="multipart/form-data" class="space-y-4">
     {% csrf_token %}
     <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -33,6 +33,13 @@
       {% include "components/form_field.html" with id="f_profession" name="profession" label="Role &amp; affiliation" maxlength="120" placeholder="Associate Professor, CSE, IUBAT" %}
     </div>
     {% include "components/form_field.html" with id="f_comment" name="comment" label="Quote / endorsement" type="textarea" rows="3" required=True maxlength="3000" %}
+    <div class="space-y-2">
+      <label for="f_doc" class="block text-sm font-medium text-text">Appreciation / recognition letter (optional PDF or image, max 5 MB)</label>
+      <input id="f_doc" type="file" name="document" accept=".pdf,image/*" class="text-xs text-muted">
+      <div class="p-3 rounded-lg border border-amber-500/40 bg-amber-500/10 text-xs text-text leading-relaxed">
+        <strong class="font-semibold">Privacy &amp; scholarship note:</strong> Only upload open appreciation letters, recognition letters, or endorsements you have permission to publish. <strong>Do not upload confidential MSc/PhD Letters of Recommendation (LoRs)</strong> or documents exposing a referee&rsquo;s private phone number or personal signature.
+      </div>
+    </div>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
       {% include "components/form_field.html" with id="f_email" name="email" label="Email (optional, private)" type="email" maxlength="254" %}
       {% include "components/form_field.html" with id="f_order" name="display_order" label="Display order" type="number" value="0" %}
@@ -75,12 +82,17 @@
             </div>
           </div>
           <p class="text-sm text-muted">{{ fb.comment }}</p>
+          {% if fb.document %}
+            <p class="text-xs font-mono">
+              <a href="{{ fb.document.url }}" target="_blank" rel="noopener noreferrer" class="text-accent hover:underline">Attached letter &rarr;</a>
+            </p>
+          {% endif %}
           {% if fb.admin_reply %}
             <p class="text-xs text-muted border-l-2 border-accent pl-3">Reply: {{ fb.admin_reply }}</p>
           {% endif %}
           <details>
             <summary class="cursor-pointer text-xs font-mono text-accent hover:underline select-none">Edit, reply &amp; reorder</summary>
-            <form action="{% url 'dashboard_edit_feedback' fb.id %}" method="POST" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-3">
+            <form action="{% url 'dashboard_edit_feedback' fb.id %}" method="POST" enctype="multipart/form-data" class="mt-2 p-3 rounded-lg bg-bg border border-border space-y-3">
               {% csrf_token %}
               <input type="hidden" name="next" value="{% url 'dashboard_testimonials' %}">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -89,6 +101,16 @@
               </div>
               <textarea name="comment" rows="3" required maxlength="3000" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ fb.comment }}</textarea>
               <textarea name="admin_reply" rows="2" placeholder="Optional public reply" class="w-full px-3 py-1.5 text-sm rounded-lg bg-surface border border-border text-text">{{ fb.admin_reply|default:'' }}</textarea>
+              <div class="space-y-1.5">
+                <label class="block text-xs text-muted">Replace or attach letter (PDF or image, max 5 MB — avoid confidential LoRs)</label>
+                <input type="file" name="document" accept=".pdf,image/*" class="text-xs text-muted">
+                {% if fb.document %}
+                  <label class="inline-flex items-center gap-2 text-xs text-rose-600 dark:text-rose-400">
+                    <input type="checkbox" name="clear_document" class="rounded border-border">
+                    <span>Remove current attached letter</span>
+                  </label>
+                {% endif %}
+              </div>
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-4">
                   <label class="inline-flex items-center gap-1.5 text-xs text-muted">
